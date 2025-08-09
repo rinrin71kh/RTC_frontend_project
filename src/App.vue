@@ -1,9 +1,9 @@
 <template>
-  <router-view />
+  <div class="w-screen bg-background justify-center">
+    <main>
+      <router-view />
+    </main>
+  </div>
 </template>
 
-<script>
-export default {
-  name: "App",
-};
-</script>
+<script setup></script>

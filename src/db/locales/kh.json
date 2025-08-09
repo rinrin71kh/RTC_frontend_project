@@ -1,0 +1,21 @@
+{
+  "welcome": "Welcome",
+  "hello": "Hello",
+  "language": "Language",
+  "change_language": "Change Language",
+  "login": "Login",
+  "logout": "Logout",
+  "logging_in": "Logging in...",
+  "home": "Home",
+  "email_address": "Email Address",
+  "password": "Password",
+  "enter_email": "Enter your E-mail",
+  "enter_password": "Enter your password",
+  "remember_me": "Remember Me",
+  "forgot_password": "Forgot Password?",
+  "dashboard": "Dashboard",
+  "admin_dashboard": "Admin Dashboard",
+  "hod_dashboard": "Head of Department Dashboard",
+  "teacher_dashboard": "Teacher Dashboard",
+  "student_dashboard": "Student Dashboard"
+}

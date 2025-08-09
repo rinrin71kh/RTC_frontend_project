@@ -1,0 +1,40 @@
+import StudentDashboard from '@/views/students/Overview.vue';
+import { requireRole } from './guards.js';
+
+export const studentRoutes = [
+  {
+    path: '/:lang(en|fr|kh)/student',
+    name: 'StudentLayout',
+    meta: { requiresAuth: true, role: 'student' },
+    beforeEnter: requireRole('student'),
+    component: () => import('@/views/students/Dashboard.vue'),
+    children: [
+      // Redirect student root to overview
+      {
+        path: '',
+        redirect: to => `${to.path}/overview`
+      },
+      {
+        path: 'overview',
+        name: 'StudentOverview',
+        component: StudentDashboard,
+        meta: { title: 'Student Overview' }
+      },
+      {
+        path: 'academic-info',
+        name: 'StudentAcademicInformation',
+        component: () => import('@/views/students/AcademicInformation.vue'),
+      },
+      {
+        path: 'leave-request',
+        name: 'StudentLeaveRequest',
+        component: () => import('@/views/students/LeaveRequest.vue'),
+      },
+      // Catch-all route for invalid student paths
+      {
+        path: ':pathMatch(.*)*',
+        redirect: to => `/${to.params.lang}/student/overview`
+      }
+    ]
+  }
+];

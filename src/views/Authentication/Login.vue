@@ -15,8 +15,8 @@
 
         <!-- Organization Name -->
         <div class="flex flex-col items-center text-center">
-          <h1 class="text-sm font-medium text-[#235AA6] leading-tight">
-            សាលាបណ្តុះបណ្តាលសុខាភិបាលតំបន់បាត់ដំបង
+          <h1 class="text-sm font-medium text-[#235AA6] khmer-text-light">
+            សាលាមធ្យមសិក្សា​សុខាភិបាល​ភូមិភាគបាត់ដំបង
           </h1>
           <h1
             class="text-xs text-[#235AA6] font-medium tracking-wide uppercase"
@@ -27,92 +27,93 @@
       </div>
 
       <!-- Login Title -->
-      <h3 class="text-2xl font-bold text-[#235AA6]">Login</h3>
+      <h3 :class="['text-2xl font-bold text-[#235AA6]', locale === 'kh' ? 'khmer-text' : '']">{{ t('login') }}</h3>
 
       <!-- Login Form -->
       <form
         @submit.prevent="handleSubmit"
         class="flex flex-col gap-3 w-full max-w-md"
       >
+        <!-- Error Message -->
+        <div v-if="loginError || authStore.error" class="text-red-500 text-sm text-center p-2 bg-red-50 rounded-lg">
+          {{ loginError || authStore.error }}
+        </div>
+
         <!-- Email Field -->
         <div class="w-full">
-          <label class="text-sm font-medium">Email Address</label>
+          <label :class="['text-sm font-medium', locale === 'kh' ? 'khmer-text' : '']">{{ t('email_address') }}</label>
           <input
             type="email"
             v-model="email"
-            placeholder="Enter your E-mail"
-            class="w-full p-4 border border-gray-300 rounded-2xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-400"
+            :placeholder="t('enter_email')"
+            :disabled="authStore.isLoading"
+            class="w-full p-4 border border-gray-300 rounded-2xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-400 disabled:opacity-50"
+            required
           />
         </div>
 
         <!-- Password Field -->
         <div class="w-full">
-          <label class="text-sm font-medium">Password</label>
-          <input
-            type="password"
-            v-model="password"
-            placeholder="Enter your password"
-            class="w-full p-4 border border-gray-300 rounded-2xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-400"
-          />
+          <label :class="['text-sm font-medium', locale === 'kh' ? 'khmer-text' : '']">{{ t('password') }}</label>
+          <div class="relative">
+            <input
+              :type="showPassword ? 'text' : 'password'"
+              v-model="password"
+              :placeholder="t('enter_password')"
+              :disabled="authStore.isLoading"
+              class="w-full p-4 pr-12 border border-gray-300 rounded-2xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-400 disabled:opacity-50"
+              required
+            />
+            <button
+              type="button"
+              @click="showPassword = !showPassword"
+              class="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+            >
+              <svg v-if="showPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21"></path>
+              </svg>
+              <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Remember Me & Forgot Password -->
+        <div class="flex items-center justify-between w-full">
+          <label class="flex items-center">
+            <input
+              type="checkbox"
+              v-model="rememberMe"
+              class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
+            />
+            <span :class="['ml-2 text-sm text-gray-600', locale === 'kh' ? 'khmer-text' : '']">
+              Remember me
+            </span>
+          </label>
+          <a 
+            href="#" 
+            @click.prevent="handleForgotPassword"
+            :class="['text-sm text-blue-600 hover:text-blue-800', locale === 'kh' ? 'khmer-text' : '']"
+          >
+            {{ t('forgot_password') }}
+          </a>
         </div>
 
         <!-- Language Dropdown -->
         <div class="flex items-center justify-center w-full">
-          <div class="relative">
-            <button
-              type="button"
-              @click="isLanguageDropdownOpen = !isLanguageDropdownOpen"
-              class="flex items-center space-x-2 px-3 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <span class="text-lg">{{ currentLanguage.flag }}</span>
-              <span class="text-sm font-medium">{{
-                currentLanguage.name
-              }}</span>
-              <svg
-                class="w-4 h-4 transition-transform"
-                :class="{ 'rotate-180': isLanguageDropdownOpen }"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M19 9l-7 7-7-7"
-                />
-              </svg>
-            </button>
-
-            <div
-              v-if="isLanguageDropdownOpen"
-              class="absolute right-0 mt-2 w-40 bg-white rounded-lg shadow-lg border border-gray-200 z-10"
-            >
-              <button
-                v-for="language in languages"
-                :key="language.code"
-                type="button"
-                @click="handleLanguageSelect(language.code)"
-                class="w-full flex items-center space-x-3 px-4 py-3 text-left hover:bg-gray-50 first:rounded-t-lg last:rounded-b-lg transition-colors"
-                :class="{
-                  'bg-blue-50 text-blue-700':
-                    language.code === selectedLanguage,
-                  'text-gray-700': language.code !== selectedLanguage,
-                }"
-              >
-                <span class="text-lg">{{ language.flag }}</span>
-                <span class="text-sm font-medium">{{ language.name }}</span>
-              </button>
-            </div>
-          </div>
+          <ChangeLanguage />
         </div>
 
         <!-- Login Button -->
         <button
           type="submit"
-          class="w-full bg-[#235AA6] text-white font-semibold py-3 px-6 rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          :disabled="authStore.isLoading"
+          :class="['w-full bg-[#235AA6] text-white font-semibold py-3 px-6 rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed', locale === 'kh' ? 'khmer-text' : '']"
         >
-          Login
+          <span v-if="authStore.isLoading">{{ t('logging_in') || 'Logging in...' }}</span>
+          <span v-else>{{ t('login') }}</span>
         </button>
       </form>
     </div>
@@ -120,42 +121,115 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
-import { useRouter } from "vue-router";
+import { ref, computed, watch, onMounted } from "vue";
+import { useRouter, useRoute } from "vue-router";
+import { useI18n } from "vue-i18n";
+import { useAuthStore } from "@/stores/Authentication/authStore.js";
+import ChangeLanguage from "@/components/language/ChangLanguage.vue";
 
 const router = useRouter();
+const route = useRoute();
+const { t, locale } = useI18n();
+const authStore = useAuthStore();
+
+// Initialize locale from route path
+onMounted(() => {
+  const pathParts = route.path.split('/')
+  const routeLang = pathParts[1] // Get language from path like /en/login
+  
+  if (routeLang && ['en', 'fr', 'kh'].includes(routeLang)) {
+    locale.value = routeLang
+    console.log('Login component: locale set from route:', routeLang)
+  }
+
+  // Set remember me checkbox based on stored preference
+  rememberMe.value = authStore.isRememberMeEnabled()
+  
+  // Load saved email and password if remember me was previously enabled
+  if (rememberMe.value) {
+    email.value = authStore.getSavedEmail()
+    password.value = authStore.getSavedPassword()
+  }
+});
+
+// Debug: watch locale changes
+watch(locale, (newLocale) => {
+  console.log('Locale changed to:', newLocale);
+}, { immediate: true });
 
 const email = ref("");
 const password = ref("");
-const isLanguageDropdownOpen = ref(false);
-const selectedLanguage = ref("en");
+const rememberMe = ref(false);
+const showPassword = ref(false);
+const loginError = ref("");
 
-const languages = [
-  { code: "en", name: "English", flag: "🇺🇸" },
-  { code: "kh", name: "ខ្មែរ", flag: "🇰🇭" },
-  { code: "fr", name: "Français", flag: "🇫🇷" },
-];
+const handleSubmit = async () => {
+  try {
+    loginError.value = "";
+    
+    const result = await authStore.login({
+      email: email.value,
+      password: password.value,
+    }, rememberMe.value); // Pass rememberMe value
 
-const handleSubmit = () => {
-  console.log("Login attempt:", {
-    email: email.value,
-    password: password.value,
-    language: selectedLanguage.value,
-  });
+    if (result.success) {
+      console.log("Login successful:", result.user);
+      
+      // Get current language from route
+      const currentLang = route.params.lang || 'en';
+      
+      // Redirect based on user role
+      switch (result.user.role) {
+        case authStore.USER_ROLES.ADMIN:
+          router.push(`/${currentLang}/admin/dashboard`);
+          break;
+        case authStore.USER_ROLES.HEAD_OF_DEPARTMENT:
+          router.push(`/${currentLang}/hod/dashboard`);
+          break;
+        case authStore.USER_ROLES.TEACHER:
+          router.push(`/${currentLang}/teacher/dashboard`);
+          break;
+        case authStore.USER_ROLES.STUDENT:
+          router.push(`/${currentLang}/student/dashboard`);
+          break;
+        default:
+          router.push(`/${currentLang}/dashboard`);
+      }
+    } else {
+      loginError.value = result.error;
+    }
+  } catch (error) {
+    loginError.value = "An unexpected error occurred. Please try again.";
+    console.error("Login error:", error);
+  }
 };
 
-const handleLanguageSelect = (langCode) => {
-  selectedLanguage.value = langCode;
-  isLanguageDropdownOpen.value = false;
-  router.push(`/${langCode}/login`);
-};
-
-const currentLanguage = computed(() => {
-  return (
-    languages.find((lang) => lang.code === selectedLanguage.value) ||
-    languages[0]
-  );
+// Watch for changes to rememberMe checkbox to clear preference if unchecked
+watch(rememberMe, (newValue) => {
+  if (!newValue) {
+    // If user unchecks remember me, clear the stored preference and saved credentials
+    authStore.clearRememberMePreference();
+    // Don't clear the fields immediately, let user decide
+  } else {
+    // If user checks remember me, load saved credentials if available
+    const savedEmail = authStore.getSavedEmail()
+    const savedPassword = authStore.getSavedPassword()
+    if (savedEmail && !email.value) {
+      email.value = savedEmail
+    }
+    if (savedPassword && !password.value) {
+      password.value = savedPassword
+    }
+  }
 });
+
+const handleForgotPassword = () => {
+  // Get current language from route
+  const currentLang = route.params.lang || 'en';
+  // Navigate to forgot password page (you can implement this later)
+  console.log('Navigate to forgot password page');
+  // router.push(`/${currentLang}/forgot-password`);
+};
 </script>
 
 <style scoped>

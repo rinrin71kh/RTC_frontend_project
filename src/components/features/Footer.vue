@@ -1,0 +1,88 @@
+<template>
+    <footer class="flex flex-col lg:flex-row items-start lg:items-end bg-[#E3E3E3] py-5 px-4 sm:px-8 lg:px-13 gap-6 lg:gap-3 justify-between">
+        <!-- Contact Form Section -->
+        <div class="w-full lg:w-fit px-0 sm:px-4 lg:px-8">
+            <div class="">
+                <div class="flex flex-col gap-1 mb-6">
+                    <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Contact here !</h1>
+                    <p class="text-xs text-[#74828F]">Feedback / More information</p>
+                </div>
+                
+                <form @submit.prevent="submitForm" class="space-y-4">
+                    <!-- Email Address Field -->
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-gray-700 mb-1">
+                            Email Address
+                            <span class="text-gray-400 font-normal">( Optional )</span>
+                        </label>
+                        <input
+                            id="email"
+                            v-model="formData.email"
+                            type="email"
+                            placeholder="Enter Email Address..."
+                            class="w-full sm:w-80 md:w-96 lg:w-125 px-3 py-2 border bg-white border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                    </div>
+                    
+                    <!-- Add Remark Field -->
+                    <div>
+                        <label for="remark" class="block text-sm font-medium text-gray-700 mb-1">
+                            Add Remark <span class="text-red-500">*</span>
+                        </label>
+                        <textarea
+                            id="remark"
+                            v-model="formData.remark"
+                            placeholder="Enter Remark here..."
+                            rows="4"
+                            class="w-full sm:w-80 md:w-96 lg:w-125 px-3 py-2 border bg-white border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                            required
+                        ></textarea>
+                    </div>
+                    
+                    <!-- Submit Button -->
+                    <button
+                        type="submit"
+                        class="w-full sm:w-fit bg-[#235AA6] text-white py-3 px-6 rounded-md font-bold hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
+                    >
+                        Submit Here !
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Copyright Section -->
+        <div class="text-center lg:text-right w-full lg:w-auto">
+            <p class="text-sm text-gray-600">
+                Copyright © 2025 RTC | Battambang. All rights reserved.
+            </p>
+        </div>
+    </footer>
+</template>
+
+<script setup>
+import { ref } from 'vue'
+
+// Form data reactive object
+const formData = ref({
+    email: '',
+    remark: ''
+})
+
+// Submit form function
+const submitForm = () => {
+    if (!formData.value.remark.trim()) {
+        alert('Please enter a remark before submitting.')
+        return
+    }
+    
+    // Here you can add your form submission logic
+    console.log('Form submitted:', formData.value)
+    
+    // Show success message
+    alert('Thank you for your feedback! We will get back to you soon.')
+    
+    // Reset form
+    formData.value.email = ''
+    formData.value.remark = ''
+}
+</script>
