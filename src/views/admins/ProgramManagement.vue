@@ -13,6 +13,7 @@
       <!-- Left: Create Program button -->
       <button
         type="button"
+         @click="openCreate = true"
         class="inline-flex items-center gap-2 rounded-xl bg-[#235AA6] px-4 py-2 text-white font-semibold shadow
               hover:bg-[#1f4f93] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#235AA6]"
       >
@@ -81,6 +82,11 @@
   </Accordion>
 
   </div>
+  <Dialog v-model:open="openCreate">
+  <DialogContent class="sm:max-w-[800px] bg-gray-200">
+    <AddProgramModal/>
+  </DialogContent>
+</Dialog>
 </template>
 
 <script setup>
@@ -89,9 +95,13 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ref } from 'vue'
 import { Checkbox } from "@/components/ui/checkbox"
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle
+} from '@/components/ui/dialog'
+import AddProgramModal from '@/components/admins/program/AddProgramModal.vue';
 
 const defaultValue = "item-1"
-
+const openCreate = ref(false)
 const accordionItems = [
   { value: "item-1", title: "Associate Degree"
   ,rows: [
