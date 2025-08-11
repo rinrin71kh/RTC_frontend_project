@@ -22,57 +22,64 @@
       </button>
     </div>
     <!-- program listing -->
-      <Accordion type="single" class="w-full" collapsible :default-value="defaultValue">
-        <AccordionItem v-for="item in accordionItems" :key="item.value" :value="item.value">
-          <AccordionTrigger class=" [&>svg]:hidden group">
-            <div class="flex flex-row justify-between">
-              <div class="text-2xl font-semibold">{{ item.title }}</div>
-            </div>
-            <div class="flex flex-row gap-x-2">
-              <button class="inline-flex h-8 w-8 items-center justify-center rounded bg-red-500 text-white hover:bg-red-600"> <X class="h-4 w-4" /></button>
-              <button class="inline-flex h-8 w-8 items-center justify-center rounded bg-blue-500 text-white hover:bg-blue-600"> <Pencil class="h-4 w-4" /></button>
-               <ChevronDown
-                class="h-5 w-5 transition-transform group-data-[state=open]:rotate-180"
-              />
-            </div>
-          </AccordionTrigger>
-          <AccordionContent>
-            <!-- {{ item.content }} -->
-              <Table class="w-full">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>
-                      <div class="flex items-center gap-2 ml-3">
-                        <Checkbox v-model:checked="checked" />
-                        <span>ID</span>
-                      </div>
-                    </TableHead>
-                    <TableHead><div class="text-center">Department</div></TableHead>
-                    <TableHead ><div class="text-right mr-8">Action</div></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow v-for="row in item.rows" :key = "row.id">
-                    <TableCell>
+   <Accordion type="single" collapsible :default-value="defaultValue" class="w-full mt-2 space-y-2">
+    <AccordionItem
+      v-for="item in accordionItems"
+      :key="item.value"
+      :value="item.value"
+    >
+      <!-- one box = continuous border (top + sides + bottom) -->
+      <div class="rounded-lg border border-black overflow-hidden bg-white">
+        <AccordionTrigger
+          class="group flex w-full items-center justify-between px-3 py-2
+                [&>svg]:hidden
+                "
+        >
+          <div class="text-2xl font-semibold">{{ item.title }}</div>
+          <div class="flex items-center gap-2">
+            <button @click.stop class="inline-flex h-8 w-8 items-center justify-center rounded bg-red-500 text-white hover:bg-red-600"><X class="h-4 w-4"/></button>
+            <button @click.stop class="inline-flex h-8 w-8 items-center justify-center rounded bg-blue-500 text-white hover:bg-blue-600"><Pencil class="h-4 w-4"/></button>
+            <ChevronDown class="h-5 w-5 transition-transform group-data-[state=open]:rotate-180"/>
+          </div>
+        </AccordionTrigger>
 
-                    <div class="flex items-center gap-2 ml-3">
-                        <Checkbox v-model:checked="checked" />
-                        <span> {{ row.id }}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell><div class="text-center">{{ row.department }}</div></TableCell>
-                    <TableCell class="text-right">
-                      <div class="flex flex-row gap-x-2 text-right justify-end mr-5">
-                        <button class="inline-flex h-8 w-8 items-center justify-center rounded bg-red-500 text-white hover:bg-red-600"> <X class="h-4 w-4" /></button>
-                        <button class="inline-flex h-8 w-8 items-center justify-center rounded bg-blue-500 text-white hover:bg-blue-600"> <Pencil class="h-4 w-4" /></button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
+        <AccordionContent class="p-0">
+          <Table class="w-full">
+            <TableHeader class="bg-gray-300">
+              <TableRow>
+                <TableHead>
+                  <div class="flex items-center gap-2 ml-3">
+                    <Checkbox v-model:checked="checked" />
+                    <span>ID</span>
+                  </div>
+                </TableHead>
+                <TableHead><div class="text-center">Department</div></TableHead>
+                <TableHead><div class="text-right mr-8">Action</div></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow v-for="row in item.rows" :key="row.id">
+                <TableCell>
+                  <div class="flex items-center gap-2 ml-3">
+                    <Checkbox v-model:checked="checked" />
+                    <span>#{{ row.id }}</span>
+                  </div>
+                </TableCell>
+                <TableCell><div class="text-center">{{ row.department }}</div></TableCell>
+                <TableCell class="text-right">
+                  <div class="flex gap-2 justify-end mr-5">
+                    <button class="inline-flex h-8 w-8 items-center justify-center rounded bg-red-500 text-white hover:bg-red-600"><X class="h-4 w-4"/></button>
+                    <button class="inline-flex h-8 w-8 items-center justify-center rounded bg-blue-500 text-white hover:bg-blue-600"><Pencil class="h-4 w-4"/></button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </AccordionContent>
+      </div>
+    </AccordionItem>
+  </Accordion>
+
   </div>
 </template>
 
