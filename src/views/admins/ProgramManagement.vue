@@ -22,13 +22,13 @@
       </button>
     </div>
     <!-- program listing -->
-      <Accordion type="single" class="w-full" collapsible :default-value="defaultValue">
-        <AccordionItem v-for="item in accordionItems" :key="item.value" :value="item.value">
-          <AccordionTrigger class=" [&>svg]:hidden group">
-            <div class="flex flex-row justify-between">
+      <Accordion type="single" class="w-full mt-2" collapsible :default-value="defaultValue">
+        <AccordionItem v-for="item in accordionItems" :key="item.value" :value="item.value" class="my-2">
+          <AccordionTrigger class=" [&>svg]:hidden group border border-black">
+            <div class="flex flex-row justify-between p-1">
               <div class="text-2xl font-semibold">{{ item.title }}</div>
             </div>
-            <div class="flex flex-row gap-x-2">
+            <div class="flex flex-row gap-x-2 mt-2 mr-1">
               <button class="inline-flex h-8 w-8 items-center justify-center rounded bg-red-500 text-white hover:bg-red-600"> <X class="h-4 w-4" /></button>
               <button class="inline-flex h-8 w-8 items-center justify-center rounded bg-blue-500 text-white hover:bg-blue-600"> <Pencil class="h-4 w-4" /></button>
                <ChevronDown
@@ -36,7 +36,7 @@
               />
             </div>
           </AccordionTrigger>
-          <AccordionContent>
+          <AccordionContent class="p-0">
             <!-- {{ item.content }} -->
               <Table class="w-full">
                 <TableHeader>
