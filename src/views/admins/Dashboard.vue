@@ -39,13 +39,13 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-col h-screen">
+  <div class="flex flex-col h-screen overflow-x-hidden">
     <!-- Header Section -->
     <Header />
     <HeaderControl class="h-auto flex w-full" />
 
     <!-- Main Content with Sidebar -->
-    <div class="flex flex-1 w-full">
+    <div class="flex flex-1 w-full ">
       <SidebarProvider 
         class="w-full h-full"
         :default-open="sidebarOpen"
