@@ -32,17 +32,54 @@
       <!-- one box = continuous border (top + sides + bottom) -->
       <div class="rounded-lg border border-black overflow-hidden bg-white">
         <AccordionTrigger
-          class="group flex w-full items-center justify-between px-3 py-2
-                [&>svg]:hidden
-                "
+          class="group flex w-full items-center justify-between px-3 py-2 [&>svg]:hidden"
         >
           <div class="text-2xl font-semibold">{{ item.title }}</div>
+
           <div class="flex items-center gap-2">
-            <button @click.stop class="inline-flex h-8 w-8 items-center justify-center rounded bg-red-500 text-white hover:bg-red-600"><X class="h-4 w-4"/></button>
-            <button @click.stop class="inline-flex h-8 w-8 items-center justify-center rounded bg-blue-500 text-white hover:bg-blue-600"><Pencil class="h-4 w-4"/></button>
-            <ChevronDown class="h-5 w-5 transition-transform group-data-[state=open]:rotate-180"/>
+            <!-- Delete (AlertDialog) -->
+            <AlertDialog>
+              <AlertDialogTrigger as-child>
+                <span
+                  role="button"
+                  tabindex="0"
+                  @click.stop
+                  @keydown.stop.prevent
+                  class="inline-flex h-8 w-8 items-center justify-center rounded bg-red-500 text-white hover:bg-red-600 cursor-pointer"
+                >
+                  <X class="h-4 w-4" />
+                </span>
+              </AlertDialogTrigger>
+
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete Program</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to delete this program? This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction @click="deleteProgram">Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+
+            <!-- Edit -->
+            <span
+              role="button"
+              tabindex="0"
+              @click.stop
+              @keydown.stop.prevent
+              class="inline-flex h-8 w-8 items-center justify-center rounded bg-blue-500 text-white hover:bg-blue-600 cursor-pointer"
+            >
+              <Pencil class="h-4 w-4" />
+            </span>
+
+            <ChevronDown class="h-5 w-5 transition-transform group-data-[state=open]:rotate-180" />
           </div>
         </AccordionTrigger>
+
 
         <AccordionContent class="p-0">
           <Table class="w-full">
@@ -95,13 +132,26 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ref } from 'vue'
 import { Checkbox } from "@/components/ui/checkbox"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle
-} from '@/components/ui/dialog'
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import AddProgramModal from '@/components/admins/program/AddProgramModal.vue';
 
 const defaultValue = "item-1"
 const openCreate = ref(false)
+const alertVisible = ref(false)
+const alertTitle = ref("")
+
+
 const accordionItems = [
   { value: "item-1", title: "Associate Degree"
   ,rows: [
@@ -122,5 +172,16 @@ const accordionItems = [
     ],
   },
 ]
+function showAlert(title){
+      alertTitle.value =title
+      setTimeout(()=>{
+        alertVisible.value = false
+      }, 3000
+    )
+}
+function deleteProgram() {
+  console.log("Program deleted!") // Replace with API call later
+  openAlert.value = false
+}
 // Program management logic will be implemented here
 </script>
