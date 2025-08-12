@@ -42,7 +42,9 @@ onUnmounted(() => {
   <div class="flex flex-col h-screen overflow-x-hidden">
     <!-- Header Section -->
     <Header />
-    <HeaderControl class="h-auto flex w-full" />
+    <div class="sticky top-0 z-50">
+      <HeaderControl class="h-auto flex w-full " />
+    </div>
 
     <!-- Main Content with Sidebar -->
     <div class="flex flex-1 w-full ">
