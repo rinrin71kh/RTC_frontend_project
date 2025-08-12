@@ -13,20 +13,7 @@
           class="w-full rounded-xl border border-gray-300 pl-10 pr-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
         />
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="1.5"
-              d="M21 21l-4.35-4.35M10 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z"
-            />
-          </svg>
+          <Search />
         </span>
       </div>
 
@@ -65,6 +52,7 @@
       :sort-field="currentSortField"
       :sort-direction="currentSortDirection"
       :columns="tableColumns"
+      :loading="loading"
       @view="view"
       @edit="edit"
       @delete="remove"
@@ -90,6 +78,7 @@
       :rows="rows"
       :filterDefs="filterDefs"
       @close="closeAddModal"
+      @save="handleAddSave"
     />
 
     <!-- Edit Student Modal -->
@@ -111,61 +100,39 @@
 </template>
 
 <script setup>
-import { Download, Plus } from "lucide-vue-next";
-import { ref, computed, watch } from "vue";
+import { Download, Plus, Search } from "lucide-vue-next";
+import { ref, computed, watch, onMounted } from "vue";
 import AddStudentModal from "@/components/admins/AddStudentModal.vue";
 import EditStudentModal from "@/components/admins/EditStudentModal.vue";
 import ViewStudentModal from "@/components/admins/ViewStudentModal.vue";
 import StudentFilterRole from "@/components/admins/StudentFilterRole.vue";
 import StudentTable from "@/components/admins/StudentTable.vue";
 import Pagination from "@/components/features/Pagination.vue";
+import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
 
-/** ------- Fake data (replace with API) ------- */
-const rows = ref(
-  Array.from({ length: 53 }).map((_, i) => ({
-    id: String(109833 + i),
-    idCard: `ID${String(109833 + i).slice(-4)}`,
-    fullname: "Piseth",
-    firstname: "Aba",
-    lastname: "ABA",
-    nameKh: "បិសាច",
-    nameLatin: "Piseth Aba",
-    dob: new Date(
-      2023,
-      Math.floor(Math.random() * 12),
-      1 + Math.floor(Math.random() * 28)
-    ).toLocaleDateString(),
-    pob: "Battambang",
-    gender: Math.random() > 0.5 ? "M" : "F",
-    department: "ITC",
-    section: ["RTC", "RTA", "RTB"][Math.floor(Math.random() * 3)],
-    gradeCount: 1,
-    grade: ["A", "B", "C"][Math.floor(Math.random() * 3)],
-    origin: "Local",
-    phone: "+855 12 345 678",
-    email: "student@example.com",
-    currentAddress: "123 Street, Battambang",
-    permanentAddress: "456 Village, Battambang Province",
-    fatherName: "Father Name",
-    fatherPhone: "+855 12 111 111",
-    motherName: "Mother Name",
-    motherPhone: "+855 12 222 222",
-    guardian: "Guardian Name",
-    highSchool: "Battambang High School",
-    academicYear: "2024-2025",
-    promotion: "Promoted",
-    degree: "Bachelor",
-    option: "Software Engineering",
-    group: "Group A",
-    history: "Good student",
-    scholarships: "Merit Scholarship",
-    branch: "Battambang",
-    bio: "A dedicated student",
-    isRadie: false,
-    active: true,
-    photoUrl: "",
-  }))
-);
+/** ------- Load student data from API ------- */
+const rows = ref([]);
+const loading = ref(false);
+
+onMounted(async () => {
+  await loadStudents();
+});
+
+const loadStudents = async () => {
+  loading.value = true;
+  try {
+    const result = await StudentCRUD.getAllStudents();
+    if (result.success) {
+      rows.value = result.data;
+    } else {
+      console.error("Failed to load students:", result.error);
+    }
+  } catch (error) {
+    console.error("Error loading students:", error);
+  } finally {
+    loading.value = false;
+  }
+};
 
 /** ------- Search + Filters ------- */
 const search = ref("");
@@ -189,6 +156,22 @@ const closeAddModal = () => {
   showAddModal.value = false;
 };
 
+const handleAddSave = async (studentData) => {
+  try {
+    const result = await StudentCRUD.createStudent(studentData);
+    if (result.success) {
+      // Add to local data at the beginning of the array
+      rows.value.unshift(result.data);
+      console.log("Student created successfully");
+    } else {
+      console.error("Failed to create student:", result.error);
+    }
+  } catch (error) {
+    console.error("Error creating student:", error);
+  }
+  closeAddModal();
+};
+
 const openEdit = (student) => {
   selectedStudent.value = student;
   showEditModal.value = true;
@@ -199,18 +182,48 @@ const closeEditModal = () => {
   selectedStudent.value = null;
 };
 
-const handleEditSave = (updatedStudent) => {
-  // Find and update the student in the rows array
-  const index = rows.value.findIndex((s) => s.id === updatedStudent.id);
-  if (index !== -1) {
-    rows.value[index] = { ...rows.value[index], ...updatedStudent };
+const handleEditSave = async (updatedStudent) => {
+  try {
+    const result = await StudentCRUD.updateStudent(
+      updatedStudent.id,
+      updatedStudent
+    );
+    if (result.success) {
+      // Update local data
+      const index = rows.value.findIndex((s) => s.id === updatedStudent.id);
+      if (index !== -1) {
+        rows.value[index] = result.data;
+      }
+      console.log("Student updated successfully");
+    } else {
+      console.error("Failed to update student:", result.error);
+    }
+  } catch (error) {
+    console.error("Error updating student:", error);
   }
   closeEditModal();
 };
 
-const handlePromoteStudent = (promotionData) => {
-  // Handle student promotion logic here
-  console.log("Promoting student:", promotionData);
+const handlePromoteStudent = async (promotionData) => {
+  try {
+    const result = await StudentCRUD.patchStudent(promotionData.id, {
+      academicYear: promotionData.academicYear,
+      promotion: promotionData.promotion,
+      grade: promotionData.grade,
+    });
+    if (result.success) {
+      // Update local data
+      const index = rows.value.findIndex((s) => s.id === promotionData.id);
+      if (index !== -1) {
+        rows.value[index] = result.data;
+      }
+      console.log("Student promoted successfully");
+    } else {
+      console.error("Failed to promote student:", result.error);
+    }
+  } catch (error) {
+    console.error("Error promoting student:", error);
+  }
   closeEditModal();
 };
 
@@ -435,9 +448,21 @@ function view(row) {
 function edit(row) {
   openEdit(row);
 }
-function remove(row) {
-  rows.value = rows.value.filter((r) => r.id !== row.id);
-}
+
+const remove = async (row) => {
+  try {
+    const result = await StudentCRUD.deleteStudent(row.id);
+    if (result.success) {
+      // Remove from local data
+      rows.value = rows.value.filter((r) => r.id !== row.id);
+      console.log("Student deleted successfully");
+    } else {
+      console.error("Failed to delete student:", result.error);
+    }
+  } catch (error) {
+    console.error("Error deleting student:", error);
+  }
+};
 function exportCsv() {
   const header = [
     "ID",
