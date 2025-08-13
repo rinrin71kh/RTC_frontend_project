@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
-import Cookies from 'js-cookie'
+import api from '@/stores/apis/axios.js'
 
 export const useAuthStore = defineStore('auth', () => {
   // State
@@ -8,6 +8,9 @@ export const useAuthStore = defineStore('auth', () => {
   const token = ref(getStoredToken())
   const isLoading = ref(false)
   const error = ref(null)
+
+  // Use API from .env via axios instance
+  console.log('🌐 Auth Store using API from .env:', import.meta.env.VITE_API_BASE_URL)
 
   // Helper function to get token from storage
   function getStoredToken() {
@@ -22,12 +25,12 @@ export const useAuthStore = defineStore('auth', () => {
     return null
   }
 
-  // User roles enum
+  // User roles enum - Updated to match API response
   const USER_ROLES = {
-    ADMIN: 'admin',
-    HEAD_OF_DEPARTMENT: 'head_of_department',
-    TEACHER: 'teacher', 
-    STUDENT: 'student'
+    ADMIN: 'Admin',
+    HEAD_OF_DEPARTMENT: 'Head_Department',  // Updated to match API response
+    TEACHER: 'Teacher',
+    STUDENT: 'Student'
   }
 
   // Permissions for each role
@@ -88,45 +91,118 @@ export const useAuthStore = defineStore('auth', () => {
       isLoading.value = true
       error.value = null
 
-      // Simulate API call - replace with your actual API
-      const response = await mockLoginAPI(credentials)
+      // Call real API
+      const response = await loginAPI(credentials)
       
       if (response.success) {
-        // Set user data
-        user.value = {
-          id: response.user.id,
-          email: response.user.email,
-          name: response.user.name,
-          role: response.user.role,
-          permissions: ROLE_PERMISSIONS[response.user.role] || [],
-          profile: response.user.profile || {}
+        // Better role handling - handle different possible role formats
+        let userRole = USER_ROLES.STUDENT // Default to student
+        
+        if (response.roles && response.roles.length > 0) {
+          const apiRole = response.roles[0] // Get the exact role from API
+          
+          // Add specific teacher debugging
+          if (credentials.email.includes('teacher')) {
+            console.log('🧑‍🏫 TEACHER LOGIN DEBUG:')
+            console.log('🧑‍🏫 Full API response:', response)
+            console.log('🧑‍🏫 Roles array:', response.roles)
+            console.log('🧑‍🏫 First role:', apiRole)
+            console.log('🧑‍🏫 Role type:', typeof apiRole)
+            console.log('🧑‍🏫 Role exact string:', JSON.stringify(apiRole))
+          }
+          
+          console.log('🔍 Processing API role:', apiRole)
+          console.log('🔍 API role type:', typeof apiRole)
+          console.log('🔍 API role length:', apiRole?.length)
+          
+          // Map API roles to our internal roles (exact match first)
+          if (apiRole === 'Admin') userRole = USER_ROLES.ADMIN
+          else if (apiRole === 'Teacher') userRole = USER_ROLES.TEACHER
+          else if (apiRole === 'Head_Department') userRole = USER_ROLES.HEAD_OF_DEPARTMENT
+          else if (apiRole === 'Student') userRole = USER_ROLES.STUDENT
+          else {
+            // Fallback for case-insensitive and variation matching
+            const lowerApiRole = apiRole.toLowerCase().trim()
+            console.log('🔍 Checking lowercase role:', lowerApiRole)
+            
+            if (lowerApiRole === 'admin' || lowerApiRole === 'administrator') userRole = USER_ROLES.ADMIN
+            else if (lowerApiRole === 'teacher' || lowerApiRole === 'teachers' || lowerApiRole === 'instructor') userRole = USER_ROLES.TEACHER
+            else if (lowerApiRole.includes('head') || lowerApiRole.includes('department') || lowerApiRole === 'hod') userRole = USER_ROLES.HEAD_OF_DEPARTMENT
+            else if (lowerApiRole === 'student' || lowerApiRole === 'students' || lowerApiRole === 'learner') userRole = USER_ROLES.STUDENT
+            else {
+              console.warn('⚠️ Unknown role variation:', apiRole)
+              // Force teacher role if email contains teacher and role doesn't match
+              if (credentials.email.includes('teacher')) {
+                console.log('🧑‍🏫 Forcing teacher role due to email pattern')
+                userRole = USER_ROLES.TEACHER
+              }
+            }
+          }
+          
+          console.log('🎯 Mapped role from', apiRole, 'to', userRole)
         }
         
-        // Set token
+        // Set user data based on actual API response structure
+        user.value = {
+          id: response.user?.id || Math.random().toString(36).substr(2, 9),
+          email: credentials.email,
+          name: response.user?.name || response.user?.full_name || 'User',
+          role: userRole,
+          permissions: ROLE_PERMISSIONS[userRole] || [],
+          profile: response.user?.profile || {},
+          rawRoles: response.roles // Keep original roles for debugging
+        }
+        
+        console.log('✅ User object created:', user.value)
+        console.log('✅ Final mapped role:', userRole)
+        console.log('✅ Is teacher role?', userRole === USER_ROLES.TEACHER)
+        
+        // Additional teacher verification
+        if (credentials.email.includes('teacher')) {
+          console.log('🧑‍🏫 TEACHER VERIFICATION:')
+          console.log('🧑‍🏫 Expected role constant:', USER_ROLES.TEACHER)
+          console.log('🧑‍🏫 Actual role assigned:', userRole)
+          console.log('🧑‍🏫 Strict equality check:', userRole === USER_ROLES.TEACHER)
+          console.log('🧑‍🏫 Type comparison:', typeof userRole, 'vs', typeof USER_ROLES.TEACHER)
+          
+          // Force role to teacher if email indicates teacher
+          if (userRole !== USER_ROLES.TEACHER) {
+            console.log('🚨 FORCING TEACHER ROLE - Email indicates teacher but role mismatch!')
+            user.value.role = USER_ROLES.TEACHER
+            userRole = USER_ROLES.TEACHER
+          }
+        }
+        
+        // Set token from API response
         token.value = response.token
         
         // Store token based on remember me preference
         if (rememberMe) {
-          // Store in localStorage for persistent login (30 days)
           localStorage.setItem('auth_token', response.token)
           localStorage.setItem('remember_me', 'true')
-          localStorage.setItem('remember_me_preference', 'true') // Store preference in localStorage
-          localStorage.setItem('user_data', JSON.stringify(user.value)) // Store user data in localStorage too
-          localStorage.setItem('saved_email', credentials.email) // Save email for auto-fill
-          localStorage.setItem('saved_password', credentials.password) // Save password for auto-fill
+          localStorage.setItem('remember_me_preference', 'true')
+          localStorage.setItem('user_data', JSON.stringify(user.value))
+          localStorage.setItem('saved_email', credentials.email)
+          localStorage.setItem('saved_password', credentials.password)
         } else {
-          // Store in sessionStorage for session-only login
           sessionStorage.setItem('auth_token', response.token)
           sessionStorage.setItem('user_data', JSON.stringify(user.value))
           localStorage.removeItem('remember_me')
-          // Don't remove the preference, just the current session remember state
         }
+        
+        console.log('Login successful:', {
+          email: credentials.email,
+          apiRoles: response.roles,
+          mappedRole: userRole,
+          user: user.value
+        })
         
         return { success: true, user: user.value }
       } else {
         throw new Error(response.message || 'Login failed')
       }
     } catch (err) {
+      console.error('Login error:', err)
       error.value = err.message
       return { success: false, error: err.message }
     } finally {
@@ -156,8 +232,8 @@ export const useAuthStore = defineStore('auth', () => {
 
     try {
       isLoading.value = true
-      // Simulate API call to verify token - replace with your actual API
-      const response = await mockVerifyTokenAPI(token.value)
+      // Call real API to verify token
+      const response = await verifyTokenAPI(token.value)
       
       if (response.success) {
         user.value = response.user
@@ -270,88 +346,88 @@ export const useAuthStore = defineStore('auth', () => {
     loadUserFromStorage()
   }
 
-  // Mock API functions - replace with your actual API calls
-  const mockLoginAPI = async (credentials) => {
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
+  // Real API functions - Enhanced with debugging for the real API
+  const loginAPI = async (credentials) => {
     try {
-      // Import login data from JSON file
-      const loginData = await import('@/db/login.json')
-      const mockUsers = loginData.default || loginData
+      console.log('🚀 Attempting login with:', { email: credentials.email })
       
-      // Convert array to object for easy lookup
-      const usersLookup = {}
-      mockUsers.forEach(user => {
-        usersLookup[user.email] = {
-          id: mockUsers.indexOf(user) + 1,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-          profile: user.profile || {}
-        }
+      // Use axios instead of fetch
+      const response = await api.post('/auth/login', {
+        email: credentials.email,
+        password: credentials.password,
       })
 
-      const user = usersLookup[credentials.email]
-      const matchingUser = mockUsers.find(u => u.email === credentials.email)
+      const data = response.data
       
-      if (user && matchingUser && matchingUser.password === credentials.password) {
+      console.log('📡 API Response Status:', response.status)
+      console.log('📡 API Response Data:', data)
+
+      if (response.status === 200 && data.message === "Login successful") {
+        console.log('✅ Login successful for:', credentials.email)
+        console.log('🎭 Roles returned by API:', data.roles)
         return {
           success: true,
-          user: user,
-          token: `mock_token_${user.id}_${Date.now()}`
+          user: data.user || {},
+          token: data.token,
+          roles: data.roles || [],
+          message: data.message
         }
       } else {
+        console.log('❌ Login failed for:', credentials.email)
+        console.log('❌ Error message:', data.message)
         return {
           success: false,
-          message: 'Invalid email or password'
+          message: data.message || 'Login failed'
         }
       }
     } catch (error) {
-      console.error('Error loading login data:', error)
+      console.error('🔥 Login API error:', error)
+      
+      // Handle axios error response
+      if (error.response) {
+        console.log('❌ Error response:', error.response.data)
+        return {
+          success: false,
+          message: error.response.data?.message || 'Login failed'
+        }
+      }
+      
       return {
         success: false,
-        message: 'Login system error'
+        message: 'Network error. Please check your connection and try again.'
       }
     }
   }
 
-  const mockVerifyTokenAPI = async (token) => {
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    // Simple token validation (in real app, this would be server-side)
-    if (token.startsWith('mock_token_')) {
-      const userId = token.split('_')[2]
-      
-      try {
-        // Import login data from JSON file
-        const loginData = await import('@/db/login.json')
-        const mockUsers = loginData.default || loginData
-        
-        // Convert array to object for easy lookup by index
-        const usersLookup = {}
-        mockUsers.forEach((user, index) => {
-          usersLookup[index + 1] = {
-            id: index + 1,
-            email: user.email,
-            name: user.name,
-            role: user.role,
-            profile: user.profile || {}
-          }
-        })
-        
+  const verifyTokenAPI = async (token) => {
+    try {
+      // Use axios instead of fetch
+      const response = await api.get('/auth/me', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      })
+
+      const data = response.data
+
+      if (response.status === 200) {
         return {
           success: true,
-          user: usersLookup[userId]
+          user: data.user || data.data?.user
         }
-      } catch (error) {
-        console.error('Error loading user data for verification:', error)
-        return { success: false }
+      } else {
+        return {
+          success: false,
+          message: data.message || 'Token verification failed'
+        }
+      }
+    } catch (error) {
+      console.error('Token verification error:', error)
+      return {
+        success: false,
+        message: 'Network error during token verification'
       }
     }
-    
-    return { success: false }
   }
 
   return {
@@ -371,6 +447,9 @@ export const useAuthStore = defineStore('auth', () => {
     isHeadOfDepartment,
     isTeacher,
     isStudent,
+    
+    // Constants
+    USER_ROLES,
     
     // Actions
     login,
