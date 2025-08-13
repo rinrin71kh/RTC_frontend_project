@@ -306,6 +306,11 @@ const filterDefs = [
     options: ["All", "2022-2023", "2023-2024", "2024-2025"],
   },
   {
+    key: "program",
+    label: "Program",
+    options: ["All", "Bachelor", "Associate", "Master"],
+  },
+  {
     key: "department",
     label: "Department",
     options: ["All", "ITC", "Business", "Arts"],
