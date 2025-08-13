@@ -5,8 +5,8 @@ export const teacherRoutes = [
   {
     path: '/:lang(en|fr|kh)/teacher',
     name: 'TeacherLayout',
-    meta: { requiresAuth: true, role: 'teacher' },
-    beforeEnter: requireRole('teacher'),
+    meta: { requiresAuth: true, role: 'Teacher' },
+    beforeEnter: requireRole('Teacher'),
     component: () => import('@/views/teachers/Dashboard.vue'),
     children: [
       // Redirect teacher root to overview

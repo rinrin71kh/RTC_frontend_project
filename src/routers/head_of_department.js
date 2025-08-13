@@ -5,8 +5,8 @@ export const hodRoutes = [
   {
     path: '/:lang(en|fr|kh)/hod',
     name: 'HodLayout',
-    meta: { requiresAuth: true, role: 'head_of_department' },
-    beforeEnter: requireRole('head_of_department'),
+    meta: { requiresAuth: true, role: 'Head_Department' },
+    beforeEnter: requireRole('Head_Department'),
     component: () => import('@/views/head-of-departments/Dashboard.vue'),
     children: [
       // Redirect hod root to overview
