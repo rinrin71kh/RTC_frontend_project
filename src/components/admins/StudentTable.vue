@@ -57,20 +57,20 @@
 
           <!-- Khmer Fullname Column -->
           <td
-            v-if="isColumnVisible('fullname')"
+            v-if="isColumnVisible('full_name')"
             class="px-3 py-3 text-gray-700"
           >
-            {{ row.fullname }}
+            {{ row.full_name }}
           </td>
 
           <!-- Latin Fullname Column -->
-          <td v-if="isColumnVisible('name')" class="px-3 py-3 text-gray-700">
-            {{ row.lastname }} {{ row.firstname }}
+          <td v-if="isColumnVisible('latin_name')" class="px-3 py-3 text-gray-700">
+            {{ row.latin_name }}
           </td>
 
           <!-- Date of Birth Column -->
-          <td v-if="isColumnVisible('dob')" class="px-3 py-3 text-gray-700">
-            {{ formatDate(row.dob) }}
+          <td v-if="isColumnVisible('date_of_birth')" class="px-3 py-3 text-gray-700">
+            {{ formatDate(row.date_of_birth) }}
           </td>
 
           <!-- Gender Column -->
@@ -234,13 +234,13 @@ const props = defineProps({
     default: () => [
       { key: "id", label: "ID", visible: true, sortable: true },
       {
-        key: "fullname",
+        key: "full_name",
         label: "Khmer Fullname",
         visible: true,
         sortable: true,
       },
-      { key: "name", label: "Latin Fullname", visible: true, sortable: true },
-      { key: "dob", label: "Date of Birth", visible: true, sortable: true },
+      { key: "latin_name", label: "Latin Fullname", visible: true, sortable: true },
+      { key: "date_of_birth", label: "Date of Birth", visible: true, sortable: true },
       { key: "gender", label: "Gender", visible: true, sortable: false },
       { key: "department", label: "Department", visible: true, sortable: true },
       { key: "section", label: "Section", visible: true, sortable: true },

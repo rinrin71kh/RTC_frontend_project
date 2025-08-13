@@ -86,8 +86,8 @@
                         class="w-[120px] h-[150px] border rounded-md overflow-hidden bg-gray-100"
                       >
                         <img
-                          v-if="form.photoUrl"
-                          :src="form.photoUrl"
+                          v-if="form.photo_url"
+                          :src="form.photo_url"
                           class="w-full h-full object-cover"
                           alt="Photo preview"
                         />
@@ -112,7 +112,7 @@
                           >ID Card</label
                         >
                         <input
-                          v-model="form.idCard"
+                          v-model="form.id_card"
                           type="text"
                           disabled
                           class="w-full rounded-md border px-3 py-2 bg-gray-100 text-gray-700"
@@ -124,7 +124,7 @@
                           >Name KH *</label
                         >
                         <input
-                          v-model="form.nameKh"
+                          v-model="form.khmer_name"
                           type="text"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -135,7 +135,7 @@
                           >Name Latin *</label
                         >
                         <input
-                          v-model="form.nameLatin"
+                          v-model="form.latin_name"
                           type="text"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -170,7 +170,7 @@
                           >Date of Birth *</label
                         >
                         <input
-                          v-model="form.dob"
+                          v-model="form.date_of_birth"
                           type="date"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -181,7 +181,7 @@
                           >Place of Birth</label
                         >
                         <input
-                          v-model="form.pob"
+                          v-model="form.place_of_birth"
                           type="text"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -191,7 +191,7 @@
                         <label class="inline-flex items-center gap-2">
                           <input
                             type="checkbox"
-                            v-model="form.isRadie"
+                            v-model="form.is_radie"
                             class="rounded border-gray-300"
                           />
                           <span class="text-sm text-gray-700">Radie</span>
@@ -310,7 +310,7 @@
                           >Current Address</label
                         >
                         <input
-                          v-model="form.currentAddress"
+                          v-model="form.current_address"
                           type="text"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -320,7 +320,7 @@
                           >Permanent Address</label
                         >
                         <input
-                          v-model="form.permanentAddress"
+                          v-model="form.permanent_address"
                           type="text"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -337,7 +337,7 @@
                           >Father Name</label
                         >
                         <input
-                          v-model="form.fatherName"
+                          v-model="form.father_name"
                           type="text"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -347,7 +347,7 @@
                           >Father Phone</label
                         >
                         <input
-                          v-model="form.fatherPhone"
+                          v-model="form.father_phone"
                           type="tel"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -357,7 +357,7 @@
                           >Mother Name</label
                         >
                         <input
-                          v-model="form.motherName"
+                          v-model="form.mother_name"
                           type="text"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -367,7 +367,7 @@
                           >Mother Phone</label
                         >
                         <input
-                          v-model="form.motherPhone"
+                          v-model="form.mother_phone"
                           type="tel"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -394,7 +394,7 @@
                           >High School</label
                         >
                         <input
-                          v-model="form.highSchool"
+                          v-model="form.high_school"
                           type="text"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -404,7 +404,7 @@
                           >MCS No.</label
                         >
                         <input
-                          v-model="form.mcsNo"
+                          v-model="form.mcs_no"
                           type="text"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -414,7 +414,7 @@
                           >Can ID</label
                         >
                         <input
-                          v-model="form.canId"
+                          v-model="form.can_id"
                           type="text"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -428,7 +428,7 @@
                           >Grade</label
                         >
                         <input
-                          v-model="form.bacGrade"
+                          v-model="form.bac_grade"
                           type="text"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -438,7 +438,7 @@
                           >From</label
                         >
                         <input
-                          v-model="form.bacFrom"
+                          v-model="form.bac_from"
                           type="text"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -448,7 +448,7 @@
                           >Program</label
                         >
                         <input
-                          v-model="form.bacProgram"
+                          v-model="form.bac_program"
                           type="text"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -469,7 +469,7 @@
                     >
                     <div class="relative">
                       <select
-                        v-model="form.academicYear"
+                        v-model="form.academic_year"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
                       >
                         <option v-for="y in academicYears" :key="y" :value="y">
@@ -713,35 +713,35 @@ const provinces = computed(() => {
 
 /** Form (clone of incoming student) */
 const blank = () => ({
-  idCard: "",
-  nameKh: "",
-  nameLatin: "",
-  fullname: "", // Add fullname field
-  firstname: "", // Add firstname field
-  lastname: "", // Add lastname field
+  id_card: "",
+  khmer_name: "",
+  latin_name: "",
+  full_name: "", // Add full_name field
+  first_name: "", // Add first_name field
+  last_name: "", // Add last_name field
   gender: "",
-  dob: "",
-  pob: "",
-  isRadie: false,
+  date_of_birth: "",
+  place_of_birth: "",
+  is_radie: false,
   active: true,
   bio: "",
   origin: "",
   phone: "",
   email: "",
-  currentAddress: "",
-  permanentAddress: "",
-  fatherName: "",
-  fatherPhone: "",
-  motherName: "",
-  motherPhone: "",
+  current_address: "",
+  permanent_address: "",
+  father_name: "",
+  father_phone: "",
+  mother_name: "",
+  mother_phone: "",
   guardian: "",
-  highSchool: "",
-  mcsNo: "",
-  canId: "",
-  bacGrade: "",
-  bacFrom: "",
-  bacProgram: "",
-  academicYear: props.academicYears.at(-1) ?? "",
+  high_school: "",
+  mcs_no: "",
+  can_id: "",
+  bac_grade: "",
+  bac_from: "",
+  bac_program: "",
+  academic_year: props.academicYears.at(-1) ?? "",
   promotion: "",
   degree: "",
   department: "",
@@ -751,7 +751,7 @@ const blank = () => ({
   redoubles: [],
   scholarships: "",
   branch: props.branches[0] ?? "",
-  photoUrl: "",
+  photo_url: "",
   file: null,
 });
 
@@ -775,17 +775,17 @@ const emitSave = () => {
   // Ensure all name fields are properly synchronized
   const formData = { ...form.value };
 
-  // Update fullname to match nameKh (since table displays fullname)
-  if (formData.nameKh) {
-    formData.fullname = formData.nameKh;
+  // Update full_name to match khmer_name (since table displays full_name)
+  if (formData.khmer_name) {
+    formData.full_name = formData.khmer_name;
   }
 
-  // Update firstname/lastname from nameLatin if provided
-  if (formData.nameLatin) {
-    const nameParts = formData.nameLatin.trim().split(" ");
+  // Update first_name/last_name from latin_name if provided
+  if (formData.latin_name) {
+    const nameParts = formData.latin_name.trim().split(" ");
     if (nameParts.length >= 2) {
-      formData.lastname = nameParts[0];
-      formData.firstname = nameParts.slice(1).join(" ");
+      formData.last_name = nameParts[0];
+      formData.first_name = nameParts.slice(1).join(" ");
     }
   }
 
@@ -793,9 +793,9 @@ const emitSave = () => {
 };
 const emitPromote = () =>
   emit("promote", {
-    idCard: form.value.idCard,
+    id_card: form.value.id_card,
     promotion: form.value.promotion,
-    academicYear: form.value.academicYear,
+    academic_year: form.value.academic_year,
   });
 
 /** Image preview */
@@ -804,7 +804,7 @@ const onPhotoChange = (e) => {
   if (!file) return;
   form.value.file = file;
   const reader = new FileReader();
-  reader.onload = () => (form.value.photoUrl = reader.result);
+  reader.onload = () => (form.value.photo_url = reader.result);
   reader.readAsDataURL(file);
 };
 

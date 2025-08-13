@@ -8,20 +8,21 @@
           The page you're looking for doesn't exist or has been moved.
         </p>
       </div>
-      
+
       <div class="space-y-4">
-        <button 
+        <button
           @click="goBack"
           class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors"
         >
           Go Back
         </button>
-        
-        <button 
-          @click="goHome"
-          class="w-full bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-4 rounded-lg transition-colors"
+
+        <button
+          v-if="isAuthenticated"
+          @click="logout"
+          class="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg transition-colors"
         >
-          Go to Login
+          Logout
         </button>
       </div>
     </div>
@@ -30,16 +31,38 @@
 
 <script setup>
 import { useRouter, useRoute } from "vue-router";
+import { useAuthStore } from "@/stores/Authentication/authStore.js";
+import { computed } from "vue";
 
 const router = useRouter();
 const route = useRoute();
+const authStore = useAuthStore();
+
+const isAuthenticated = computed(() => authStore.isAuthenticated);
 
 const goBack = () => {
-  router.go(-1);
+  // First try to go back in history
+  try {
+    if (window.history.length > 1) {
+      router.go(-1);
+    } else {
+      // If no history, go to login
+      goHome();
+    }
+  } catch (error) {
+    console.error("Error going back:", error);
+    // If router.go(-1) fails, go to login
+    goHome();
+  }
+};
+
+const logout = () => {
+  authStore.logout();
+  goHome();
 };
 
 const goHome = () => {
-  const currentLang = route.params.lang || 'en';
+  const currentLang = route.params.lang || "en";
   router.push(`/${currentLang}/login`);
 };
 </script>

@@ -40,7 +40,7 @@ const props = defineProps({
   filterDefs: {
     type: Array,
     default: () => [
-      { key: 'academicYear', label: 'Academic Year', options: ['All', '2022-2023', '2023-2024', '2024-2025'] },
+      { key: 'academic_year', label: 'Academic Year', options: ['All', '2022-2023', '2023-2024', '2024-2025'] },
       { key: 'department', label: 'Department', options: ['All', 'ITC', 'Business', 'Arts'] },
       { key: 'section', label: 'Section', options: ['All', 'RTC', 'RTA', 'RTB'] },
       { key: 'origin', label: 'Origin', options: ['All', 'Local', 'International'] },
@@ -48,8 +48,8 @@ const props = defineProps({
       { key: 'grade', label: 'Grade', options: ['All', 'A', 'B', 'C', 'D', 'F'] },
       { key: 'promotion', label: 'Promotion', options: ['All', 'Promoted', 'Repeat'] },
       { key: 'shift', label: 'Shift', options: ['All', 'Morning', 'Afternoon', 'Evening'] },
-      { key: 'scoreRange', label: 'Score Range', options: ['All', '90-100', '80-89', '70-79', '<70'] },
-      { key: 'passfail', label: 'Pass/Fail', options: ['All', 'Pass', 'Fail'] },
+      { key: 'score_range', label: 'Score Range', options: ['All', '90-100', '80-89', '70-79', '<70'] },
+      { key: 'pass_fail', label: 'Pass/Fail', options: ['All', 'Pass', 'Fail'] },
     ]
   }
 })
@@ -62,14 +62,14 @@ const activeDropdown = ref(null)
 
 // Get current academic year as default
 const getCurrentAcademicYear = () => {
-  const ay = props.filterDefs.find(f => f.key === 'academicYear')
+  const ay = props.filterDefs.find(f => f.key === 'academic_year')
   const years = (ay?.options || []).filter(o => o !== 'All')
   return years.length ? years[years.length - 1] : 'All'
 }
 
 // Initialize filters
 const filters = reactive({
-  academicYear: getCurrentAcademicYear(),
+  academic_year: getCurrentAcademicYear(),
   department: 'All',
   section: 'All',
   origin: 'All',
@@ -77,8 +77,8 @@ const filters = reactive({
   grade: 'All',
   promotion: 'All',
   shift: 'All',
-  scoreRange: 'All',
-  passfail: 'All',
+  score_range: 'All',
+  pass_fail: 'All',
 })
 
 /** Methods */
@@ -94,7 +94,7 @@ const selectOption = (key, val) => {
 
 const clearFilters = () => {
   Object.assign(filters, {
-    academicYear: getCurrentAcademicYear(),
+    academic_year: getCurrentAcademicYear(),
     department: 'All',
     section: 'All',
     origin: 'All',
@@ -102,8 +102,8 @@ const clearFilters = () => {
     grade: 'All',
     promotion: 'All',
     shift: 'All',
-    scoreRange: 'All',
-    passfail: 'All',
+    score_range: 'All',
+    pass_fail: 'All',
   })
   emit('clear-filters')
   emit('update:filters', { ...filters })

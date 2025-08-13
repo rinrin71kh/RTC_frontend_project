@@ -5,8 +5,8 @@ export const adminRoutes = [
   {
     path: '/:lang(en|fr|kh)/admin',
     name: 'AdminLayout',
-    // meta: { requiresAuth: true, role: 'admin' },
-    // beforeEnter: requireRole('admin'),
+    meta: { requiresAuth: true, role: 'Admin' },
+    beforeEnter: requireRole('Admin'),
     component: () => import('@/views/admins/Dashboard.vue'),
     children: [
       // Redirect admin root to overview

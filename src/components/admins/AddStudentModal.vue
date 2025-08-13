@@ -35,7 +35,7 @@
                     @change="onPhotoChange"
                   />
                   <div
-                    v-if="!newStudent.photoUrl"
+                    v-if="!newStudent.photo_url"
                     class="absolute inset-0 flex flex-col items-center justify-center text-gray-500"
                   >
                     <Plus class="w-8 mb-2" />
@@ -44,13 +44,13 @@
                     >
                   </div>
                   <img
-                    v-if="newStudent.photoUrl"
-                    :src="newStudent.photoUrl"
+                    v-if="newStudent.photo_url"
+                    :src="newStudent.photo_url"
                     alt="Preview"
                     class="w-full h-full object-cover"
                   />
                   <div
-                    v-if="newStudent.photoUrl"
+                    v-if="newStudent.photo_url"
                     class="absolute inset-0 bg-opacity-0 hover:bg-opacity-50 transition-all flex items-center justify-center"
                   >
                     <span
@@ -76,7 +76,7 @@
                         >Name Khmer</label
                       >
                       <input
-                        v-model="newStudent.nameKh"
+                        v-model="newStudent.khmer_name"
                         type="text"
                         class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         placeholder="Enter Name in Khmer"
@@ -87,7 +87,7 @@
                         >Name Latin</label
                       >
                       <input
-                        v-model="newStudent.nameLatin"
+                        v-model="newStudent.latin_name"
                         type="text"
                         class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         placeholder="Enter Name in Latin"
@@ -121,7 +121,7 @@
                         >Date of Birth</label
                       >
                       <input
-                        v-model="newStudent.dob"
+                        v-model="newStudent.date_of_birth"
                         type="date"
                         class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                       />
@@ -164,12 +164,12 @@
                       >
                       <div class="relative">
                         <select
-                          v-model="newStudent.academicYear"
+                          v-model="newStudent.academic_year"
                           class="w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         >
                           <option
                             v-for="y in filterDefs
-                              .find((f) => f.key === 'academicYear')
+                              .find((f) => f.key === 'academic_year')
                               ?.options?.filter((o) => o !== 'All') || []"
                             :key="y"
                             :value="y"
@@ -303,21 +303,21 @@ const emit = defineEmits(["close", "save"]);
 
 // Helper function to get current academic year
 function getCurrentAcademicYear() {
-  const ay = props.filterDefs?.find((f) => f.key === "academicYear");
+  const ay = props.filterDefs?.find((f) => f.key === "academic_year");
   const years = (ay?.options || []).filter((o) => o !== "All");
   return years.length ? years[years.length - 1] : "2024-2025";
 }
 
 const newStudent = reactive({
-  photoUrl: "", // preview only
+  photo_url: "", // preview only
   file: null, // original file
-  nameKh: "", // Khmer name
-  nameLatin: "", // Latin name
+  khmer_name: "", // Khmer name
+  latin_name: "", // Latin name
   gender: "",
-  dob: "",
+  date_of_birth: "",
   phone: "",
   email: "",
-  academicYear: getCurrentAcademicYear(),
+  academic_year: getCurrentAcademicYear(),
   promotion: "Promoted",
   department: "",
   section: "",
@@ -326,7 +326,7 @@ const newStudent = reactive({
   origin: "Local",
   grade: "A",
   active: true,
-  isRadie: false,
+  is_radie: false,
 });
 
 const genderOptions = ["M", "F"];
@@ -338,15 +338,15 @@ const closeAdd = () => {
   emit("close");
   // Reset form
   Object.assign(newStudent, {
-    photoUrl: "",
+    photo_url: "",
     file: null,
-    nameKh: "",
-    nameLatin: "",
+    khmer_name: "",
+    latin_name: "",
     gender: "",
-    dob: "",
+    date_of_birth: "",
     phone: "",
     email: "",
-    academicYear: getCurrentAcademicYear(),
+    academic_year: getCurrentAcademicYear(),
     promotion: "Promoted",
     department: "",
     section: "",
@@ -355,18 +355,18 @@ const closeAdd = () => {
     origin: "Local",
     grade: "A",
     active: true,
-    isRadie: false,
+    is_radie: false,
   });
 };
 
 // Save student function - emit data to parent
 const saveStudent = () => {
   // Basic validation
-  if (!newStudent.nameKh.trim()) {
+  if (!newStudent.khmer_name.trim()) {
     alert("Please enter the Khmer name");
     return;
   }
-  if (!newStudent.nameLatin.trim()) {
+  if (!newStudent.latin_name.trim()) {
     alert("Please enter the Latin name");
     return;
   }
@@ -374,7 +374,7 @@ const saveStudent = () => {
     alert("Please select gender");
     return;
   }
-  if (!newStudent.dob) {
+  if (!newStudent.date_of_birth) {
     alert("Please enter date of birth");
     return;
   }
@@ -389,20 +389,20 @@ const saveStudent = () => {
 
   // Create complete student object
   const studentData = {
-    nameKh: newStudent.nameKh,
-    nameLatin: newStudent.nameLatin,
-    fullname: newStudent.nameKh, // Use Khmer name as fullname
-    firstname: newStudent.nameLatin.split(" ").slice(1).join(" "), // Extract first name from Latin name
-    lastname: newStudent.nameLatin.split(" ")[0], // Extract last name from Latin name
+    khmer_name: newStudent.khmer_name,
+    latin_name: newStudent.latin_name,
+    full_name: newStudent.khmer_name, // Use Khmer name as full_name
+    first_name: newStudent.latin_name.split(" ").slice(1).join(" "), // Extract first name from Latin name
+    last_name: newStudent.latin_name.split(" ")[0], // Extract last name from Latin name
     gender: newStudent.gender,
-    dob: newStudent.dob,
+    date_of_birth: newStudent.date_of_birth,
     phone: newStudent.phone,
     email:
       newStudent.email ||
-      `${newStudent.nameLatin
+      `${newStudent.latin_name
         .toLowerCase()
         .replace(/\s+/g, ".")}@student.rtc.edu.kh`,
-    academicYear: newStudent.academicYear,
+    academic_year: newStudent.academic_year,
     promotion: newStudent.promotion,
     department: newStudent.department,
     section: newStudent.section,
@@ -411,24 +411,24 @@ const saveStudent = () => {
     origin: newStudent.origin,
     grade: newStudent.grade,
     active: newStudent.active,
-    isRadie: newStudent.isRadie,
-    photoUrl: newStudent.photoUrl,
+    is_radie: newStudent.is_radie,
+    photo_url: newStudent.photo_url,
     // Additional required fields with defaults
-    pob: "",
+    place_of_birth: "",
     bio: "",
-    currentAddress: "",
-    permanentAddress: "",
-    fatherName: "",
-    fatherPhone: "",
-    motherName: "",
-    motherPhone: "",
+    current_address: "",
+    permanent_address: "",
+    father_name: "",
+    father_phone: "",
+    mother_name: "",
+    mother_phone: "",
     guardian: "",
-    highSchool: "",
-    mcsNo: "",
-    canId: "",
-    bacGrade: "",
-    bacFrom: "",
-    bacProgram: "",
+    high_school: "",
+    mcs_no: "",
+    can_id: "",
+    bac_grade: "",
+    bac_from: "",
+    bac_program: "",
     option: "",
     group: "",
     history: "",
@@ -447,7 +447,7 @@ const onPhotoChange = (e) => {
   if (!file) return;
   newStudent.file = file;
   const reader = new FileReader();
-  reader.onload = () => (newStudent.photoUrl = reader.result);
+  reader.onload = () => (newStudent.photo_url = reader.result);
   reader.readAsDataURL(file);
 };
 

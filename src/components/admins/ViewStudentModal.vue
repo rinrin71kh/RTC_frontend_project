@@ -27,7 +27,7 @@
                 <!-- Photo + name -->
                 <div class="flex lg:block items-center gap-4">
                   <div class="w-[120px] h-[140px] rounded-md overflow-hidden border bg-white">
-                    <img :src="student.photoUrl || placeholder" class="w-full h-full object-cover" alt="Photo" />
+                    <img :src="student.photo_url || placeholder" class="w-full h-full object-cover" alt="Photo" />
                   </div>
                 </div>
 
@@ -40,13 +40,13 @@
                     <div>
                       <div class="text-[11px] tracking-wide text-gray-500 mb-1">FULL NAME</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
-                        {{ student.nameLatin || '—' }}
+                        {{ student.full_name || '—' }}
                       </div>
                     </div>
                     <div>
                       <div class="text-[11px] tracking-wide text-gray-500 mb-1">DATE OF BIRTH</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
-                        {{ fmtDate(student.dob) || '—' }}
+                        {{ fmtDate(student.date_of_birth) || '—' }}
                       </div>
                     </div>
                     <div>
@@ -85,7 +85,7 @@
                     <div>
                       <div class="text-[11px] tracking-wide text-gray-500 mb-1">ID</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
-                        {{ student.idCard || '—' }}
+                        {{ student.id_card || '—' }}
                       </div>
                     </div>
                     <div>
@@ -115,7 +115,7 @@
                     <div>
                       <div class="text-[11px] tracking-wide text-gray-500 mb-1">Sub‑DEPARTMENT</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
-                        {{ student.subDepartment || '—' }}
+                        {{ student.sub_department || '—' }}
                       </div>
                     </div>
                   </div>
@@ -155,8 +155,8 @@
                       {{ (history[y]?.gpaYear || 0).toFixed(2) }}
                     </span>
                   </div>
-                  <div v-if="student.idCard" class="text-[11px] text-gray-400 mt-1">
-                    {{ student.idCard }}
+                  <div v-if="student.id_card" class="text-[11px] text-gray-400 mt-1">
+                    {{ student.id_card }}
                   </div>
                 </button>
               </div>
@@ -259,7 +259,7 @@ import { X, ChevronLeft, Clock, User2, GraduationCap } from 'lucide-vue-next'
 /* Props / Emits */
 const props = defineProps({
   modelValue: { type: Boolean, default: false }, // v-model
-  student: { type: Object, default: () => ({}) }, // includes academicHistory
+  student: { type: Object, default: () => ({}) }, // includes academic_history
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -271,7 +271,7 @@ const student = computed(() => props.student || {})
 const close = () => (modelValue.value = false)
 
 /* Academic history */
-const history = computed(() => (student.value.academicHistory || {}))
+const history = computed(() => (student.value.academic_history || {}))
 const years = computed(() => Object.keys(history.value).sort((a, b) => a.localeCompare(b)))
 const activeYear = ref('') // when empty, shows tiles
 const yearData = computed(() => (activeYear.value ? history.value[activeYear.value] : null))

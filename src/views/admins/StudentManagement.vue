@@ -207,7 +207,7 @@ const handleEditSave = async (updatedStudent) => {
 const handlePromoteStudent = async (promotionData) => {
   try {
     const result = await StudentCRUD.patchStudent(promotionData.id, {
-      academicYear: promotionData.academicYear,
+      academic_year: promotionData.academic_year,
       promotion: promotionData.promotion,
       grade: promotionData.grade,
     });
@@ -232,14 +232,14 @@ const openView = (student) => {
   const studentWithHistory = {
     ...student,
     address:
-      student.currentAddress ||
-      student.permanentAddress ||
+      student.current_address ||
+      student.permanent_address ||
       "No address provided",
-    subDepartment: student.section || "N/A",
-    photoUrl: student.photoUrl || "",
-    academicHistory: {
+    sub_department: student.section || "N/A",
+    photo_url: student.photo_url || "",
+    academic_history: {
       "2022-2023": {
-        gpaYear: 3.5,
+        gpa_year: 3.5,
         sem1: [
           { subject: "Mathematics", credit: 3, absence: 2, score: 85 },
           { subject: "Physics", credit: 4, absence: 1, score: 90 },
@@ -278,7 +278,7 @@ const closeViewModal = () => {
 
 // Filter handling
 const filters = ref({
-  academicYear: "2024-2025",
+  academic_year: "2024-2025",
   department: "All",
   section: "All",
   origin: "All",
@@ -286,8 +286,8 @@ const filters = ref({
   grade: "All",
   promotion: "All",
   shift: "All",
-  scoreRange: "All",
-  passfail: "All",
+  score_range: "All",
+  pass_fail: "All",
 });
 
 const handleFiltersUpdate = (newFilters) => {
@@ -301,7 +301,7 @@ const handleClearFilters = () => {
 // 1) Define filterDefs first
 const filterDefs = [
   {
-    key: "academicYear",
+    key: "academic_year",
     label: "Academic Year",
     options: ["All", "2022-2023", "2023-2024", "2024-2025"],
   },
@@ -329,11 +329,11 @@ const filterDefs = [
     options: ["All", "Morning", "Afternoon", "Evening"],
   },
   {
-    key: "scoreRange",
+    key: "score_range",
     label: "Score Range",
     options: ["All", "90-100", "80-89", "70-79", "<70"],
   },
-  { key: "passfail", label: "Pass/Fail", options: ["All", "Pass", "Fail"] },
+  { key: "pass_fail", label: "Pass/Fail", options: ["All", "Pass", "Fail"] },
 ];
 
 /** ------- Selection ------- */
@@ -342,9 +342,9 @@ const selectedIds = ref([]);
 // Table configuration
 const tableColumns = ref([
   { key: "id", label: "ID", visible: true, sortable: true },
-  { key: "fullname", label: "Khmer Fullname", visible: true, sortable: true },
-  { key: "name", label: "Latin Fullname", visible: true, sortable: true },
-  { key: "dob", label: "Date of Birth", visible: true, sortable: true },
+  { key: "full_name", label: "Khmer Fullname", visible: true, sortable: true },
+  { key: "latin_name", label: "Latin Fullname", visible: true, sortable: true },
+  { key: "date_of_birth", label: "Date of Birth", visible: true, sortable: true },
   { key: "gender", label: "Gender", visible: true, sortable: false },
   { key: "department", label: "Department", visible: true, sortable: true },
   { key: "section", label: "Section", visible: true, sortable: true },
@@ -400,9 +400,11 @@ const filteredRows = computed(() => {
     list = list.filter(
       (r) =>
         r.id.toLowerCase().includes(q) ||
-        r.fullname.toLowerCase().includes(q) ||
-        r.firstname.toLowerCase().includes(q) ||
-        r.lastname.toLowerCase().includes(q) ||
+        r.full_name.toLowerCase().includes(q) ||
+        r.first_name.toLowerCase().includes(q) ||
+        r.last_name.toLowerCase().includes(q) ||
+        r.latin_name.toLowerCase().includes(q) ||
+        r.khmer_name.toLowerCase().includes(q) ||
         r.department.toLowerCase().includes(q)
     );
   }
@@ -477,13 +479,13 @@ function exportCsv() {
   ];
   const body = filteredRows.value.map((r) => [
     r.id,
-    r.fullname,
-    `${r.lastname} ${r.firstname}`,
-    r.dob,
+    r.full_name,
+    r.latin_name,
+    r.date_of_birth,
     r.gender,
     r.department,
     r.section,
-    r.gradeCount,
+    r.grade_count,
     r.grade,
   ]);
   const csv = [header, ...body]
