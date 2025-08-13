@@ -41,6 +41,7 @@ const props = defineProps({
     type: Array,
     default: () => [
       { key: 'academic_year', label: 'Academic Year', options: ['All', '2022-2023', '2023-2024', '2024-2025'] },
+      { key: 'program', label: 'Program', options: ['All', 'Bachelor', 'Associate', 'Master'] },
       { key: 'department', label: 'Department', options: ['All', 'ITC', 'Business', 'Arts'] },
       { key: 'section', label: 'Section', options: ['All', 'RTC', 'RTA', 'RTB'] },
       { key: 'origin', label: 'Origin', options: ['All', 'Local', 'International'] },
@@ -71,6 +72,7 @@ const getCurrentAcademicYear = () => {
 const filters = reactive({
   academic_year: getCurrentAcademicYear(),
   department: 'All',
+  program: 'All',
   section: 'All',
   origin: 'All',
   gender: 'All',
@@ -96,6 +98,7 @@ const clearFilters = () => {
   Object.assign(filters, {
     academic_year: getCurrentAcademicYear(),
     department: 'All',
+    program: 'All',
     section: 'All',
     origin: 'All',
     gender: 'All',
