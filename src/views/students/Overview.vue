@@ -1,216 +1,125 @@
 <template>
-  <div class="min-h-screen bg-gray-50 p-6">
-    <div class="max-w-6xl mx-auto">
-      <!-- Header -->
-      <div class="mb-8 flex justify-between items-center">
-        <div>
-          <h1 :class="['text-3xl font-bold text-gray-900', locale === 'kh' ? 'khmer-text' : '']">
-            {{ t('student_dashboard') }}
-          </h1>
-          <p :class="['text-gray-600 mt-2', locale === 'kh' ? 'khmer-text' : '']">
-            {{ t('welcome') }}, {{ authStore.user?.name }}!
-          </p>
-        </div>
-        
-      </div>
+  <div class="p-3">
+   <!-- Statistics Cards -->
+    <div class="flex justify-center items-center gap-[30px] mb-6">
 
-      <!-- Student Info Card -->
-      <div class="bg-white rounded-lg shadow-md p-6 mb-6">
-        <h2 :class="['text-xl font-semibold mb-4', locale === 'kh' ? 'khmer-text' : '']">
-          Student Information
-        </h2>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div>
-            <label class="text-sm font-medium text-gray-500">Role:</label>
-            <p class="text-lg font-semibold text-orange-600 capitalize">{{ authStore.userRole }}</p>
-          </div>
-          <div>
-            <label class="text-sm font-medium text-gray-500">Student ID:</label>
-            <p class="text-lg">{{ authStore.user?.profile?.studentId }}</p>
-          </div>
-          <div>
-            <label class="text-sm font-medium text-gray-500">Year:</label>
-            <p class="text-lg">Year {{ authStore.user?.profile?.year }}</p>
-          </div>
-          <div>
-            <label class="text-sm font-medium text-gray-500">Major:</label>
-            <p class="text-lg">{{ authStore.user?.profile?.major }}</p>
-          </div>
-        </div>
-      </div>
+    <div class="flex flex-col w-[250px] items-center justify-center gap-2.5 px-[50px] py-5 bg-white rounded-[10px] border-t-[3px] border-blue-500 shadow-[0px_4px_4px_#00000040]">
+        <div class="font-normal text-blue text-base">Total Present</div>
+        <div class="font-bold text-blue-500 text-xl">{{ stats.present }}</div>
+    </div>
+      
+      <div class="flex flex-col w-[250px] items-center justify-center gap-2.5 px-[50px] py-5 bg-white rounded-[10px] border-t-[3px] border-green-500 shadow-[0px_4px_4px_#00000040]">
+        <div class="font-normal text-blue text-base ">On Time</div>
+        <div class="font-bold text-green-500 text-xl ">{{ stats.onTime }}</div>
+    </div>
 
-      <!-- Academic Progress -->
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <div class="bg-white rounded-lg shadow-md p-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm font-medium text-gray-500">Enrolled Courses</p>
-              <p class="text-3xl font-bold text-blue-600">6</p>
-            </div>
-            <div class="p-3 bg-blue-100 rounded-full">
-              <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-              </svg>
-            </div>
-          </div>
-        </div>
+    <div class="flex flex-col w-[250px] items-center justify-center gap-2.5 px-[50px] py-5 bg-white rounded-[10px] border-t-[3px] border-yellow-500 shadow-[0px_4px_4px_#00000040]">
+        <div class="font-normal text-blue text-base ">Late</div>
+        <div class="font-bold text-yellow-500 text-xl ">{{ stats.late }}</div>
+    </div>
+      
+    <div class="flex flex-col w-[250px] items-center justify-center gap-2.5 px-[50px] py-5 bg-white rounded-[10px] border-t-[3px] border-red-500 shadow-[0px_4px_4px_#00000040]">
+        <div class="font-normal text-blue text-base ">Absence</div>
+        <div class="font-bold text-red-500 text-xl ">{{ stats.absence }}</div>
+    </div>
 
-        <div class="bg-white rounded-lg shadow-md p-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm font-medium text-gray-500">Assignments Due</p>
-              <p class="text-3xl font-bold text-orange-600">4</p>
-            </div>
-            <div class="p-3 bg-orange-100 rounded-full">
-              <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              </svg>
-            </div>
-          </div>
-        </div>
+    </div>
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-3xl font-bold flex items-center gap-2">
+        <span class="i-lucide-clock"></span>
+        Time Table
+      </h2>
 
-        <div class="bg-white rounded-lg shadow-md p-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm font-medium text-gray-500">Current GPA</p>
-              <p class="text-3xl font-bold text-green-600">3.8</p>
-            </div>
-            <div class="p-3 bg-green-100 rounded-full">
-              <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-lg shadow-md p-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm font-medium text-gray-500">Credits Completed</p>
-              <p class="text-3xl font-bold text-purple-600">45</p>
-            </div>
-            <div class="p-3 bg-purple-100 rounded-full">
-              <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
-              </svg>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Quick Actions -->
-      <div class="bg-white rounded-lg shadow-md p-6 mb-6">
-        <h2 :class="['text-xl font-semibold mb-4', locale === 'kh' ? 'khmer-text' : '']">
-          Quick Actions
-        </h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <button class="p-4 bg-blue-50 hover:bg-blue-100 rounded-lg text-left transition-colors">
-            <div class="flex items-center gap-3">
-              <div class="p-2 bg-blue-500 text-white rounded-lg">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-                </svg>
-              </div>
-              <div>
-                <h3 class="font-semibold text-gray-900">View Courses</h3>
-                <p class="text-sm text-gray-600">Access course materials</p>
-              </div>
-            </div>
-          </button>
-
-          <button class="p-4 bg-orange-50 hover:bg-orange-100 rounded-lg text-left transition-colors">
-            <div class="flex items-center gap-3">
-              <div class="p-2 bg-orange-500 text-white rounded-lg">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                </svg>
-              </div>
-              <div>
-                <h3 class="font-semibold text-gray-900">Submit Assignment</h3>
-                <p class="text-sm text-gray-600">Upload assignment files</p>
-              </div>
-            </div>
-          </button>
-
-          <button class="p-4 bg-green-50 hover:bg-green-100 rounded-lg text-left transition-colors">
-            <div class="flex items-center gap-3">
-              <div class="p-2 bg-green-500 text-white rounded-lg">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                </svg>
-              </div>
-              <div>
-                <h3 class="font-semibold text-gray-900">View Grades</h3>
-                <p class="text-sm text-gray-600">Check academic progress</p>
-              </div>
-            </div>
-          </button>
-        </div>
-      </div>
-
-      <!-- Recent Assignments -->
-      <div class="bg-white rounded-lg shadow-md p-6 mb-6">
-        <h2 :class="['text-xl font-semibold mb-4', locale === 'kh' ? 'khmer-text' : '']">
-          Recent Assignments
-        </h2>
-        <div class="space-y-3">
-          <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-            <div>
-              <h3 class="font-medium">Nursing Ethics Essay</h3>
-              <p class="text-sm text-gray-600">Due: March 15, 2024</p>
-            </div>
-            <span class="px-3 py-1 bg-orange-100 text-orange-800 text-sm rounded-full">Pending</span>
-          </div>
-          <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-            <div>
-              <h3 class="font-medium">Clinical Skills Assessment</h3>
-              <p class="text-sm text-gray-600">Due: March 20, 2024</p>
-            </div>
-            <span class="px-3 py-1 bg-green-100 text-green-800 text-sm rounded-full">Submitted</span>
-          </div>
-          <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-            <div>
-              <h3 class="font-medium">Pharmacology Quiz</h3>
-              <p class="text-sm text-gray-600">Due: March 25, 2024</p>
-            </div>
-            <span class="px-3 py-1 bg-blue-100 text-blue-800 text-sm rounded-full">Upcoming</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Permissions Display -->
-      <div class="bg-white rounded-lg shadow-md p-6">
-        <h2 :class="['text-xl font-semibold mb-4', locale === 'kh' ? 'khmer-text' : '']">
-          Student Permissions
-        </h2>
-        <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
-          <div 
-            v-for="permission in authStore.userPermissions" 
-            :key="permission"
-            class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium"
-          >
-            {{ permission.replace('_', ' ').toUpperCase() }}
-          </div>
-        </div>
+      <!-- Week selector -->
+      <div class="relative">
+        <select
+          v-model="selectedWeek"
+          class="appearance-none border rounded-lg px-4 py-2 pr-9 font-semibold">
+          <option v-for="w in weeks" :key="w" :value="w">{{ w }}</option>
+        </select>
+        <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">▾</span>
       </div>
     </div>
+
+    <!-- Morning table (7:00–11:00) -->
+    <table class="w-full table-fixed border-collapse">
+      <thead>
+        <tr class="bg-gray-200 text-gray-700">
+          <th class="border border-gray-300 w-28 py-3 text-left px-3">Time</th>
+          <th v-for="d in days" :key="d" class="border border-gray-300 py-3 font-semibold text-center">
+            {{ d }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="t in timesMorning" :key="t" class="align-top">
+          <td class="border border-gray-300 px-3 py-6 text-gray-700 font-medium w-28 text-center">
+            {{ t }}
+          </td>
+          <td v-for="d in days" :key="d + t" class="border border-gray-300 px-3 py-4">
+            <div v-if="slot(d, t)">
+              <div class="text-center font-semibold">{{ slot(d, t)!.subject }}</div>
+              <div class="mt-2 text-xs flex items-center text-gray-700">
+                <span v-if="slot(d, t)!.teacher"> teacher{{ slot(d, t)!.teacher }}</span>
+                <span v-if="slot(d, t)!.room" class="text-red-500 ml-auto">{{ slot(d, t)!.room }}</span>
+              </div>
+            </div>
+            <div v-else class="h-16"></div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
   </div>
 </template>
 
-<script setup>
-import { useRouter, useRoute } from "vue-router";
-import { useI18n } from "vue-i18n";
-import { useAuthStore } from "@/stores/Authentication/authStore.js";
-import ChangeLanguage from "@/components/language/ChangLanguage.vue";
+<script setup lang="ts">
+import { computed, ref } from 'vue'
 
-const router = useRouter();
-const route = useRoute();
-const { t, locale } = useI18n();
-const authStore = useAuthStore();
+const stats = ref({
+  present: 50,
+  onTime: 20,
+  late: 20,
+  absence: 10
+})
 
-const handleLogout = () => {
-  authStore.logout();
-  const currentLang = route.params.lang || 'en';
-  router.push(`/${currentLang}/login`);
-};
+
+
+const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
+const timesMorning = ['7:00','8:00','9:00','10:00','11:00']
+
+type Slot = { subject: string; teacher?: string; room?: string }
+type WeekSchedule = Record<string, Record<string, Slot | undefined>>
+type Schedule = Record<string, WeekSchedule>
+
+function makeWeek(subject: string, room: string, teacherAtMonday7?: string): WeekSchedule {
+  const wk: WeekSchedule = {}
+  for (const d of days) {
+    wk[d] = {}
+    for (const t of timesMorning) wk[d][t] = { subject, room }
+  }
+  if (teacherAtMonday7) {
+    wk['Monday']['7:00'] = { subject, room, teacher: teacherAtMonday7 }
+  }
+  return wk
+}
+
+const schedule = ref<Schedule>({
+  'Week 1': makeWeek('Maths', 'A201', 'Teacher'),
+  'Week 2': makeWeek('Physics', 'B105', 'Mr. Lee'),
+  'Week 3': makeWeek('History', 'A115', 'Mr. Hok'),
+})
+
+const weeks = Object.keys(schedule.value)
+const selectedWeek = ref(weeks[0])
+
+const weekData = computed<WeekSchedule>(() => schedule.value[selectedWeek.value] || {})
+
+function slot(day: string, time: string): Slot | undefined {
+  return weekData.value?.[day]?.[time]
+}
 </script>
+
+<style scoped>
+table, th, td { border: 1px solid #cfcfcf; }
+</style>
