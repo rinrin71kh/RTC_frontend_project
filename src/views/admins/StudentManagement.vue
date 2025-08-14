@@ -109,6 +109,7 @@ import StudentFilterRole from "@/components/admins/StudentFilterRole.vue";
 import StudentTable from "@/components/admins/StudentTable.vue";
 import Pagination from "@/components/features/Pagination.vue";
 import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
+import provincesData from '@/db/CambodiaAdministrationArea/provinces.json'
 
 /** ------- Load student data from API ------- */
 const rows = ref([]);
@@ -278,7 +279,7 @@ const closeViewModal = () => {
 
 // Filter handling
 const filters = ref({
-  academic_year: "2024-2025",
+  academic_year: "All",
   department: "All",
   section: "All",
   origin: "All",
@@ -319,7 +320,7 @@ const filterDefs = [
   {
     key: "origin",
     label: "Origin",
-    options: ["All", "Local", "International"],
+    options: ["All", ...provincesData.map(province => province.name).sort()],
   },
   { key: "gender", label: "Gender", options: ["All", "M", "F"] },
   { key: "grade", label: "Grade", options: ["All", "A", "B", "C", "D", "F"] },
@@ -414,12 +415,26 @@ const filteredRows = computed(() => {
     );
   }
 
+  // Apply all filters
+  if (filters.value.academic_year !== "All")
+    list = list.filter((r) => r.academic_year === filters.value.academic_year);
+  if (filters.value.department !== "All")
+    list = list.filter((r) => r.department === filters.value.department);
   if (filters.value.section !== "All")
     list = list.filter((r) => r.section === filters.value.section);
+  if (filters.value.origin !== "All")
+    list = list.filter((r) => 
+      r.origin === filters.value.origin || 
+      r.place_of_birth === filters.value.origin ||
+      (r.current_address && r.current_address.includes(filters.value.origin)) ||
+      (r.permanent_address && r.permanent_address.includes(filters.value.origin))
+    );
   if (filters.value.gender !== "All")
     list = list.filter((r) => r.gender === filters.value.gender);
   if (filters.value.grade !== "All")
     list = list.filter((r) => r.grade === filters.value.grade);
+  if (filters.value.promotion !== "All")
+    list = list.filter((r) => r.promotion === filters.value.promotion);
 
   return list;
 });

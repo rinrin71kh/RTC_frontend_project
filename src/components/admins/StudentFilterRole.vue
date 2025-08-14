@@ -34,24 +34,30 @@
 <script setup>
 import { ChevronDown } from 'lucide-vue-next'
 import { ref, reactive } from 'vue'
+import provincesData from '@/db/CambodiaAdministrationArea/provinces.json'
 
 /** Props */
 const props = defineProps({
   filterDefs: {
     type: Array,
-    default: () => [
-      { key: 'academic_year', label: 'Academic Year', options: ['All', '2022-2023', '2023-2024', '2024-2025'] },
-      { key: 'program', label: 'Program', options: ['All', 'Bachelor', 'Associate', 'Master'] },
-      { key: 'department', label: 'Department', options: ['All', 'ITC', 'Business', 'Arts'] },
-      { key: 'section', label: 'Section', options: ['All', 'RTC', 'RTA', 'RTB'] },
-      { key: 'origin', label: 'Origin', options: ['All', 'Local', 'International'] },
-      { key: 'gender', label: 'Gender', options: ['All', 'M', 'F'] },
-      { key: 'grade', label: 'Grade', options: ['All', 'A', 'B', 'C', 'D', 'F'] },
-      { key: 'promotion', label: 'Promotion', options: ['All', 'Promoted', 'Repeat'] },
-      { key: 'shift', label: 'Shift', options: ['All', 'Morning', 'Afternoon', 'Evening'] },
-      { key: 'score_range', label: 'Score Range', options: ['All', '90-100', '80-89', '70-79', '<70'] },
-      { key: 'pass_fail', label: 'Pass/Fail', options: ['All', 'Pass', 'Fail'] },
-    ]
+    default: () => {
+      // Generate origin options from provinces data
+      const originOptions = ['All', ...provincesData.map(province => province.name).sort()]
+      
+      return [
+        { key: 'academic_year', label: 'Academic Year', options: ['All', '2022-2023', '2023-2024', '2024-2025'] },
+        { key: 'program', label: 'Program', options: ['All', 'Bachelor', 'Associate', 'Master'] },
+        { key: 'department', label: 'Department', options: ['All', 'ITC', 'Business', 'Arts'] },
+        { key: 'section', label: 'Section', options: ['All', 'RTC', 'RTA', 'RTB'] },
+        { key: 'origin', label: 'Origin', options: originOptions },
+        { key: 'gender', label: 'Gender', options: ['All', 'M', 'F'] },
+        { key: 'grade', label: 'Grade', options: ['All', 'A', 'B', 'C', 'D', 'F'] },
+        { key: 'promotion', label: 'Promotion', options: ['All', 'Promoted', 'Repeat'] },
+        { key: 'shift', label: 'Shift', options: ['All', 'Morning', 'Afternoon', 'Evening'] },
+        { key: 'score_range', label: 'Score Range', options: ['All', '90-100', '80-89', '70-79', '<70'] },
+        { key: 'pass_fail', label: 'Pass/Fail', options: ['All', 'Pass', 'Fail'] },
+      ]
+    }
   }
 })
 
