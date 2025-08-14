@@ -119,11 +119,31 @@
   </Accordion>
 
   </div>
-  <Dialog v-model:open="openCreate">
-  <DialogContent class="sm:max-w-[800px] bg-gray-200">
-    <AddProgramModal/>
+<Dialog v-model:open="openCreate">
+  <DialogContent
+    class="max-w-none w-[80vw] sm:w-[80vw] sm:!max-w-[1500px] rounded-sm p-0"
+  >
+    <div class="flex flex-col h-[85vh] bg-gray-50 rounded-sm overflow-hidden">
+      <div class="sticky top-0 z-10 bg-white border-b rounded-t-sm flex items-center justify-between px-6 py-4">
+        <button @click="openCreate = false" class="p-1 rounded hover:bg-gray-100" aria-label="Close">
+          <X class="w-5 h-5" />
+        </button>
+        <DialogHeader class="p-0">
+          <DialogTitle>Department</DialogTitle>
+        </DialogHeader>
+        <div class="w-5"></div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-6 py-4">
+        <AddProgramModal inline />
+      </div>
+    </div>
   </DialogContent>
 </Dialog>
+
+
+
+
 </template>
 
 <script setup>
