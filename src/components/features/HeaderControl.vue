@@ -7,37 +7,39 @@
     <div class="flex items-center gap-4">
       <Bell class="text-white" />
       <ChangLanguage class="text-white" />
-      
+
       <!-- User Profile Dropdown -->
-      <div class="relative" @mouseenter="showDropdown" @mouseleave="hideDropdown">
-        <button 
+      <div
+        class="relative"
+        @mouseenter="showDropdown"
+        @mouseleave="hideDropdown"
+      >
+        <button
           @click="toggleDropdown"
           class="flex items-center gap-2 px-2 py-1 rounded"
         >
           <img src="/logo.png" alt="Logo" class="w-15 h-15 rounded-full" />
-          <p class="text-white">{{ authStore.user?.name || 'User' }}</p>
-          
+          <p class="text-white">{{ authStore.user?.name || "User" }}</p>
         </button>
 
         <!-- Dropdown Menu -->
-        <div 
+        <div
           v-if="isDropdownOpen"
           class="absolute right-0 top-full mt-2 w-50 bg-[#E3E3E3] rounded-lg shadow-lg overflow-hidden z-50"
           @mouseenter="showDropdown"
           @mouseleave="hideDropdown"
         >
-
           <!-- Menu Items -->
           <div class="py-2">
-            <button 
+            <button
               @click="viewProfile"
               class="flex items-center gap-3 w-full px-4 py-3 text-white"
             >
               <img src="/logo.png" alt="Profile" class="w-15 rounded-full" />
               <span>Profile</span>
             </button>
-            
-            <button 
+
+            <button
               @click="logout"
               class="flex items-center justify-center w-full my-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors"
             >
@@ -52,7 +54,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useAuthStore } from "@/stores/Authentication/authStore.js";
 import ChangLanguage from "@/components/language/ChangLanguage.vue";
@@ -62,54 +64,54 @@ const router = useRouter();
 const route = useRoute();
 const authStore = useAuthStore();
 
-const isDropdownOpen = ref(false)
-let hoverTimeout = null
+const isDropdownOpen = ref(false);
+let hoverTimeout = null;
 
 const toggleDropdown = () => {
-  isDropdownOpen.value = !isDropdownOpen.value
-}
+  isDropdownOpen.value = !isDropdownOpen.value;
+};
 
 const showDropdown = () => {
   if (hoverTimeout) {
-    clearTimeout(hoverTimeout)
+    clearTimeout(hoverTimeout);
   }
-  isDropdownOpen.value = true
-}
+  isDropdownOpen.value = true;
+};
 
 const hideDropdown = () => {
   hoverTimeout = setTimeout(() => {
-    isDropdownOpen.value = false
-  }, 150) // Small delay to prevent flickering when moving between elements
-}
+    isDropdownOpen.value = false;
+  }, 150); // Small delay to prevent flickering when moving between elements
+};
 
 const viewProfile = () => {
   // Handle profile view
-  console.log('View profile clicked')
-  isDropdownOpen.value = false
-}
+  console.log("View profile clicked");
+  isDropdownOpen.value = false;
+};
 
 const logout = () => {
   authStore.logout();
-  const currentLang = route.params.lang || 'en';
+  const currentLang = route.params.lang || "en";
   router.push(`/${currentLang}/login`);
-  isDropdownOpen.value = false
-}
+  isDropdownOpen.value = false;
+};
 
 // Close dropdown when clicking outside
 const handleClickOutside = (event) => {
-  if (!event.target.closest('.relative')) {
-    isDropdownOpen.value = false
+  if (!event.target.closest(".relative")) {
+    isDropdownOpen.value = false;
   }
-}
+};
 
 onMounted(() => {
-  document.addEventListener('click', handleClickOutside)
-})
+  document.addEventListener("click", handleClickOutside);
+});
 
 onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside)
+  document.removeEventListener("click", handleClickOutside);
   if (hoverTimeout) {
-    clearTimeout(hoverTimeout)
+    clearTimeout(hoverTimeout);
   }
-})
+});
 </script>

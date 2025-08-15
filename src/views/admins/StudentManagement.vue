@@ -109,7 +109,7 @@ import StudentFilterRole from "@/components/admins/StudentFilterRole.vue";
 import StudentTable from "@/components/admins/StudentTable.vue";
 import Pagination from "@/components/features/Pagination.vue";
 import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
-import provincesData from '@/db/CambodiaAdministrationArea/provinces.json'
+import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
 
 /** ------- Load student data from API ------- */
 const rows = ref([]);
@@ -210,7 +210,6 @@ const handlePromoteStudent = async (promotionData) => {
     const result = await StudentCRUD.patchStudent(promotionData.id, {
       academic_year: promotionData.academic_year,
       promotion: promotionData.promotion,
-      grade: promotionData.grade,
     });
     if (result.success) {
       // Update local data
@@ -284,7 +283,6 @@ const filters = ref({
   section: "All",
   origin: "All",
   gender: "All",
-  grade: "All",
   promotion: "All",
   shift: "All",
   score_range: "All",
@@ -320,10 +318,9 @@ const filterDefs = [
   {
     key: "origin",
     label: "Origin",
-    options: ["All", ...provincesData.map(province => province.name).sort()],
+    options: ["All", ...provincesData.map((province) => province.name).sort()],
   },
   { key: "gender", label: "Gender", options: ["All", "M", "F"] },
-  { key: "grade", label: "Grade", options: ["All", "A", "B", "C", "D", "F"] },
   {
     key: "promotion",
     label: "Promotion",
@@ -350,11 +347,15 @@ const tableColumns = ref([
   { key: "id", label: "ID", visible: true, sortable: true },
   { key: "full_name", label: "Khmer Fullname", visible: true, sortable: true },
   { key: "latin_name", label: "Latin Fullname", visible: true, sortable: true },
-  { key: "date_of_birth", label: "Date of Birth", visible: true, sortable: true },
+  {
+    key: "date_of_birth",
+    label: "Date of Birth",
+    visible: true,
+    sortable: true,
+  },
   { key: "gender", label: "Gender", visible: true, sortable: false },
   { key: "department", label: "Department", visible: true, sortable: true },
   { key: "section", label: "Section", visible: true, sortable: true },
-  { key: "grade", label: "Grade", visible: true, sortable: true },
 ]);
 
 // Sorting state
@@ -423,16 +424,17 @@ const filteredRows = computed(() => {
   if (filters.value.section !== "All")
     list = list.filter((r) => r.section === filters.value.section);
   if (filters.value.origin !== "All")
-    list = list.filter((r) => 
-      r.origin === filters.value.origin || 
-      r.place_of_birth === filters.value.origin ||
-      (r.current_address && r.current_address.includes(filters.value.origin)) ||
-      (r.permanent_address && r.permanent_address.includes(filters.value.origin))
+    list = list.filter(
+      (r) =>
+        r.origin === filters.value.origin ||
+        r.place_of_birth === filters.value.origin ||
+        (r.current_address &&
+          r.current_address.includes(filters.value.origin)) ||
+        (r.permanent_address &&
+          r.permanent_address.includes(filters.value.origin))
     );
   if (filters.value.gender !== "All")
     list = list.filter((r) => r.gender === filters.value.gender);
-  if (filters.value.grade !== "All")
-    list = list.filter((r) => r.grade === filters.value.grade);
   if (filters.value.promotion !== "All")
     list = list.filter((r) => r.promotion === filters.value.promotion);
 
@@ -494,8 +496,6 @@ function exportCsv() {
     "Gender",
     "Department",
     "Section",
-    "Grade Count",
-    "Grade",
   ];
   const body = filteredRows.value.map((r) => [
     r.id,
@@ -505,8 +505,6 @@ function exportCsv() {
     r.gender,
     r.department,
     r.section,
-    r.grade_count,
-    r.grade,
   ]);
   const csv = [header, ...body]
     .map((r) => r.map((x) => `"${String(x).replaceAll('"', '""')}"`).join(","))

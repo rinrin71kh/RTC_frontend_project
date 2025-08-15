@@ -40,6 +40,21 @@ export const adminRoutes = [
         component: () => import('@/views/admins/ProgramManagement.vue'),
       },
       {
+        path: 'departments',
+        name: 'AdminDepartmentManagement',
+        component: () => import('@/views/admins/DepartmentManagement.vue'),
+      },
+      {
+        path: 'subjects',
+        name: 'AdminSubjectManagement',
+        component: () => import('@/views/admins/SubjectManagement.vue'),
+      },
+      {
+        path: 'groups',
+        name: 'AdminGroupManagement',
+        component: () => import('@/views/admins/GroupManagement.vue'),
+      },
+      {
         path: 'timetable',
         name: 'AdminTimeTable',
         component: () => import('@/views/admins/TimeTable.vue'),

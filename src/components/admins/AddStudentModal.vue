@@ -63,25 +63,16 @@
               </div>
 
               <!-- two columns -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
-                <!-- Personal -->
+              <div class="flex flex-col gap-4 w-full">
+                <!-- Personal Information -->
                 <div>
                   <div class="flex items-center font-semibold mb-2">
                     <Info class="w-4 text-gray-500 mr-1" />
                     <h1>Personal Information</h1>
                   </div>
-                  <div class="space-y-3">
-                    <div>
-                      <label class="block text-sm text-gray-600 mb-1"
-                        >Name Khmer</label
-                      >
-                      <input
-                        v-model="newStudent.khmer_name"
-                        type="text"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Enter Name in Khmer"
-                      />
-                    </div>
+                  <div
+                    class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-2.5"
+                  >
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
                         >Name Latin</label
@@ -89,8 +80,19 @@
                       <input
                         v-model="newStudent.latin_name"
                         type="text"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         placeholder="Enter Name in Latin"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-sm text-gray-600 mb-1"
+                        >Name Khmer</label
+                      >
+                      <input
+                        v-model="newStudent.khmer_name"
+                        type="text"
+                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Enter Name in Khmer"
                       />
                     </div>
                     <div>
@@ -100,7 +102,7 @@
                       <div class="relative">
                         <select
                           v-model="newStudent.gender"
-                          class="w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         >
                           <option value="" disabled>Select Gender</option>
                           <option
@@ -123,18 +125,7 @@
                       <input
                         v-model="newStudent.date_of_birth"
                         type="date"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label class="block text-sm text-gray-600 mb-1"
-                        >Phone Number</label
-                      >
-                      <input
-                        v-model="newStudent.phone"
-                        type="tel"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Enter Phone Number"
+                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
                     <div>
@@ -144,56 +135,60 @@
                       <input
                         v-model="newStudent.email"
                         type="email"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         placeholder="Enter Email Address"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-sm text-gray-600 mb-1"
+                        >Phone Number</label
+                      >
+                      <input
+                        v-model="newStudent.phone"
+                        type="tel"
+                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Enter Phone Number"
                       />
                     </div>
                   </div>
                 </div>
 
-                <!-- Academic -->
+                <!-- Academic Information -->
                 <div>
                   <div class="flex items-center font-semibold mb-2">
                     <Info class="w-4 text-gray-500 mr-1" />
                     <h1>Academic Information</h1>
                   </div>
-                  <div class="space-y-3">
+                  <div
+                    class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-2.5"
+                  >
+                    <!-- Academic Year (Disabled but shows current) -->
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
                         >Academic Year</label
                       >
-                      <div class="relative">
-                        <select
-                          v-model="newStudent.academic_year"
-                          class="w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-                        >
-                          <option
-                            v-for="y in filterDefs
-                              .find((f) => f.key === 'academic_year')
-                              ?.options?.filter((o) => o !== 'All') || []"
-                            :key="y"
-                            :value="y"
-                          >
-                            {{ y }}
-                          </option>
-                        </select>
-                        <ChevronDown
-                          class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
-                        />
-                      </div>
+                      <input
+                        v-model="newStudent.academic_year"
+                        type="text"
+                        disabled
+                        class="w-86 rounded-lg border px-3 py-2 bg-gray-100 text-gray-700 cursor-not-allowed"
+                        :placeholder="getCurrentAcademicYear()"
+                      />
                     </div>
+
+                    <!-- Program (renamed from Promotion) -->
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
-                        >Promotion</label
+                        >Program</label
                       >
                       <div class="relative">
                         <select
-                          v-model="newStudent.promotion"
-                          class="w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          v-model="newStudent.program"
+                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         >
-                          <option value="" disabled>Select Promotion</option>
+                          <option value="" disabled>Select Program</option>
                           <option
-                            v-for="p in promotionOptions"
+                            v-for="p in programOptions"
                             :key="p"
                             :value="p"
                           >
@@ -205,6 +200,8 @@
                         />
                       </div>
                     </div>
+
+                    <!-- Department -->
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
                         >Department</label
@@ -212,7 +209,7 @@
                       <div class="relative">
                         <select
                           v-model="newStudent.department"
-                          class="w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         >
                           <option value="" disabled>Select Department</option>
                           <option
@@ -228,6 +225,8 @@
                         />
                       </div>
                     </div>
+
+                    <!-- Section -->
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
                         >Section</label
@@ -235,7 +234,7 @@
                       <div class="relative">
                         <select
                           v-model="newStudent.section"
-                          class="w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         >
                           <option value="" disabled>Select Section</option>
                           <option
@@ -260,13 +259,13 @@
           <!-- footer -->
           <div class="px-6 py-4 border-t flex justify-end gap-2">
             <button
-              class="px-4 py-2 rounded-lg border hover:bg-gray-50"
+              class="px-4 py-2 rounded-lg bg-[#FF4040] text-white border"
               @click="closeAdd"
             >
               Cancel
             </button>
             <button
-              class="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+              class="px-4 py-2 rounded-lg bg-[#235AA6] text-white"
               @click="saveStudent"
             >
               Save
@@ -311,14 +310,14 @@ function getCurrentAcademicYear() {
 const newStudent = reactive({
   photo_url: "", // preview only
   file: null, // original file
-  khmer_name: "", // Khmer name
   latin_name: "", // Latin name
+  khmer_name: "", // Khmer name
   gender: "",
   date_of_birth: "",
   phone: "",
   email: "",
-  academic_year: getCurrentAcademicYear(),
-  promotion: "Promoted",
+  academic_year: getCurrentAcademicYear(), // Will be disabled but shows current
+  program: "", // Changed from promotion
   department: "",
   section: "",
   degree: "Bachelor",
@@ -330,9 +329,21 @@ const newStudent = reactive({
 });
 
 const genderOptions = ["M", "F"];
-const promotionOptions = ["Promoted", "Repeat"];
-const departmentOptions = ["ITC", "Business", "Arts"];
-const sectionOptions = ["RTC", "RTA", "RTB"];
+const programOptions = [
+  "Bachelor",
+  "Associate",
+  "Master",
+  "Diploma",
+  "Certificate",
+];
+const departmentOptions = [
+  "ITC",
+  "Business",
+  "Arts",
+  "Engineering",
+  "Health Sciences",
+];
+const sectionOptions = ["RTC", "RTA", "RTB", "RTC1", "RTC2"];
 
 const closeAdd = () => {
   emit("close");
@@ -340,14 +351,14 @@ const closeAdd = () => {
   Object.assign(newStudent, {
     photo_url: "",
     file: null,
-    khmer_name: "",
     latin_name: "",
+    khmer_name: "",
     gender: "",
     date_of_birth: "",
     phone: "",
     email: "",
     academic_year: getCurrentAcademicYear(),
-    promotion: "Promoted",
+    program: "",
     department: "",
     section: "",
     degree: "Bachelor",
@@ -362,12 +373,12 @@ const closeAdd = () => {
 // Save student function - emit data to parent
 const saveStudent = () => {
   // Basic validation
-  if (!newStudent.khmer_name.trim()) {
-    alert("Please enter the Khmer name");
-    return;
-  }
   if (!newStudent.latin_name.trim()) {
     alert("Please enter the Latin name");
+    return;
+  }
+  if (!newStudent.khmer_name.trim()) {
+    alert("Please enter the Khmer name");
     return;
   }
   if (!newStudent.gender) {
@@ -376,6 +387,10 @@ const saveStudent = () => {
   }
   if (!newStudent.date_of_birth) {
     alert("Please enter date of birth");
+    return;
+  }
+  if (!newStudent.program) {
+    alert("Please select program");
     return;
   }
   if (!newStudent.department) {
@@ -392,8 +407,8 @@ const saveStudent = () => {
     khmer_name: newStudent.khmer_name,
     latin_name: newStudent.latin_name,
     full_name: newStudent.khmer_name, // Use Khmer name as full_name
-    first_name: newStudent.latin_name.split(" ").slice(1).join(" "), // Extract first name from Latin name
-    last_name: newStudent.latin_name.split(" ")[0], // Extract last name from Latin name
+    first_name: newStudent.latin_name.split(" ").slice(1).join(" "),
+    last_name: newStudent.latin_name.split(" ")[0],
     gender: newStudent.gender,
     date_of_birth: newStudent.date_of_birth,
     phone: newStudent.phone,
@@ -403,7 +418,7 @@ const saveStudent = () => {
         .toLowerCase()
         .replace(/\s+/g, ".")}@student.rtc.edu.kh`,
     academic_year: newStudent.academic_year,
-    promotion: newStudent.promotion,
+    program: newStudent.program,
     department: newStudent.department,
     section: newStudent.section,
     degree: newStudent.degree,
