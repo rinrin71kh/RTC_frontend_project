@@ -63,25 +63,16 @@
               </div>
 
               <!-- two columns -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
-                <!-- Personal -->
+              <div class="flex flex-col gap-4 w-full">
+                <!-- Personal Information -->
                 <div>
                   <div class="flex items-center font-semibold mb-2">
                     <Info class="w-4 text-gray-500 mr-1" />
                     <h1>Personal Information</h1>
                   </div>
-                  <div class="space-y-3">
-                    <div>
-                      <label class="block text-sm text-gray-600 mb-1"
-                        >Name Khmer</label
-                      >
-                      <input
-                        v-model="newStudent.khmer_name"
-                        type="text"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Enter Name in Khmer"
-                      />
-                    </div>
+                  <div
+                    class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-2.5"
+                  >
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
                         >Name Latin</label
@@ -89,8 +80,19 @@
                       <input
                         v-model="newStudent.latin_name"
                         type="text"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         placeholder="Enter Name in Latin"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-sm text-gray-600 mb-1"
+                        >Name Khmer</label
+                      >
+                      <input
+                        v-model="newStudent.khmer_name"
+                        type="text"
+                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Enter Name in Khmer"
                       />
                     </div>
                     <div>
@@ -100,7 +102,7 @@
                       <div class="relative">
                         <select
                           v-model="newStudent.gender"
-                          class="w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         >
                           <option value="" disabled>Select Gender</option>
                           <option
@@ -123,18 +125,8 @@
                       <input
                         v-model="newStudent.date_of_birth"
                         type="date"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label class="block text-sm text-gray-600 mb-1"
-                        >Phone Number</label
-                      >
-                      <input
-                        v-model="newStudent.phone"
-                        type="tel"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Enter Phone Number"
+                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Select date of birth"
                       />
                     </div>
                     <div>
@@ -144,56 +136,60 @@
                       <input
                         v-model="newStudent.email"
                         type="email"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         placeholder="Enter Email Address"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-sm text-gray-600 mb-1"
+                        >Phone Number</label
+                      >
+                      <input
+                        v-model="newStudent.phone"
+                        type="tel"
+                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Enter Phone Number"
                       />
                     </div>
                   </div>
                 </div>
 
-                <!-- Academic -->
+                <!-- Academic Information -->
                 <div>
                   <div class="flex items-center font-semibold mb-2">
                     <Info class="w-4 text-gray-500 mr-1" />
                     <h1>Academic Information</h1>
                   </div>
-                  <div class="space-y-3">
+                  <div
+                    class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-2.5"
+                  >
+                    <!-- Academic Year (Disabled but shows current) -->
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
                         >Academic Year</label
                       >
-                      <div class="relative">
-                        <select
-                          v-model="newStudent.academic_year"
-                          class="w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-                        >
-                          <option
-                            v-for="y in filterDefs
-                              .find((f) => f.key === 'academic_year')
-                              ?.options?.filter((o) => o !== 'All') || []"
-                            :key="y"
-                            :value="y"
-                          >
-                            {{ y }}
-                          </option>
-                        </select>
-                        <ChevronDown
-                          class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
-                        />
-                      </div>
+                      <input
+                        v-model="newStudent.academic_year"
+                        type="text"
+                        disabled
+                        class="w-86 rounded-lg border px-3 py-2 bg-gray-100 text-gray-700 cursor-not-allowed"
+                        :placeholder="getCurrentAcademicYear()"
+                      />
                     </div>
+
+                    <!-- Program (renamed from Promotion) -->
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
-                        >Promotion</label
+                        >Program</label
                       >
                       <div class="relative">
                         <select
-                          v-model="newStudent.promotion"
-                          class="w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          v-model="newStudent.program"
+                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         >
-                          <option value="" disabled>Select Promotion</option>
+                          <option value="" disabled>Select Program</option>
                           <option
-                            v-for="p in promotionOptions"
+                            v-for="p in programOptions"
                             :key="p"
                             :value="p"
                           >
@@ -205,6 +201,8 @@
                         />
                       </div>
                     </div>
+
+                    <!-- Department -->
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
                         >Department</label
@@ -212,7 +210,7 @@
                       <div class="relative">
                         <select
                           v-model="newStudent.department"
-                          class="w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         >
                           <option value="" disabled>Select Department</option>
                           <option
@@ -228,6 +226,8 @@
                         />
                       </div>
                     </div>
+
+                    <!-- Section -->
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
                         >Section</label
@@ -235,7 +235,7 @@
                       <div class="relative">
                         <select
                           v-model="newStudent.section"
-                          class="w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         >
                           <option value="" disabled>Select Section</option>
                           <option
@@ -260,13 +260,13 @@
           <!-- footer -->
           <div class="px-6 py-4 border-t flex justify-end gap-2">
             <button
-              class="px-4 py-2 rounded-lg border hover:bg-gray-50"
+              class="px-4 py-2 rounded-lg bg-[#FF4040] text-white border"
               @click="closeAdd"
             >
               Cancel
             </button>
             <button
-              class="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+              class="px-4 py-2 rounded-lg bg-[#235AA6] text-white"
               @click="saveStudent"
             >
               Save
@@ -280,7 +280,9 @@
 
 <script setup>
 import { ChevronDown, Info, Plus, X } from "lucide-vue-next";
-import { onMounted, onBeforeUnmount, reactive } from "vue";
+import { onMounted, onBeforeUnmount, computed } from "vue";
+import { useAddStudent } from "@/stores/Student/useAddStudent.js";
+import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
 
 // Props
 const props = defineProps({
@@ -301,162 +303,160 @@ const props = defineProps({
 // Emits
 const emit = defineEmits(["close", "save"]);
 
-// Helper function to get current academic year
+// 🎯 USE THE REUSABLE COMPOSABLE
+const { state: newStudent, setPhotoFile, submit, reset } = useAddStudent({
+  createFn: StudentCRUD.createStudent,
+  studentFullNameFromKhmer: true
+});
+
+// Helper function to get current academic year from props
 function getCurrentAcademicYear() {
   const ay = props.filterDefs?.find((f) => f.key === "academic_year");
   const years = (ay?.options || []).filter((o) => o !== "All");
   return years.length ? years[years.length - 1] : "2024-2025";
 }
 
-const newStudent = reactive({
-  photo_url: "", // preview only
-  file: null, // original file
-  khmer_name: "", // Khmer name
-  latin_name: "", // Latin name
-  gender: "",
-  date_of_birth: "",
-  phone: "",
-  email: "",
-  academic_year: getCurrentAcademicYear(),
-  promotion: "Promoted",
-  department: "",
-  section: "",
-  degree: "Bachelor",
-  branch: "Battambang",
-  origin: "Local",
-  grade: "A",
-  active: true,
-  is_radie: false,
-});
+// Set academic year from props when component loads
+const academicYear = computed(() => getCurrentAcademicYear());
 
+// Form options
 const genderOptions = ["M", "F"];
-const promotionOptions = ["Promoted", "Repeat"];
-const departmentOptions = ["ITC", "Business", "Arts"];
-const sectionOptions = ["RTC", "RTA", "RTB"];
+const programOptions = [
+  "Bachelor",
+  "Associate", 
+  "Master",
+  "Diploma",
+  "Certificate",
+];
+const departmentOptions = [
+  "ITC",
+  "Business",
+  "Arts",
+  "Engineering",
+  "Health Sciences",
+];
+const sectionOptions = ["RTC", "RTA", "RTB", "RTC1", "RTC2"];
 
 const closeAdd = () => {
   emit("close");
-  // Reset form
-  Object.assign(newStudent, {
-    photo_url: "",
-    file: null,
-    khmer_name: "",
-    latin_name: "",
-    gender: "",
-    date_of_birth: "",
-    phone: "",
-    email: "",
-    academic_year: getCurrentAcademicYear(),
-    promotion: "Promoted",
-    department: "",
-    section: "",
-    degree: "Bachelor",
-    branch: "Battambang",
-    origin: "Local",
-    grade: "A",
-    active: true,
-    is_radie: false,
-  });
+  reset(); // ✨ Use composable's reset function
+  
+  // 🔧 FORCE PROPER RESET OF FORM FIELDS
+  // Ensure all form fields are properly cleared
+  setTimeout(() => {
+    newStudent.academic_year = getCurrentAcademicYear();
+    newStudent.program = "";
+    newStudent.department = "";
+    newStudent.section = "";
+    newStudent.gender = "";
+    newStudent.latin_name = "";
+    newStudent.khmer_name = "";
+    newStudent.date_of_birth = "";
+    newStudent.phone = "";
+    newStudent.email = "";
+    newStudent.photo_url = "";
+    newStudent.file = null;
+  }, 0);
 };
 
-// Save student function - emit data to parent
-const saveStudent = () => {
-  // Basic validation
-  if (!newStudent.khmer_name.trim()) {
-    alert("Please enter the Khmer name");
-    return;
+// 🚀 COMPOSABLE-BASED SAVE FUNCTION
+const saveStudent = async () => {
+  // Set academic year before validation
+  newStudent.academic_year = getCurrentAcademicYear();
+  
+  // 🐛 DEBUG: Log current state values
+  console.log('=== FORM DEBUG INFO ===');
+  console.log('newStudent object:', newStudent);
+  console.log('newStudent.latin_name:', `"${newStudent.latin_name}"`);
+  console.log('newStudent.khmer_name:', `"${newStudent.khmer_name}"`);
+  console.log('newStudent.gender:', `"${newStudent.gender}"`);
+  console.log('newStudent.date_of_birth:', `"${newStudent.date_of_birth}"`);
+  console.log('newStudent.department:', `"${newStudent.department}"`);
+  console.log('newStudent.section:', `"${newStudent.section}"`);
+  console.log('newStudent.program:', `"${newStudent.program}"`);
+  console.log('newStudent.academic_year:', `"${newStudent.academic_year}"`);
+  
+  // ✨ Use composable's submit function
+  const result = await submit();
+  
+  if (result.ok) {
+    console.log('Composable submit successful:', result.payload);
+    // Add any additional fields that the UI doesn't collect but database needs
+    const completeStudentData = {
+      ...result.payload,
+      // Additional database fields with defaults
+      place_of_birth: "",
+      bio: "",
+      current_address: "",
+      permanent_address: "",
+      father_name: "",
+      father_phone: "",
+      mother_name: "",
+      mother_phone: "",
+      guardian: "",
+      high_school: "",
+      mcs_no: "",
+      can_id: "",
+      bac_grade: "",
+      bac_from: "",
+      bac_program: "",
+      option: "",
+      group: "",
+      history: "",
+      redoubles: [],
+      scholarships: "",
+    };
+    
+    emit("save", completeStudentData);
+    closeAdd();
+  } else {
+    // ✨ Show validation errors from composable
+    console.log('Composable validation errors:', result.errors);
+    alert(result.errors.join('\n'));
   }
-  if (!newStudent.latin_name.trim()) {
-    alert("Please enter the Latin name");
-    return;
-  }
-  if (!newStudent.gender) {
-    alert("Please select gender");
-    return;
-  }
-  if (!newStudent.date_of_birth) {
-    alert("Please enter date of birth");
-    return;
-  }
-  if (!newStudent.department) {
-    alert("Please select department");
-    return;
-  }
-  if (!newStudent.section) {
-    alert("Please select section");
-    return;
-  }
-
-  // Create complete student object
-  const studentData = {
-    khmer_name: newStudent.khmer_name,
-    latin_name: newStudent.latin_name,
-    full_name: newStudent.khmer_name, // Use Khmer name as full_name
-    first_name: newStudent.latin_name.split(" ").slice(1).join(" "), // Extract first name from Latin name
-    last_name: newStudent.latin_name.split(" ")[0], // Extract last name from Latin name
-    gender: newStudent.gender,
-    date_of_birth: newStudent.date_of_birth,
-    phone: newStudent.phone,
-    email:
-      newStudent.email ||
-      `${newStudent.latin_name
-        .toLowerCase()
-        .replace(/\s+/g, ".")}@student.rtc.edu.kh`,
-    academic_year: newStudent.academic_year,
-    promotion: newStudent.promotion,
-    department: newStudent.department,
-    section: newStudent.section,
-    degree: newStudent.degree,
-    branch: newStudent.branch,
-    origin: newStudent.origin,
-    grade: newStudent.grade,
-    active: newStudent.active,
-    is_radie: newStudent.is_radie,
-    photo_url: newStudent.photo_url,
-    // Additional required fields with defaults
-    place_of_birth: "",
-    bio: "",
-    current_address: "",
-    permanent_address: "",
-    father_name: "",
-    father_phone: "",
-    mother_name: "",
-    mother_phone: "",
-    guardian: "",
-    high_school: "",
-    mcs_no: "",
-    can_id: "",
-    bac_grade: "",
-    bac_from: "",
-    bac_program: "",
-    option: "",
-    group: "",
-    history: "",
-    redoubles: [],
-    scholarships: "",
-  };
-
-  // Emit to parent component
-  emit("save", studentData);
-  closeAdd();
 };
 
-// image preview
+// 🖼️ SIMPLIFIED PHOTO HANDLING USING COMPOSABLE
 const onPhotoChange = (e) => {
   const file = e.target.files?.[0];
-  if (!file) return;
-  newStudent.file = file;
-  const reader = new FileReader();
-  reader.onload = () => (newStudent.photo_url = reader.result);
-  reader.readAsDataURL(file);
+  if (file) {
+    setPhotoFile(file); // ✨ Use composable's method
+  }
 };
 
-// close on ESC
+// ESC key handling
 const onEsc = (e) => {
   if (e.key === "Escape") closeAdd();
 };
-onMounted(() => window.addEventListener("keydown", onEsc));
-onBeforeUnmount(() => window.removeEventListener("keydown", onEsc));
+
+onMounted(() => {
+  window.addEventListener("keydown", onEsc);
+  // Set initial academic year and ensure proper initialization
+  newStudent.academic_year = getCurrentAcademicYear();
+  
+  // 🔧 ENSURE PROPER FORM INITIALIZATION
+  // Force reactive updates for dropdown fields
+  if (!newStudent.program) newStudent.program = "";
+  if (!newStudent.department) newStudent.department = "";  
+  if (!newStudent.section) newStudent.section = "";
+  if (!newStudent.gender) newStudent.gender = "";
+  
+  // 🐛 DEBUG: Log initial state
+  console.log('Modal mounted - Initial state:', {
+    latin_name: newStudent.latin_name,
+    khmer_name: newStudent.khmer_name,
+    gender: newStudent.gender,
+    date_of_birth: newStudent.date_of_birth,
+    department: newStudent.department,
+    section: newStudent.section,
+    program: newStudent.program,
+    academic_year: newStudent.academic_year
+  });
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onEsc);
+});
 </script>
 
 <style scoped>

@@ -3,13 +3,8 @@ import { defineProps, withDefaults, computed } from "vue";
 import { useRoute } from "vue-router";
 import NavMain from "@/components/features/NavMain.vue";
 
+import { Sidebar, SidebarContent } from "@/components/ui/sidebar";
 import {
-  Sidebar,
-  SidebarContent,
-
-} from "@/components/ui/sidebar";
-import {
-
   Book,
   CalendarDays,
   Gauge,
@@ -17,6 +12,9 @@ import {
   User,
   UserCheck,
   Clock,
+  Users,
+  Building,
+  BookOpen,
 } from "lucide-vue-next";
 import SidebarTrigger from "../ui/sidebar/SidebarTrigger.vue";
 
@@ -34,52 +32,70 @@ const props = withDefaults(
 const route = useRoute();
 
 const data = computed(() => {
-  const currentLang = route.params.lang || 'en';
+  const currentLang = route.params.lang || "en";
   const currentPath = route.path;
-  
+
   return {
     navMain: [
       {
         title: "Overview",
         url: `/${currentLang}/admin/overview`,
         icon: Gauge,
-        isActive: currentPath.includes('/admin/overview'),
+        isActive: currentPath.includes("/admin/overview"),
       },
       {
         title: "Students Management",
         url: `/${currentLang}/admin/students`,
         icon: User,
-        isActive: currentPath.includes('/admin/students'),
+        isActive: currentPath.includes("/admin/students"),
       },
       {
         title: "Teachers Management",
         url: `/${currentLang}/admin/teachers`,
         icon: UserCheck,
-        isActive: currentPath.includes('/admin/teachers'),
+        isActive: currentPath.includes("/admin/teachers"),
       },
       {
-        title: "HOD Management",
+        title: "Head-of-Department Management",
         url: `/${currentLang}/admin/hod`,
         icon: User,
-        isActive: currentPath.includes('/admin/hod'),
+        isActive: currentPath.includes("/admin/hod"),
       },
       {
         title: "Programs Management",
         url: `/${currentLang}/admin/programs`,
         icon: Book,
-        isActive: currentPath.includes('/admin/programs'),
+        isActive: currentPath.includes("/admin/programs"),
+      },
+      {
+        title: "Departments Management",
+        url: `/${currentLang}/admin/departments`,
+        icon: Building,
+        isActive: currentPath.includes("/admin/departments"),
+      },
+      {
+        title: "Subjects Management",
+        url: `/${currentLang}/admin/subjects`,
+        icon: BookOpen,
+        isActive: currentPath.includes("/admin/subjects"),
+      },
+      {
+        title: "Groups Management",
+        url: `/${currentLang}/admin/groups`,
+        icon: Users,
+        isActive: currentPath.includes("/admin/groups"),
       },
       {
         title: "Timetable",
         url: `/${currentLang}/admin/timetable`,
         icon: CalendarDays,
-        isActive: currentPath.includes('/admin/timetable'),
+        isActive: currentPath.includes("/admin/timetable"),
       },
       {
-        title: "Leave Request",
+        title: "Leave Request Management",
         url: `/${currentLang}/admin/leave-requests`,
         icon: Clock,
-        isActive: currentPath.includes('/admin/leave-requests'),
+        isActive: currentPath.includes("/admin/leave-requests"),
       },
     ],
   };
@@ -87,7 +103,7 @@ const data = computed(() => {
 </script>
 
 <template>
-  <Sidebar 
+  <Sidebar
     :collapsible="props.collapsible"
     :default-open="false"
     variant="sidebar"
@@ -98,11 +114,9 @@ const data = computed(() => {
       <div class="flex items-center p-3 border-b border-white/20 gap-2">
         <SidebarTrigger class="text-white hover:bg-white/10" />
         <!-- Show title when sidebar is expanded -->
-        <div class="text-white text-xl font-semibold">
-          Management
-        </div>
+        <div class="text-white text-xl font-semibold">Management</div>
       </div>
-      
+
       <!-- Navigation -->
       <div class="flex-1 overflow-y-auto">
         <NavMain :items="data.navMain" />

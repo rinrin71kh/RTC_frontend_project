@@ -121,7 +121,7 @@
 
                       <div>
                         <label class="block text-sm text-gray-600 mb-1"
-                          >Name KH *</label
+                          >Name KH <span class="text-red-500">*</span></label
                         >
                         <input
                           v-model="form.khmer_name"
@@ -132,7 +132,7 @@
 
                       <div>
                         <label class="block text-sm text-gray-600 mb-1"
-                          >Name Latin *</label
+                          >Name Latin <span class="text-red-500">*</span></label
                         >
                         <input
                           v-model="form.latin_name"
@@ -143,7 +143,7 @@
 
                       <div>
                         <label class="block text-sm text-gray-600 mb-1"
-                          >Gender *</label
+                          >Gender <span class="text-red-500">*</span></label
                         >
                         <div class="relative">
                           <select
@@ -167,7 +167,8 @@
 
                       <div>
                         <label class="block text-sm text-gray-600 mb-1"
-                          >Date of Birth *</label
+                          >Date of Birth
+                          <span class="text-red-500">*</span></label
                         >
                         <input
                           v-model="form.date_of_birth"
@@ -372,13 +373,23 @@
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
-                      <div class="md:col-span-2">
+                      <div class="">
                         <label class="block text-sm text-gray-600 mb-1"
-                          >Guardian</label
+                          >Guardian Name</label
                         >
                         <input
-                          v-model="form.guardian"
+                          v-model="form.guardian_name"
                           type="text"
+                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div class="">
+                        <label class="block text-sm text-gray-600 mb-1"
+                          >Guardian Phone</label
+                        >
+                        <input
+                          v-model="form.guardian_phone"
+                          type="tel"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
@@ -465,7 +476,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label class="block text-sm text-gray-600 mb-1"
-                      >Academic Year *</label
+                      >Academic Year <span class="text-red-500">*</span></label
                     >
                     <div class="relative">
                       <select
@@ -483,7 +494,7 @@
                   </div>
                   <div>
                     <label class="block text-sm text-gray-600 mb-1"
-                      >Promotion *</label
+                      >Promotion <span class="text-red-500">*</span></label
                     >
                     <div class="relative">
                       <select
@@ -506,15 +517,15 @@
                   </div>
                   <div>
                     <label class="block text-sm text-gray-600 mb-1"
-                      >Degree *</label
+                      >Program<span class="text-red-500">*</span></label
                     >
                     <div class="relative">
                       <select
-                        v-model="form.degree"
+                        v-model="form.program"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
                       >
-                        <option value="" disabled>Select Degree</option>
-                        <option v-for="d in degreeOptions" :key="d" :value="d">
+                        <option value="" disabled>Select Program</option>
+                        <option v-for="d in programOptions" :key="d" :value="d">
                           {{ d }}
                         </option>
                       </select>
@@ -525,7 +536,7 @@
                   </div>
                   <div>
                     <label class="block text-sm text-gray-600 mb-1"
-                      >Department *</label
+                      >Department <span class="text-red-500">*</span></label
                     >
                     <div class="relative">
                       <select
@@ -544,10 +555,10 @@
                   </div>
                   <div>
                     <label class="block text-sm text-gray-600 mb-1"
-                      >Option</label
-                    >
+                      >Section<span class="text-red-500">*</span>
+                    </label>
                     <input
-                      v-model="form.option"
+                      v-model="form.section"
                       type="text"
                       class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                     />
@@ -642,13 +653,13 @@
 
             <div class="flex gap-2">
               <button
-                class="px-4 py-2 rounded-lg bg-amber-500 text-white hover:bg-amber-600"
+                class="px-4 py-2 rounded-lg bg-[#FF7700] text-white"
                 @click="emitPromote"
               >
                 Promote Student
               </button>
               <button
-                class="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                class="px-4 py-2 rounded-lg bg-[#235AA6] text-white"
                 @click="emitSave"
               >
                 Update
@@ -676,6 +687,16 @@ const props = defineProps({
     default: () => ["2022-2023", "2023-2024", "2024-2025"],
   },
   promotionOptions: { type: Array, default: () => ["Promoted", "Repeat"] },
+  programOptions: {
+    type: Array,
+    default: () => [
+      "Bachelor",
+      "Associate",
+      "Master",
+      "Diploma",
+      "Certificate",
+    ],
+  }, // Added programOptions
   degreeOptions: {
     type: Array,
     default: () => ["Bachelor", "Associate", "Master"],
@@ -734,7 +755,8 @@ const blank = () => ({
   father_phone: "",
   mother_name: "",
   mother_phone: "",
-  guardian: "",
+  guardian_name: "",
+  guardian_phone: "",
   high_school: "",
   mcs_no: "",
   can_id: "",
@@ -743,9 +765,10 @@ const blank = () => ({
   bac_program: "",
   academic_year: props.academicYears.at(-1) ?? "",
   promotion: "",
+  program: "", // Added program field for Academic Information tab
   degree: "",
   department: "",
-  option: "",
+  section: "",
   group: "",
   history: "",
   redoubles: [],
