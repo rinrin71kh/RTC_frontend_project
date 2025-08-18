@@ -18,23 +18,51 @@
       </div>
 
       <!-- Button -->
-      <div class="flex gap-3">
-        <button
-          @click="openAdd"
-          class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition"
-        >
-          <Plus />
-          Add Student
-        </button>
+      <div class="flex flex-col md:flex-row md:items-center gap-3">
+        <!-- Selected count indicator -->
+        <div v-if="selectedIds.length > 0" class="text-sm text-gray-600 font-medium">
+          {{ selectedIds.length }} student{{ selectedIds.length > 1 ? 's' : '' }} selected
+        </div>
 
-        <!-- Export -->
-        <button
-          @click="exportCsv"
-          class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 transition"
-        >
-          <Download />
-          Export
-        </button>
+        <div class="flex gap-3">
+          <!--Add student to new group-->
+          <button
+            @click="openAddToNewGroup"
+            :disabled="selectedIds.length === 0"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 hover:bg-blue-700 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
+          >
+            <Plus />
+            Add New Group
+          </button>
+
+          <!--Add student to existing group-->
+          <button
+            @click="openAddToExistingGroup"
+            :disabled="selectedIds.length === 0"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 hover:bg-blue-700 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
+          >
+            <Plus />
+            Add Existing Group
+          </button>
+
+          <!--Add student-->
+          <button
+            @click="openAdd"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 hover:bg-blue-700 transition"
+          >
+            <Plus />
+            Add Student
+          </button>
+
+          <!-- Export -->
+          <button
+            @click="exportCsv"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white text-gray-700 px-4 py-2.5 hover:bg-gray-50 transition"
+          >
+            <Download />
+            Export
+          </button>
+        </div>
       </div>
     </div>
 
@@ -53,6 +81,7 @@
       :sort-direction="currentSortDirection"
       :columns="tableColumns"
       :loading="loading"
+      :show-selection="true"
       @view="view"
       @edit="edit"
       @delete="remove"
@@ -96,6 +125,22 @@
 
     <!-- View Student Modal -->
     <ViewStudentModal v-model="showViewModal" :student="viewStudent" />
+
+    <!-- Add Students to Existing Group Modal -->
+    <AddToExistGroup
+      :is-open="showAddToExistingGroupModal"
+      :students="selectedStudents"
+      @close="closeAddToExistingGroupModal"
+      @add-students="handleAddStudentsToExistingGroup"
+    />
+
+    <!-- Add Students to New Group Modal -->
+    <AddToNewGroup
+      :is-open="showAddToNewGroupModal"
+      :students="selectedStudents"
+      @close="closeAddToNewGroupModal"
+      @create-group="handleCreateNewGroupWithStudents"
+    />
   </div>
 </template>
 
@@ -108,6 +153,8 @@ import ViewStudentModal from "@/components/admins/ViewStudentModal.vue";
 import StudentFilterRole from "@/components/admins/StudentFilterRole.vue";
 import StudentTable from "@/components/admins/StudentTable.vue";
 import Pagination from "@/components/features/Pagination.vue";
+import AddToExistGroup from "@/components/admins/AddToExistGroup.vue";
+import AddToNewGroup from "@/components/admins/AddToNewGroup.vue";
 import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
 
@@ -149,12 +196,36 @@ const selectedStudent = ref(null);
 const showViewModal = ref(false);
 const viewStudent = ref(null);
 
+// Add to Existing Group Modal state
+const showAddToExistingGroupModal = ref(false);
+
+// Add to New Group Modal state
+const showAddToNewGroupModal = ref(false);
+
 const openAdd = () => {
   showAddModal.value = true;
 };
 
 const closeAddModal = () => {
   showAddModal.value = false;
+};
+
+// Add to Existing Group Modal methods
+const openAddToExistingGroup = () => {
+  showAddToExistingGroupModal.value = true;
+};
+
+const closeAddToExistingGroupModal = () => {
+  showAddToExistingGroupModal.value = false;
+};
+
+// Add to New Group Modal methods
+const openAddToNewGroup = () => {
+  showAddToNewGroupModal.value = true;
+};
+
+const closeAddToNewGroupModal = () => {
+  showAddToNewGroupModal.value = false;
 };
 
 const handleAddSave = async (studentData) => {
@@ -454,6 +525,11 @@ watch([filteredRows, pageSize], () => {
   page.value = 1;
 });
 
+// Selected students computed property
+const selectedStudents = computed(() => {
+  return rows.value.filter(student => selectedIds.value.includes(student.id));
+});
+
 // Pagination event handlers
 const handlePageChange = (paginationData) => {
   // The page is already updated via v-model, but we can add additional logic here if needed
@@ -487,6 +563,46 @@ const remove = async (row) => {
     console.error("Error deleting student:", error);
   }
 };
+
+// Group Management Event Handlers
+const handleAddStudentsToExistingGroup = async (data) => {
+  try {
+    console.log("Adding students to existing group:", data);
+    // TODO: Implement API call to add students to existing group
+    // const result = await GroupCRUD.addStudentsToGroup(data.group.id, data.students);
+    // if (result.success) {
+    //   console.log("Students added to group successfully");
+    //   // Clear selection after successful operation
+    //   selectedIds.value = [];
+    //   // Optionally refresh student data or show success message
+    // }
+    
+    // For now, just clear the selection to simulate success
+    selectedIds.value = [];
+  } catch (error) {
+    console.error("Error adding students to group:", error);
+  }
+};
+
+const handleCreateNewGroupWithStudents = async (groupData) => {
+  try {
+    console.log("Creating new group with students:", groupData);
+    // TODO: Implement API call to create new group with students
+    // const result = await GroupCRUD.createGroupWithStudents(groupData);
+    // if (result.success) {
+    //   console.log("New group created successfully");
+    //   // Clear selection after successful operation
+    //   selectedIds.value = [];
+    //   // Optionally refresh data or show success message
+    // }
+    
+    // For now, just clear the selection to simulate success
+    selectedIds.value = [];
+  } catch (error) {
+    console.error("Error creating new group:", error);
+  }
+};
+
 function exportCsv() {
   const header = [
     "ID",

@@ -1,5 +1,5 @@
-// import { useAddUser } from '../global/useAddUser'
+import { useAddUser } from '../global/useAddUser'
 
-// export function useAddTeacher(overrides = {}) {
-//   return useAddUser('teacher', { ...overrides })
-// }
+export function useAddTeacher(overrides = {}) {
+  return useAddUser('teacher', { ...overrides })
+}

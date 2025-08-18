@@ -9,7 +9,7 @@
         <input
           v-model="search"
           type="text"
-          placeholder="Search teachers..."
+          placeholder="Search"
           class="w-full rounded-xl border border-gray-300 pl-10 pr-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
         />
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
@@ -18,29 +18,36 @@
       </div>
 
       <!-- Button -->
-      <div class="flex gap-3">
-        <button
-          @click="openAdd"
-          class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition"
-        >
-          <Plus />
-          Add Teacher
-        </button>
+      <div class="flex flex-col md:flex-row md:items-center gap-3">
+        <!-- Selected count indicator -->
+        <div v-if="selectedIds.length > 0" class="text-sm text-gray-600 font-medium">
+          {{ selectedIds.length }} teacher{{ selectedIds.length > 1 ? 's' : '' }} selected
+        </div>
 
-        <!-- Export -->
-        <button
-          @click="exportCsv"
-          class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 transition"
-        >
-          <Download />
-          Export
-        </button>
+        <div class="flex gap-3">
+          <!--Add teacher-->
+          <button
+            @click="openAdd"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 hover:bg-blue-700 transition"
+          >
+            <Plus class="w-4 h-4" />
+            Add Teacher
+          </button>
+
+          <!-- Export -->
+          <button
+            @click="exportCsv"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white text-gray-700 px-4 py-2.5 hover:bg-gray-50 transition"
+          >
+            <Download class="w-4 h-4" />
+            Export
+          </button>
+        </div>
       </div>
     </div>
 
     <!-- Filters -->
     <TeacherFilterRole
-      :filter-defs="filterDefs"
       @update:filters="handleFiltersUpdate"
       @clear-filters="handleClearFilters"
     />
@@ -53,6 +60,7 @@
       :sort-direction="currentSortDirection"
       :columns="tableColumns"
       :loading="loading"
+      :show-selection="true"
       @view="view"
       @edit="edit"
       @delete="remove"
@@ -127,14 +135,17 @@ onMounted(async () => {
 const loadTeachers = async () => {
   loading.value = true;
   try {
+    console.log("🔍 Attempting to load teachers...");
     const result = await TeacherCRUD.getAllTeachers();
+    console.log("📊 Teacher API result:", result);
     if (result.success) {
       rows.value = result.data;
+      console.log("✅ Teachers loaded successfully:", result.data.length, "teachers");
     } else {
-      console.error("Failed to load teachers:", result.error);
+      console.error("❌ Failed to load teachers:", result.error);
     }
   } catch (error) {
-    console.error("Error loading teachers:", error);
+    console.error("💥 Error loading teachers:", error);
   } finally {
     loading.value = false;
   }
@@ -232,11 +243,12 @@ const closeViewModal = () => {
 
 // Filter handling
 const filters = ref({
+  academic_year: "All",
+  program: "All",
   department: "All",
-  position: "All",
+  origin: "All",
   gender: "All",
-  status: "All",
-  experience: "All",
+  grade: "All",
 });
 
 const handleFiltersUpdate = (newFilters) => {
@@ -246,45 +258,6 @@ const handleFiltersUpdate = (newFilters) => {
 const handleClearFilters = () => {
   search.value = "";
 };
-
-// Define filterDefs for teachers
-const filterDefs = [
-  {
-    key: "department",
-    label: "Department",
-    options: [
-      "All",
-      "ITC",
-      "Business",
-      "Arts",
-      "Engineering",
-      "Health Sciences",
-    ],
-  },
-  {
-    key: "position",
-    label: "Position",
-    options: [
-      "All",
-      "Lecturer",
-      "Assistant Professor",
-      "Associate Professor",
-      "Professor",
-      "Instructor",
-    ],
-  },
-  { key: "gender", label: "Gender", options: ["All", "M", "F"] },
-  {
-    key: "status",
-    label: "Status",
-    options: ["All", "Active", "Inactive", "On Leave"],
-  },
-  {
-    key: "experience",
-    label: "Experience",
-    options: ["All", "0-2 years", "3-5 years", "6-10 years", "10+ years"],
-  },
-];
 
 /** ------- Selection ------- */
 const selectedIds = ref([]);
@@ -296,9 +269,8 @@ const tableColumns = ref([
   { key: "latin_name", label: "Latin Fullname", visible: true, sortable: true },
   { key: "email", label: "Email", visible: true, sortable: true },
   { key: "phone", label: "Phone", visible: true, sortable: false },
+  { key: "program", label: "Program", visible: true, sortable: true },
   { key: "department", label: "Department", visible: true, sortable: true },
-  { key: "position", label: "Position", visible: true, sortable: true },
-  { key: "status", label: "Status", visible: true, sortable: true },
 ]);
 
 // Sorting state
@@ -362,14 +334,18 @@ const filteredRows = computed(() => {
   }
 
   // Apply all filters
+  if (filters.value.academic_year !== "All")
+    list = list.filter((r) => r.academic_year === filters.value.academic_year);
+  if (filters.value.program !== "All")
+    list = list.filter((r) => r.program === filters.value.program);
   if (filters.value.department !== "All")
     list = list.filter((r) => r.department === filters.value.department);
-  if (filters.value.position !== "All")
-    list = list.filter((r) => r.position === filters.value.position);
+  if (filters.value.origin !== "All")
+    list = list.filter((r) => r.origin === filters.value.origin);
   if (filters.value.gender !== "All")
     list = list.filter((r) => r.gender === filters.value.gender);
-  if (filters.value.status !== "All")
-    list = list.filter((r) => r.status === filters.value.status);
+  if (filters.value.grade !== "All")
+    list = list.filter((r) => r.grade === filters.value.grade);
 
   return list;
 });
@@ -427,8 +403,7 @@ function exportCsv() {
     "Email",
     "Phone",
     "Department",
-    "Position",
-    "Status",
+    "Program",
   ];
   const body = filteredRows.value.map((r) => [
     r.id,
@@ -437,8 +412,7 @@ function exportCsv() {
     r.email,
     r.phone,
     r.department,
-    r.position,
-    r.status,
+    r.program,
   ]);
   const csv = [header, ...body]
     .map((r) => r.map((x) => `"${String(x).replaceAll('"', '""')}"`).join(","))

@@ -1,43 +1,14 @@
 <template>
   <div class="flex flex-col gap-4 py-5">
-    <!-- Header -->
-    <div
-      class="flex flex-col md:flex-row md:items-center md:justify-between px-5"
-    >
-      <div>
-        <h1 class="text-2xl font-bold text-gray-900">Group Management</h1>
-        <p class="text-gray-600 mt-1">
-          Manage student groups and class sections
-        </p>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="flex gap-3 mt-4 md:mt-0">
-        <button
-          @click="openAddModal"
-          class="inline-flex items-center gap-2 rounded-lg bg-[#235AA6] hover:bg-[#1e4a94] text-white px-4 py-2.5 transition-colors"
-        >
-          <Plus class="w-4 h-4" />
-          Add Group
-        </button>
-
-        <button
-          @click="exportData"
-          class="inline-flex items-center gap-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 transition-colors"
-        >
-          <Download class="w-4 h-4" />
-          Export
-        </button>
-      </div>
-    </div>
-
+    
     <!-- Search and Filters -->
-    <div class="flex flex-col md:flex-row md:items-center gap-4 px-5">
+    <div class="flex flex-col gap-4 px-5">
+      <!-- Search Bar -->
       <div class="relative max-w-md w-full">
         <input
           v-model="search"
           type="text"
-          placeholder="Search groups..."
+          placeholder="Search"
           class="w-full rounded-xl border border-gray-300 pl-10 pr-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
         />
         <Search
@@ -45,31 +16,186 @@
         />
       </div>
 
-      <!-- Department Filter -->
-      <div class="relative">
-        <select
-          v-model="selectedDepartment"
-          class="rounded-lg border border-gray-300 px-3 py-2.5 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-        >
-          <option value="">All Departments</option>
-          <option value="ITC">ITC</option>
-          <option value="Business">Business</option>
-          <option value="Arts">Arts</option>
-          <option value="Engineering">Engineering</option>
-        </select>
-      </div>
+      <!-- Filter Pills -->
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Academic Year Filter -->
+        <div class="relative">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
+            @click="toggleDropdown('academic_year')"
+          >
+            <span class="text-sm font-medium">
+              {{ selectedAcademicYear || 'Academic Year' }}
+            </span>
+            <ChevronDown 
+              class="w-4 h-4 transition-transform duration-200" 
+              :class="{ 'rotate-180': activeDropdown === 'academic_year' }" 
+            />
+          </button>
+          
+          <div
+            v-if="activeDropdown === 'academic_year'"
+            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
+          >
+            <ul class="py-1 max-h-60 overflow-auto">
+              <li>
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('academic_year', '')"
+                >
+                  All Years
+                </button>
+              </li>
+              <li v-for="year in academicYears" :key="year">
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('academic_year', year)"
+                >
+                  {{ year }}
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
 
-      <!-- Academic Year Filter -->
-      <div class="relative">
-        <select
-          v-model="selectedAcademicYear"
-          class="rounded-lg border border-gray-300 px-3 py-2.5 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+        <!-- Department Filter -->
+        <div class="relative">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
+            @click="toggleDropdown('department')"
+          >
+            <span class="text-sm font-medium">
+              {{ selectedDepartment || 'Department' }}
+            </span>
+            <ChevronDown 
+              class="w-4 h-4 transition-transform duration-200" 
+              :class="{ 'rotate-180': activeDropdown === 'department' }" 
+            />
+          </button>
+          
+          <div
+            v-if="activeDropdown === 'department'"
+            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
+          >
+            <ul class="py-1 max-h-60 overflow-auto">
+              <li>
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('department', '')"
+                >
+                  All Departments
+                </button>
+              </li>
+              <li v-for="dept in departments" :key="dept">
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('department', dept)"
+                >
+                  {{ dept }}
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Section Filter -->
+        <div class="relative">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
+            @click="toggleDropdown('section')"
+          >
+            <span class="text-sm font-medium">
+              {{ selectedSection || 'Section' }}
+            </span>
+            <ChevronDown 
+              class="w-4 h-4 transition-transform duration-200" 
+              :class="{ 'rotate-180': activeDropdown === 'section' }" 
+            />
+          </button>
+          
+          <div
+            v-if="activeDropdown === 'section'"
+            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
+          >
+            <ul class="py-1 max-h-60 overflow-auto">
+              <li>
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('section', '')"
+                >
+                  All Sections
+                </button>
+              </li>
+              <li v-for="section in sections" :key="section">
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('section', section)"
+                >
+                  {{ section }}
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Shift Filter -->
+        <div class="relative">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
+            @click="toggleDropdown('shift')"
+          >
+            <span class="text-sm font-medium">
+              {{ selectedShift || 'Shift' }}
+            </span>
+            <ChevronDown 
+              class="w-4 h-4 transition-transform duration-200" 
+              :class="{ 'rotate-180': activeDropdown === 'shift' }" 
+            />
+          </button>
+          
+          <div
+            v-if="activeDropdown === 'shift'"
+            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
+          >
+            <ul class="py-1 max-h-60 overflow-auto">
+              <li>
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('shift', '')"
+                >
+                  All Shifts
+                </button>
+              </li>
+              <li v-for="shift in shifts" :key="shift">
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('shift', shift)"
+                >
+                  {{ shift }}
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <button 
+          @click="clearAllFilters" 
+          class="ml-auto text-sm text-gray-600 hover:text-gray-900"
         >
-          <option value="">All Years</option>
-          <option value="2024-2025">2024-2025</option>
-          <option value="2023-2024">2023-2024</option>
-          <option value="2022-2023">2022-2023</option>
-        </select>
+          Clear
+        </button>
       </div>
     </div>
 
@@ -98,48 +224,23 @@
               <th
                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
               >
-                Code
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
                 Department
               </th>
               <th
                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
               >
-                Academic Year
+                Section
               </th>
               <th
                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
               >
-                Students
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Capacity
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Class Representative
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Status
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Actions
+                Action
               </th>
             </tr>
           </thead>
           <tbody class="bg-white divide-y divide-gray-200">
             <tr
-              v-for="group in filteredGroups"
+              v-for="group in pagedGroups"
               :key="group.id"
               class="hover:bg-gray-50"
             >
@@ -155,63 +256,25 @@
                 <div class="text-sm font-medium text-gray-900">
                   {{ group.name }}
                 </div>
-                <div class="text-sm text-gray-500">{{ group.description }}</div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ group.code }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                 {{ group.department }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ group.academic_year }}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                <span class="font-medium">{{ group.current_students }}</span>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ group.max_capacity }}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ group.class_representative || "Not Selected" }}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <span
-                  :class="
-                    group.status === 'Active'
-                      ? 'inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800'
-                      : 'inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800'
-                  "
-                >
-                  {{ group.status }}
-                </span>
+                {{ formatDate(group.created_at) }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                 <div class="flex items-center gap-2">
                   <button
                     @click="viewGroup(group)"
-                    class="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 text-blue-600 hover:bg-blue-200"
                     title="View"
                   >
                     <Eye class="w-4 h-4" />
                   </button>
                   <button
-                    @click="editGroup(group)"
-                    class="text-yellow-600 hover:text-yellow-900 p-1 rounded hover:bg-yellow-50"
-                    title="Edit"
-                  >
-                    <Edit class="w-4 h-4" />
-                  </button>
-                  <button
-                    @click="manageStudents(group)"
-                    class="text-purple-600 hover:text-purple-900 p-1 rounded hover:bg-purple-50"
-                    title="Manage Students"
-                  >
-                    <Users class="w-4 h-4" />
-                  </button>
-                  <button
                     @click="deleteGroup(group)"
-                    class="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-red-100 text-red-600 hover:bg-red-200"
                     title="Delete"
                   >
                     <Trash2 class="w-4 h-4" />
@@ -225,37 +288,20 @@
     </div>
 
     <!-- Pagination -->
-    <div class="flex items-center justify-between px-5">
-      <div class="text-sm text-gray-700">
-        Showing {{ (currentPage - 1) * pageSize + 1 }} to
-        {{ Math.min(currentPage * pageSize, filteredGroups.length) }} of
-        {{ filteredGroups.length }} groups
-      </div>
-      <div class="flex items-center gap-2">
-        <button
-          @click="currentPage--"
-          :disabled="currentPage === 1"
-          class="px-3 py-2 rounded-md border border-gray-300 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Previous
-        </button>
-        <span class="px-3 py-2 text-sm font-medium text-gray-700">
-          Page {{ currentPage }} of {{ totalPages }}
-        </span>
-        <button
-          @click="currentPage++"
-          :disabled="currentPage === totalPages"
-          class="px-3 py-2 rounded-md border border-gray-300 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Next
-        </button>
-      </div>
-    </div>
+    <Pagination
+      v-model:current-page="currentPage"
+      v-model:page-size="pageSize"
+      :total-items="filteredGroups.length"
+      :page-size-options="[10, 25, 50, 100]"
+      item-label="groups"
+      @page-change="handlePageChange"
+      @page-size-change="handlePageSizeChange"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import {
   Plus,
   Download,
@@ -264,77 +310,100 @@ import {
   Edit,
   Trash2,
   Users,
+  ChevronDown,
 } from "lucide-vue-next";
+import Pagination from "@/components/features/Pagination.vue";
 
 // State
 const search = ref("");
 const selectedDepartment = ref("");
 const selectedAcademicYear = ref("");
+const selectedSection = ref("");
+const selectedShift = ref("");
 const selectedIds = ref([]);
 const currentPage = ref(1);
 const pageSize = ref(10);
+const activeDropdown = ref(null);
 
-// Sample data - replace with actual API calls
+// Filter options
+const academicYears = ["2024-2025", "2023-2024", "2022-2023"];
+const departments = ["ABA", "ITC", "Business", "Arts", "Engineering"];
+const sections = ["A", "B", "C", "Morning", "Afternoon"];
+const shifts = ["Morning", "Afternoon", "Evening"];
+
+// Sample data - updated to match the image
 const groups = ref([
   {
     id: 1,
-    name: "ITC Year 1 Group A",
-    code: "ITC1A",
-    description: "First year Information Technology students - Group A",
-    department: "ITC",
-    academic_year: "2024-2025",
-    current_students: 28,
-    max_capacity: 35,
-    class_representative: "Sophea Chan",
+    name: "A",
+    department: "ABA",
+    section: "12 Jan 2023",
+    created_at: "2023-01-12",
     status: "Active",
   },
   {
     id: 2,
-    name: "ITC Year 1 Group B",
-    code: "ITC1B",
-    description: "First year Information Technology students - Group B",
-    department: "ITC",
-    academic_year: "2024-2025",
-    current_students: 32,
-    max_capacity: 35,
-    class_representative: "Dara Kim",
+    name: "Piseth",
+    department: "ABA",
+    section: "4 Feb 2023",
+    created_at: "2023-02-04",
     status: "Active",
   },
   {
     id: 3,
-    name: "Business Year 2",
-    code: "BUS2A",
-    description: "Second year Business Administration students",
-    department: "Business",
-    academic_year: "2023-2024",
-    current_students: 25,
-    max_capacity: 30,
-    class_representative: "Sokha Lim",
+    name: "Piseth",
+    department: "ABA",
+    section: "18 Mar 2023",
+    created_at: "2023-03-18",
     status: "Active",
   },
   {
     id: 4,
-    name: "Arts Year 3",
-    code: "ART3A",
-    description: "Third year Arts and Humanities students",
-    department: "Arts",
-    academic_year: "2022-2023",
-    current_students: 18,
-    max_capacity: 25,
-    class_representative: null,
+    name: "Piseth",
+    department: "ABA",
+    section: "27 Apr 2023",
+    created_at: "2023-04-27",
     status: "Active",
   },
   {
     id: 5,
-    name: "Engineering Test Group",
-    code: "ENG1T",
-    description: "Test group for Engineering department",
-    department: "Engineering",
-    academic_year: "2024-2025",
-    current_students: 0,
-    max_capacity: 30,
-    class_representative: null,
-    status: "Inactive",
+    name: "Piseth",
+    department: "ABA",
+    section: "18 May 2023",
+    created_at: "2023-05-18",
+    status: "Active",
+  },
+  {
+    id: 6,
+    name: "Piseth",
+    department: "ABA",
+    section: "21 Jun 2023",
+    created_at: "2023-06-21",
+    status: "Active",
+  },
+  {
+    id: 7,
+    name: "Piseth",
+    department: "ABA",
+    section: "28 Jul 2023",
+    created_at: "2023-07-28",
+    status: "Active",
+  },
+  {
+    id: 8,
+    name: "Piseth",
+    department: "ABA",
+    section: "22 Aug 2023",
+    created_at: "2023-08-22",
+    status: "Active",
+  },
+  {
+    id: 9,
+    name: "Piseth",
+    department: "ABA",
+    section: "13 Sep 2023",
+    created_at: "2023-09-13",
+    status: "Active",
   },
 ]);
 
@@ -347,10 +416,8 @@ const filteredGroups = computed(() => {
     filtered = filtered.filter(
       (group) =>
         group.name.toLowerCase().includes(query) ||
-        group.code.toLowerCase().includes(query) ||
         group.department.toLowerCase().includes(query) ||
-        (group.class_representative &&
-          group.class_representative.toLowerCase().includes(query))
+        group.section.toLowerCase().includes(query)
     );
   }
 
@@ -366,6 +433,18 @@ const filteredGroups = computed(() => {
     );
   }
 
+  if (selectedSection.value) {
+    filtered = filtered.filter(
+      (group) => group.section === selectedSection.value
+    );
+  }
+
+  if (selectedShift.value) {
+    filtered = filtered.filter(
+      (group) => group.shift === selectedShift.value
+    );
+  }
+
   return filtered;
 });
 
@@ -373,7 +452,56 @@ const totalPages = computed(() => {
   return Math.ceil(filteredGroups.value.length / pageSize.value);
 });
 
+const pagedGroups = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  return filteredGroups.value.slice(start, start + pageSize.value);
+});
+
+// Watch for changes in filtered data and reset to page 1
+watch([filteredGroups, pageSize], () => {
+  currentPage.value = 1;
+});
+
 // Methods
+const toggleDropdown = (key) => {
+  activeDropdown.value = activeDropdown.value === key ? null : key;
+};
+
+const selectFilter = (type, value) => {
+  switch (type) {
+    case 'academic_year':
+      selectedAcademicYear.value = value;
+      break;
+    case 'department':
+      selectedDepartment.value = value;
+      break;
+    case 'section':
+      selectedSection.value = value;
+      break;
+    case 'shift':
+      selectedShift.value = value;
+      break;
+  }
+  activeDropdown.value = null;
+};
+
+const clearAllFilters = () => {
+  selectedAcademicYear.value = "";
+  selectedDepartment.value = "";
+  selectedSection.value = "";
+  selectedShift.value = "";
+  search.value = "";
+};
+
+const formatDate = (dateString) => {
+  const date = new Date(dateString);
+  return date.toLocaleDateString('en-GB', { 
+    day: 'numeric', 
+    month: 'short', 
+    year: 'numeric' 
+  });
+};
+
 const openAddModal = () => {
   console.log("Open add group modal");
   // TODO: Implement add group modal
@@ -412,6 +540,15 @@ const selectAll = (event) => {
 const exportData = () => {
   console.log("Export groups data");
   // TODO: Implement export functionality
+};
+
+// Pagination event handlers
+const handlePageChange = (paginationData) => {
+  console.log("Page changed:", paginationData);
+};
+
+const handlePageSizeChange = (paginationData) => {
+  console.log("Page size changed:", paginationData);
 };
 
 onMounted(() => {

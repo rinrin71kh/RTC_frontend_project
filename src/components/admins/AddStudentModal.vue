@@ -126,6 +126,7 @@
                         v-model="newStudent.date_of_birth"
                         type="date"
                         class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Select date of birth"
                       />
                     </div>
                     <div>
@@ -279,7 +280,9 @@
 
 <script setup>
 import { ChevronDown, Info, Plus, X } from "lucide-vue-next";
-import { onMounted, onBeforeUnmount, reactive } from "vue";
+import { onMounted, onBeforeUnmount, computed } from "vue";
+import { useAddStudent } from "@/stores/Student/useAddStudent.js";
+import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
 
 // Props
 const props = defineProps({
@@ -300,38 +303,27 @@ const props = defineProps({
 // Emits
 const emit = defineEmits(["close", "save"]);
 
-// Helper function to get current academic year
+// 🎯 USE THE REUSABLE COMPOSABLE
+const { state: newStudent, setPhotoFile, submit, reset } = useAddStudent({
+  createFn: StudentCRUD.createStudent,
+  studentFullNameFromKhmer: true
+});
+
+// Helper function to get current academic year from props
 function getCurrentAcademicYear() {
   const ay = props.filterDefs?.find((f) => f.key === "academic_year");
   const years = (ay?.options || []).filter((o) => o !== "All");
   return years.length ? years[years.length - 1] : "2024-2025";
 }
 
-const newStudent = reactive({
-  photo_url: "", // preview only
-  file: null, // original file
-  latin_name: "", // Latin name
-  khmer_name: "", // Khmer name
-  gender: "",
-  date_of_birth: "",
-  phone: "",
-  email: "",
-  academic_year: getCurrentAcademicYear(), // Will be disabled but shows current
-  program: "", // Changed from promotion
-  department: "",
-  section: "",
-  degree: "Bachelor",
-  branch: "Battambang",
-  origin: "Local",
-  grade: "A",
-  active: true,
-  is_radie: false,
-});
+// Set academic year from props when component loads
+const academicYear = computed(() => getCurrentAcademicYear());
 
+// Form options
 const genderOptions = ["M", "F"];
 const programOptions = [
   "Bachelor",
-  "Associate",
+  "Associate", 
   "Master",
   "Diploma",
   "Certificate",
@@ -347,131 +339,124 @@ const sectionOptions = ["RTC", "RTA", "RTB", "RTC1", "RTC2"];
 
 const closeAdd = () => {
   emit("close");
-  // Reset form
-  Object.assign(newStudent, {
-    photo_url: "",
-    file: null,
-    latin_name: "",
-    khmer_name: "",
-    gender: "",
-    date_of_birth: "",
-    phone: "",
-    email: "",
-    academic_year: getCurrentAcademicYear(),
-    program: "",
-    department: "",
-    section: "",
-    degree: "Bachelor",
-    branch: "Battambang",
-    origin: "Local",
-    grade: "A",
-    active: true,
-    is_radie: false,
-  });
+  reset(); // ✨ Use composable's reset function
+  
+  // 🔧 FORCE PROPER RESET OF FORM FIELDS
+  // Ensure all form fields are properly cleared
+  setTimeout(() => {
+    newStudent.academic_year = getCurrentAcademicYear();
+    newStudent.program = "";
+    newStudent.department = "";
+    newStudent.section = "";
+    newStudent.gender = "";
+    newStudent.latin_name = "";
+    newStudent.khmer_name = "";
+    newStudent.date_of_birth = "";
+    newStudent.phone = "";
+    newStudent.email = "";
+    newStudent.photo_url = "";
+    newStudent.file = null;
+  }, 0);
 };
 
-// Save student function - emit data to parent
-const saveStudent = () => {
-  // Basic validation
-  if (!newStudent.latin_name.trim()) {
-    alert("Please enter the Latin name");
-    return;
+// 🚀 COMPOSABLE-BASED SAVE FUNCTION
+const saveStudent = async () => {
+  // Set academic year before validation
+  newStudent.academic_year = getCurrentAcademicYear();
+  
+  // 🐛 DEBUG: Log current state values
+  console.log('=== FORM DEBUG INFO ===');
+  console.log('newStudent object:', newStudent);
+  console.log('newStudent.latin_name:', `"${newStudent.latin_name}"`);
+  console.log('newStudent.khmer_name:', `"${newStudent.khmer_name}"`);
+  console.log('newStudent.gender:', `"${newStudent.gender}"`);
+  console.log('newStudent.date_of_birth:', `"${newStudent.date_of_birth}"`);
+  console.log('newStudent.department:', `"${newStudent.department}"`);
+  console.log('newStudent.section:', `"${newStudent.section}"`);
+  console.log('newStudent.program:', `"${newStudent.program}"`);
+  console.log('newStudent.academic_year:', `"${newStudent.academic_year}"`);
+  
+  // ✨ Use composable's submit function
+  const result = await submit();
+  
+  if (result.ok) {
+    console.log('Composable submit successful:', result.payload);
+    // Add any additional fields that the UI doesn't collect but database needs
+    const completeStudentData = {
+      ...result.payload,
+      // Additional database fields with defaults
+      place_of_birth: "",
+      bio: "",
+      current_address: "",
+      permanent_address: "",
+      father_name: "",
+      father_phone: "",
+      mother_name: "",
+      mother_phone: "",
+      guardian: "",
+      high_school: "",
+      mcs_no: "",
+      can_id: "",
+      bac_grade: "",
+      bac_from: "",
+      bac_program: "",
+      option: "",
+      group: "",
+      history: "",
+      redoubles: [],
+      scholarships: "",
+    };
+    
+    emit("save", completeStudentData);
+    closeAdd();
+  } else {
+    // ✨ Show validation errors from composable
+    console.log('Composable validation errors:', result.errors);
+    alert(result.errors.join('\n'));
   }
-  if (!newStudent.khmer_name.trim()) {
-    alert("Please enter the Khmer name");
-    return;
-  }
-  if (!newStudent.gender) {
-    alert("Please select gender");
-    return;
-  }
-  if (!newStudent.date_of_birth) {
-    alert("Please enter date of birth");
-    return;
-  }
-  if (!newStudent.program) {
-    alert("Please select program");
-    return;
-  }
-  if (!newStudent.department) {
-    alert("Please select department");
-    return;
-  }
-  if (!newStudent.section) {
-    alert("Please select section");
-    return;
-  }
-
-  // Create complete student object
-  const studentData = {
-    khmer_name: newStudent.khmer_name,
-    latin_name: newStudent.latin_name,
-    full_name: newStudent.khmer_name, // Use Khmer name as full_name
-    first_name: newStudent.latin_name.split(" ").slice(1).join(" "),
-    last_name: newStudent.latin_name.split(" ")[0],
-    gender: newStudent.gender,
-    date_of_birth: newStudent.date_of_birth,
-    phone: newStudent.phone,
-    email:
-      newStudent.email ||
-      `${newStudent.latin_name
-        .toLowerCase()
-        .replace(/\s+/g, ".")}@student.rtc.edu.kh`,
-    academic_year: newStudent.academic_year,
-    program: newStudent.program,
-    department: newStudent.department,
-    section: newStudent.section,
-    degree: newStudent.degree,
-    branch: newStudent.branch,
-    origin: newStudent.origin,
-    grade: newStudent.grade,
-    active: newStudent.active,
-    is_radie: newStudent.is_radie,
-    photo_url: newStudent.photo_url,
-    // Additional required fields with defaults
-    place_of_birth: "",
-    bio: "",
-    current_address: "",
-    permanent_address: "",
-    father_name: "",
-    father_phone: "",
-    mother_name: "",
-    mother_phone: "",
-    guardian: "",
-    high_school: "",
-    mcs_no: "",
-    can_id: "",
-    bac_grade: "",
-    bac_from: "",
-    bac_program: "",
-    option: "",
-    group: "",
-    history: "",
-    redoubles: [],
-    scholarships: "",
-  };
-
-  // Emit to parent component
-  emit("save", studentData);
-  closeAdd();
 };
 
-// image preview
+// 🖼️ SIMPLIFIED PHOTO HANDLING USING COMPOSABLE
 const onPhotoChange = (e) => {
   const file = e.target.files?.[0];
-  if (!file) return;
-  newStudent.file = file;
-  const reader = new FileReader();
-  reader.onload = () => (newStudent.photo_url = reader.result);
-  reader.readAsDataURL(file);
+  if (file) {
+    setPhotoFile(file); // ✨ Use composable's method
+  }
 };
 
-// close on ESC
+// ESC key handling
 const onEsc = (e) => {
   if (e.key === "Escape") closeAdd();
 };
-onMounted(() => window.addEventListener("keydown", onEsc));
-onBeforeUnmount(() => window.removeEventListener("keydown", onEsc));
+
+onMounted(() => {
+  window.addEventListener("keydown", onEsc);
+  // Set initial academic year and ensure proper initialization
+  newStudent.academic_year = getCurrentAcademicYear();
+  
+  // 🔧 ENSURE PROPER FORM INITIALIZATION
+  // Force reactive updates for dropdown fields
+  if (!newStudent.program) newStudent.program = "";
+  if (!newStudent.department) newStudent.department = "";  
+  if (!newStudent.section) newStudent.section = "";
+  if (!newStudent.gender) newStudent.gender = "";
+  
+  // 🐛 DEBUG: Log initial state
+  console.log('Modal mounted - Initial state:', {
+    latin_name: newStudent.latin_name,
+    khmer_name: newStudent.khmer_name,
+    gender: newStudent.gender,
+    date_of_birth: newStudent.date_of_birth,
+    department: newStudent.department,
+    section: newStudent.section,
+    program: newStudent.program,
+    academic_year: newStudent.academic_year
+  });
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onEsc);
+});
 </script>
 
 <style scoped>
