@@ -192,9 +192,18 @@
 
         <button 
           @click="clearAllFilters" 
-          class="ml-auto text-sm text-gray-600 hover:text-gray-900"
+          class="text-sm text-gray-600 hover:text-gray-900"
         >
           Clear
+        </button>
+
+        <button 
+          @click="loadGroups" 
+          :disabled="loading"
+          class="ml-2 inline-flex items-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-sm"
+        >
+          <div v-if="loading" class="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
+          {{ loading ? 'Loading...' : 'Refresh' }}
         </button>
       </div>
     </div>
@@ -229,7 +238,22 @@
               <th
                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
               >
+                Program
+              </th>
+              <th
+                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+              >
                 Section
+              </th>
+              <th
+                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+              >
+                Students
+              </th>
+              <th
+                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+              >
+                Created Date
               </th>
               <th
                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
@@ -239,7 +263,24 @@
             </tr>
           </thead>
           <tbody class="bg-white divide-y divide-gray-200">
+            <!-- Loading state -->
+            <tr v-if="loading">
+              <td colspan="8" class="px-6 py-8 text-center text-gray-500">
+                <div class="flex items-center justify-center gap-2">
+                  <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                  Loading groups...
+                </div>
+              </td>
+            </tr>
+            <!-- Empty state -->
+            <tr v-else-if="pagedGroups.length === 0">
+              <td colspan="8" class="px-6 py-8 text-center text-gray-500">
+                No groups found
+              </td>
+            </tr>
+            <!-- Groups data -->
             <tr
+              v-else
               v-for="group in pagedGroups"
               :key="group.id"
               class="hover:bg-gray-50"
@@ -256,9 +297,24 @@
                 <div class="text-sm font-medium text-gray-900">
                   {{ group.name }}
                 </div>
+                <div class="text-sm text-gray-500">
+                  {{ group.description }}
+                </div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                 {{ group.department }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                {{ group.program }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                {{ group.section }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                <div class="flex items-center gap-2">
+                  <Users class="w-4 h-4 text-gray-500" />
+                  <span>{{ group.student_ids ? group.student_ids.length : 0 }}</span>
+                </div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                 {{ formatDate(group.created_at) }}
@@ -297,6 +353,14 @@
       @page-change="handlePageChange"
       @page-size-change="handlePageSizeChange"
     />
+
+    <!-- View Group Modal -->
+    <ViewGroupModal
+      :is-open="showViewModal"
+      :group="selectedGroup"
+      @close="closeViewModal"
+      @student-removed="handleStudentRemoved"
+    />
   </div>
 </template>
 
@@ -313,6 +377,9 @@ import {
   ChevronDown,
 } from "lucide-vue-next";
 import Pagination from "@/components/features/Pagination.vue";
+import ViewGroupModal from "@/components/admins/GroupManagement/ViewGroupModal.vue";
+import { GroupCRUD } from "@/stores/apis/GroupCRUD.js";
+import { showNotification } from "@/lib/notifications.js";
 
 // State
 const search = ref("");
@@ -324,6 +391,12 @@ const selectedIds = ref([]);
 const currentPage = ref(1);
 const pageSize = ref(10);
 const activeDropdown = ref(null);
+const groups = ref([]);
+const loading = ref(false);
+
+// Modal states
+const showViewModal = ref(false);
+const selectedGroup = ref(null);
 
 // Filter options
 const academicYears = ["2024-2025", "2023-2024", "2022-2023"];
@@ -331,81 +404,25 @@ const departments = ["ABA", "ITC", "Business", "Arts", "Engineering"];
 const sections = ["A", "B", "C", "Morning", "Afternoon"];
 const shifts = ["Morning", "Afternoon", "Evening"];
 
-// Sample data - updated to match the image
-const groups = ref([
-  {
-    id: 1,
-    name: "A",
-    department: "ABA",
-    section: "12 Jan 2023",
-    created_at: "2023-01-12",
-    status: "Active",
-  },
-  {
-    id: 2,
-    name: "Piseth",
-    department: "ABA",
-    section: "4 Feb 2023",
-    created_at: "2023-02-04",
-    status: "Active",
-  },
-  {
-    id: 3,
-    name: "Piseth",
-    department: "ABA",
-    section: "18 Mar 2023",
-    created_at: "2023-03-18",
-    status: "Active",
-  },
-  {
-    id: 4,
-    name: "Piseth",
-    department: "ABA",
-    section: "27 Apr 2023",
-    created_at: "2023-04-27",
-    status: "Active",
-  },
-  {
-    id: 5,
-    name: "Piseth",
-    department: "ABA",
-    section: "18 May 2023",
-    created_at: "2023-05-18",
-    status: "Active",
-  },
-  {
-    id: 6,
-    name: "Piseth",
-    department: "ABA",
-    section: "21 Jun 2023",
-    created_at: "2023-06-21",
-    status: "Active",
-  },
-  {
-    id: 7,
-    name: "Piseth",
-    department: "ABA",
-    section: "28 Jul 2023",
-    created_at: "2023-07-28",
-    status: "Active",
-  },
-  {
-    id: 8,
-    name: "Piseth",
-    department: "ABA",
-    section: "22 Aug 2023",
-    created_at: "2023-08-22",
-    status: "Active",
-  },
-  {
-    id: 9,
-    name: "Piseth",
-    department: "ABA",
-    section: "13 Sep 2023",
-    created_at: "2023-09-13",
-    status: "Active",
-  },
-]);
+// Load groups data from API
+const loadGroups = async () => {
+  loading.value = true;
+  try {
+    const result = await GroupCRUD.getAllGroups();
+    if (result.success) {
+      groups.value = result.data;
+      console.log("Groups loaded:", result.data);
+    } else {
+      console.error("Failed to load groups:", result.error);
+      showNotification("Failed to load groups", 'error');
+    }
+  } catch (error) {
+    console.error("Error loading groups:", error);
+    showNotification("Error loading groups", 'error');
+  } finally {
+    loading.value = false;
+  }
+};
 
 // Computed
 const filteredGroups = computed(() => {
@@ -509,7 +526,27 @@ const openAddModal = () => {
 
 const viewGroup = (group) => {
   console.log("View group:", group);
-  // TODO: Implement view group modal with student list
+  selectedGroup.value = group;
+  showViewModal.value = true;
+};
+
+const closeViewModal = () => {
+  showViewModal.value = false;
+  selectedGroup.value = null;
+};
+
+const handleStudentRemoved = (data) => {
+  console.log("Student removed from group:", data);
+  
+  // Update the local groups data to reflect the change
+  const groupIndex = groups.value.findIndex(g => g.id === data.groupId);
+  if (groupIndex !== -1) {
+    groups.value[groupIndex].student_ids = groups.value[groupIndex].student_ids.filter(
+      id => id !== data.studentId
+    );
+  }
+  
+  showNotification(`${data.studentName} removed from group successfully`, 'success');
 };
 
 const editGroup = (group) => {
@@ -522,10 +559,26 @@ const manageStudents = (group) => {
   // TODO: Implement student management modal for the group
 };
 
-const deleteGroup = (group) => {
-  if (confirm(`Are you sure you want to delete the ${group.name} group?`)) {
-    groups.value = groups.value.filter((g) => g.id !== group.id);
-    console.log("Deleted group:", group);
+const deleteGroup = async (group) => {
+  if (window.confirm(`Are you sure you want to delete the "${group.name}" group?`)) {
+    loading.value = true;
+    try {
+      const result = await GroupCRUD.deleteGroup(group.id);
+      if (result.success) {
+        // Remove from local array
+        groups.value = groups.value.filter((g) => g.id !== group.id);
+        showNotification(`Group "${group.name}" deleted successfully`, 'success');
+        console.log("Deleted group:", group);
+      } else {
+        console.error("Failed to delete group:", result.error);
+        showNotification(result.message || "Failed to delete group", 'error');
+      }
+    } catch (error) {
+      console.error("Error deleting group:", error);
+      showNotification("Error deleting group", 'error');
+    } finally {
+      loading.value = false;
+    }
   }
 };
 
@@ -551,8 +604,9 @@ const handlePageSizeChange = (paginationData) => {
   console.log("Page size changed:", paginationData);
 };
 
-onMounted(() => {
-  // Load groups data
+onMounted(async () => {
+  // Load groups data from API
+  await loadGroups();
   console.log("Group Management loaded");
 });
 </script>

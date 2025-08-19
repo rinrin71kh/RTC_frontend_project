@@ -380,34 +380,9 @@ const saveStudent = async () => {
   const result = await submit();
   
   if (result.ok) {
-    console.log('Composable submit successful:', result.payload);
-    // Add any additional fields that the UI doesn't collect but database needs
-    const completeStudentData = {
-      ...result.payload,
-      // Additional database fields with defaults
-      place_of_birth: "",
-      bio: "",
-      current_address: "",
-      permanent_address: "",
-      father_name: "",
-      father_phone: "",
-      mother_name: "",
-      mother_phone: "",
-      guardian: "",
-      high_school: "",
-      mcs_no: "",
-      can_id: "",
-      bac_grade: "",
-      bac_from: "",
-      bac_program: "",
-      option: "",
-      group: "",
-      history: "",
-      redoubles: [],
-      scholarships: "",
-    };
-    
-    emit("save", completeStudentData);
+    console.log('Composable submit successful:', result.data);
+    // Emit the actual data returned from the database
+    emit("save", result.data);
     closeAdd();
   } else {
     // ✨ Show validation errors from composable

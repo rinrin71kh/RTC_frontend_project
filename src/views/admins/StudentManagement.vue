@@ -29,7 +29,7 @@
           <button
             @click="openAddToNewGroup"
             :disabled="selectedIds.length === 0"
-            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 hover:bg-blue-700 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
           >
             <Plus />
             Add New Group
@@ -39,7 +39,7 @@
           <button
             @click="openAddToExistingGroup"
             :disabled="selectedIds.length === 0"
-            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 hover:bg-blue-700 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
           >
             <Plus />
             Add Existing Group
@@ -48,7 +48,7 @@
           <!--Add student-->
           <button
             @click="openAdd"
-            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 hover:bg-blue-700 transition"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition"
           >
             <Plus />
             Add Student
@@ -57,7 +57,7 @@
           <!-- Export -->
           <button
             @click="exportCsv"
-            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white text-gray-700 px-4 py-2.5 hover:bg-gray-50 transition"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-[#FF7700] text-white px-4 py-2.5 transition"
           >
             <Download />
             Export
@@ -147,15 +147,17 @@
 <script setup>
 import { Download, Plus, Search } from "lucide-vue-next";
 import { ref, computed, watch, onMounted } from "vue";
-import AddStudentModal from "@/components/admins/AddStudentModal.vue";
-import EditStudentModal from "@/components/admins/EditStudentModal.vue";
-import ViewStudentModal from "@/components/admins/ViewStudentModal.vue";
-import StudentFilterRole from "@/components/admins/StudentFilterRole.vue";
-import StudentTable from "@/components/admins/StudentTable.vue";
+import AddStudentModal from "@/components/admins/StudentManagement/AddStudentModal.vue";
+import EditStudentModal from "@/components/admins/StudentManagement/EditStudentModal.vue";
+import ViewStudentModal from "@/components/admins/StudentManagement/ViewStudentModal.vue";
+import StudentFilterRole from "@/components/admins/StudentManagement/StudentFilterRole.vue";
+import StudentTable from "@/components/admins/StudentManagement/StudentTable.vue";
 import Pagination from "@/components/features/Pagination.vue";
-import AddToExistGroup from "@/components/admins/AddToExistGroup.vue";
-import AddToNewGroup from "@/components/admins/AddToNewGroup.vue";
+import AddToExistGroup from "@/components/admins/GroupManagement/AddToExistGroup.vue";
+import AddToNewGroup from "@/components/admins/GroupManagement/AddToNewGroup.vue";
 import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
+import { GroupCRUD } from "@/stores/apis/GroupCRUD.js";
+import { showNotification } from "@/lib/notifications.js";
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
 
 /** ------- Load student data from API ------- */
@@ -230,16 +232,14 @@ const closeAddToNewGroupModal = () => {
 
 const handleAddSave = async (studentData) => {
   try {
-    const result = await StudentCRUD.createStudent(studentData);
-    if (result.success) {
-      // Add to local data at the beginning of the array
-      rows.value.unshift(result.data);
-      console.log("Student created successfully");
-    } else {
-      console.error("Failed to create student:", result.error);
-    }
+    // The modal already created the student via the composable
+    // Just add to local data and show success message
+    rows.value.unshift(studentData);
+    console.log("Student added to local data successfully");
+    showNotification("Student created successfully!", 'success');
   } catch (error) {
-    console.error("Error creating student:", error);
+    console.error("Error adding student to local data:", error);
+    showNotification("Error adding student to list", 'error');
   }
   closeAddModal();
 };
@@ -568,38 +568,60 @@ const remove = async (row) => {
 const handleAddStudentsToExistingGroup = async (data) => {
   try {
     console.log("Adding students to existing group:", data);
-    // TODO: Implement API call to add students to existing group
-    // const result = await GroupCRUD.addStudentsToGroup(data.group.id, data.students);
-    // if (result.success) {
-    //   console.log("Students added to group successfully");
-    //   // Clear selection after successful operation
-    //   selectedIds.value = [];
-    //   // Optionally refresh student data or show success message
-    // }
     
-    // For now, just clear the selection to simulate success
-    selectedIds.value = [];
+    // Extract student IDs from the students array
+    const studentIds = data.students.map(student => student.id);
+    const groupId = data.group.id;
+    
+    // Call the GroupCRUD API to add students to the group
+    const result = await GroupCRUD.addStudentsToGroup(groupId, studentIds);
+    
+    if (result.success) {
+      console.log("Students added to group successfully");
+      
+      // Update local student data to reflect the group assignment
+      await loadStudents(); // Reload students to get updated group information
+      
+      // Clear selection after successful operation
+      selectedIds.value = [];
+      
+      // Show success message
+      showNotification(result.message || `Students added to "${data.group.name}" successfully!`, 'success');
+    } else {
+      console.error("Failed to add students to group:", result.error);
+      showNotification(result.message || "Failed to add students to group. Please try again.", 'error');
+    }
   } catch (error) {
-    console.error("Error adding students to group:", error);
+    console.error("Error handling add students to group:", error);
+    showNotification("An error occurred while adding students to the group. Please try again.", 'error');
   }
 };
 
 const handleCreateNewGroupWithStudents = async (groupData) => {
   try {
     console.log("Creating new group with students:", groupData);
-    // TODO: Implement API call to create new group with students
-    // const result = await GroupCRUD.createGroupWithStudents(groupData);
-    // if (result.success) {
-    //   console.log("New group created successfully");
-    //   // Clear selection after successful operation
-    //   selectedIds.value = [];
-    //   // Optionally refresh data or show success message
-    // }
     
-    // For now, just clear the selection to simulate success
-    selectedIds.value = [];
+    // Create the group with students using the GroupCRUD API
+    const result = await GroupCRUD.createGroupWithStudents(groupData);
+    
+    if (result.success) {
+      console.log("New group created successfully:", result.data);
+      
+      // Update local student data to reflect the group assignment
+      await loadStudents(); // Reload students to get updated group information
+      
+      // Clear selection after successful operation
+      selectedIds.value = [];
+      
+      // Show success message (you can implement a toast notification here)
+      showNotification(`Group "${groupData.name}" created successfully with ${groupData.students.length} students!`, 'success');
+    } else {
+      console.error("Failed to create group:", result.error);
+      showNotification("Failed to create group. Please try again.", 'error');
+    }
   } catch (error) {
     console.error("Error creating new group:", error);
+    showNotification("An error occurred while creating the group. Please try again.", 'error');
   }
 };
 

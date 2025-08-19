@@ -48,16 +48,19 @@
               <label class="block text-sm font-medium text-gray-700 mb-2">
                 Group Program <span class="text-red-500">*</span>
               </label>
-              <select
-                v-model="groupForm.program"
-                class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                :class="{ 'border-red-500': errors.program }"
-              >
-                <option value="">Select Program</option>
-                <option value="Bachelor">Bachelor</option>
-                <option value="Associate">Associate</option>
-                <option value="Master">Master</option>
-              </select>
+              <div class="relative">
+                <select
+                  v-model="groupForm.program"
+                  class="w-full border border-gray-300 rounded-lg px-3 py-2 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+                  :class="{ 'border-red-500': errors.program }"
+                >
+                  <option value="">Select Program</option>
+                  <option value="Bachelor">Bachelor</option>
+                  <option value="Associate">Associate</option>
+                  <option value="Master">Master</option>
+                </select>
+                <ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
+              </div>
               <p v-if="errors.program" class="text-red-500 text-xs mt-1">
                 {{ errors.program }}
               </p>
@@ -69,18 +72,21 @@
               <label class="block text-sm font-medium text-gray-700 mb-2">
                 Group Department <span class="text-red-500">*</span>
               </label>
-              <select
-                v-model="groupForm.department"
-                class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                :class="{ 'border-red-500': errors.department }"
-              >
-                <option value="">Select Department</option>
-                <option value="ITC">ITC</option>
-                <option value="Business">Business</option>
-                <option value="ABA">ABA</option>
-                <option value="Arts">Arts</option>
-                <option value="Engineering">Engineering</option>
-              </select>
+              <div class="relative">
+                <select
+                  v-model="groupForm.department"
+                  class="w-full border border-gray-300 rounded-lg px-3 py-2 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+                  :class="{ 'border-red-500': errors.department }"
+                >
+                  <option value="">Select Department</option>
+                  <option value="ITC">ITC</option>
+                  <option value="Business">Business</option>
+                  <option value="ABA">ABA</option>
+                  <option value="Arts">Arts</option>
+                  <option value="Engineering">Engineering</option>
+                </select>
+                <ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
+              </div>
               <p v-if="errors.department" class="text-red-500 text-xs mt-1">
                 {{ errors.department }}
               </p>
@@ -90,17 +96,20 @@
               <label class="block text-sm font-medium text-gray-700 mb-2">
                 Group Section <span class="text-red-500">*</span>
               </label>
-              <select
-                v-model="groupForm.section"
-                class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                :class="{ 'border-red-500': errors.section }"
-              >
-                <option value="">Select Section</option>
-                <option value="A">A</option>
-                <option value="B">B</option>
-                <option value="C">C</option>
-                <option value="D">D</option>
-              </select>
+              <div class="relative">
+                <select
+                  v-model="groupForm.section"
+                  class="w-full border border-gray-300 rounded-lg px-3 py-2 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+                  :class="{ 'border-red-500': errors.section }"
+                >
+                  <option value="">Select Section</option>
+                  <option value="A">A</option>
+                  <option value="B">B</option>
+                  <option value="C">C</option>
+                  <option value="D">D</option>
+                </select>
+                <ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
+              </div>
               <p v-if="errors.section" class="text-red-500 text-xs mt-1">
                 {{ errors.section }}
               </p>
@@ -109,20 +118,22 @@
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-2">
-              Group Shift <span class="text-red-500">*</span>
+              Group Semester <span class="text-red-500">*</span>
             </label>
-            <select
-              v-model="groupForm.shift"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              :class="{ 'border-red-500': errors.shift }"
-            >
-              <option value="">Select Shift</option>
-              <option value="Morning">Morning</option>
-              <option value="Afternoon">Afternoon</option>
-              <option value="Evening">Evening</option>
-            </select>
-            <p v-if="errors.shift" class="text-red-500 text-xs mt-1">
-              {{ errors.shift }}
+            <div class="relative">
+              <select
+                v-model="groupForm.semester"
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+                :class="{ 'border-red-500': errors.semester }"
+              >
+                <option value="">Select Semester</option>
+                <option value="Semester 1">Semester 1</option>
+                <option value="Semester 2">Semester 2</option>
+              </select>
+              <ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
+            </div>
+            <p v-if="errors.semester" class="text-red-500 text-xs mt-1">
+              {{ errors.semester }}
             </p>
           </div>
 
@@ -197,7 +208,7 @@
 
 <script setup>
 import { ref, computed, watch } from "vue";
-import { X } from "lucide-vue-next";
+import { X, ChevronDown } from "lucide-vue-next";
 
 // Props
 const props = defineProps({
@@ -220,7 +231,7 @@ const groupForm = ref({
   program: "",
   department: "",
   section: "",
-  shift: "",
+  semester: "",
   description: "",
 });
 
@@ -232,7 +243,7 @@ const isFormValid = computed(() => {
     groupForm.value.program &&
     groupForm.value.department &&
     groupForm.value.section &&
-    groupForm.value.shift
+    groupForm.value.semester
   );
 });
 
@@ -248,7 +259,7 @@ const resetForm = () => {
     program: "",
     department: "",
     section: "",
-    shift: "",
+    semester: "",
     description: "",
   };
   
@@ -274,8 +285,8 @@ const validateForm = () => {
     errors.value.section = "Section is required";
   }
 
-  if (!groupForm.value.shift) {
-    errors.value.shift = "Shift is required";
+  if (!groupForm.value.semester) {
+    errors.value.semester = "Semester is required";
   }
 
   return Object.keys(errors.value).length === 0;
@@ -288,8 +299,8 @@ const createGroupWithStudents = () => {
 
   const newGroup = {
     ...groupForm.value,
-    id: Date.now(), // Temporary ID - should be generated by backend
-    students: props.students, // Use all the pre-selected students
+    students: props.students, // Include the selected students
+    academic_year: new Date().getFullYear() + '-' + (new Date().getFullYear() + 1), // Auto-generate academic year
     created_at: new Date().toISOString(),
     status: "Active",
   };
