@@ -1,115 +1,321 @@
 <template>
-  <form @submit.prevent="submit" class="max-w-2xl mx-auto">
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <!-- Program Name (optional, FIRST) -->
-      <div class="flex flex-col sm:col-span-2">
-        <label class="text-sm font-medium mb-1">Program Name (optional)</label>
-        <input
-          v-model="form.program_name"
-          type="text"
-          class="rounded border px-3 py-2 outline-none focus:ring-2 focus:ring-[#235AA6]"
-          placeholder="e.g., IT genZ"
-        />
-        <p v-if="errors.program_name" class="text-red-600 text-sm mt-1">{{ errors.program_name }}</p>
-      </div>
+  <form @submit.prevent="submit" class="max-w-none">
 
-      <!-- Degree Level (required) -->
-      <div class="flex flex-col">
-        <label class="text-sm font-medium mb-1">Degree Level <span class="text-red-600">*</span></label>
-        <select
-          v-model="form.degree_level"
-          class="rounded border px-3 py-2 outline-none focus:ring-2 focus:ring-[#235AA6] bg-white"
-          required
-        >
-          <option value="">Select degree level</option>
-          <option v-for="opt in degreeOptions" :key="opt.value" :value="opt.value">
-            {{ opt.label }}
-          </option>
-        </select>
-        <p v-if="errors.degree_level" class="text-red-600 text-sm mt-1">{{ errors.degree_level }}</p>
-      </div>
+    <div class="space-y-8">
 
-      <!-- Duration Years (required) -->
-      <div class="flex flex-col">
-        <label class="text-sm font-medium mb-1">Duration (years) <span class="text-red-600">*</span></label>
-        <input
-          v-model.number="form.duration_years"
-          type="number"
-          min="1"
-          class="rounded border px-3 py-2 outline-none focus:ring-2 focus:ring-[#235AA6]"
-          placeholder="e.g., 2"
-          required
-        />
-        <p v-if="errors.duration_years" class="text-red-600 text-sm mt-1">{{ errors.duration_years }}</p>
-      </div>
+      <!-- ================= Program Information ================= -->
+      <section class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200 overflow-hidden">
+        <!-- Title bar -->
+        <div class="flex items-center gap-2 px-4 py-3 border-b bg-gray-50">
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-gray-200 text-gray-700 text-xs font-bold">i</span>
+          <h3 class="font-semibold">Program Information</h3>
+        </div>
 
-      <!-- Department (dropdown; optional in UPDATE; with None) -->
-      <div class="flex flex-col">
-        <label class="text-sm font-medium mb-1">Department</label>
-        <select
-          v-model="form.department_id"
-          @change="onDepartmentChange"
-          class="rounded border px-3 py-2 outline-none focus:ring-2 focus:ring-[#235AA6] bg-white"
-          :disabled="loadingDepartments"
-        >
-          <option value="">None</option>
-          <option v-if="loadingDepartments" disabled value="">Loading departments…</option>
-          <option v-for="d in departments" :key="d.id" :value="String(d.id)">
-            {{ d.department_name }}
-          </option>
-        </select>
-        <p v-if="errors.department_id" class="text-red-600 text-sm mt-1">{{ errors.department_id }}</p>
-      </div>
+        <div class="px-4 py-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
-      <!-- Sub-department (dropdown; appears when department chosen; with None) -->
-      <div class="flex flex-col" v-if="form.department_id">
-        <label class="text-sm font-medium mb-1">Sub-department</label>
-        <select
-          v-model="form.sub_department_id"
-          class="rounded border px-3 py-2 outline-none focus:ring-2 focus:ring-[#235AA6] bg-white"
-          :disabled="loadingSubDepartments"
-        >
-          <option value="">None</option>
-          <option v-if="loadingSubDepartments" disabled value="">Loading sub-departments…</option>
-          <option v-for="s in subDepartmentOptions" :key="s.id" :value="String(s.id)">
-            {{ s.name }}
-          </option>
-        </select>
-        <p v-if="errors.sub_department_id" class="text-red-600 text-sm mt-1">{{ errors.sub_department_id }}</p>
-      </div>
+            <!-- Program Name (optional, FIRST) -->
+            <div class="flex flex-col sm:col-span-2">
+              <label class="text-sm font-medium mb-1">Program Name (optional)</label>
+              <input
+                v-model="form.program_name"
+                type="text"
+                placeholder="Enter Program Name"
+                class="h-10 rounded-2xl border px-3 outline-none focus:ring-2 focus:ring-[#235AA6]"
+              />
+              <p v-if="errors.program_name" class="text-red-600 text-sm mt-1">{{ errors.program_name }}</p>
+            </div>
 
-      <div class="flex items-end text-sm text-gray-500" v-else>
-        (Choose a department to select a sub-department)
-      </div>
+            <!-- Degree Level -->
+            <div class="flex flex-col">
+              <label class="text-sm font-medium mb-1">
+                Degree Level <span class="text-red-600">*</span>
+              </label>
+              <select
+                v-model="form.degree_level"
+                required
+                class="h-10 rounded-2xl border px-3 outline-none bg-white focus:ring-2 focus:ring-[#235AA6]"
+              >
+                <option value="">Select degree level</option>
+                <option
+                  v-for="opt in degreeOptions"
+                  :key="opt.value"
+                  :value="opt.value"
+                >
+                  {{ opt.label }}
+                </option>
+              </select>
+              <p v-if="errors.degree_level" class="text-red-600 text-sm mt-1">{{ errors.degree_level }}</p>
+            </div>
+
+            <!-- Duration Years -->
+            <div class="flex flex-col">
+              <label class="text-sm font-medium mb-1">
+                Duration (years) <span class="text-red-600">*</span>
+              </label>
+              <input
+                v-model.number="form.duration_years"
+                type="number" min="1"
+                placeholder="Enter Duration"
+                class="h-10 rounded-2xl border px-3 outline-none focus:ring-2 focus:ring-[#235AA6]"
+                required
+              />
+              <p v-if="errors.duration_years" class="text-red-600 text-sm mt-1">{{ errors.duration_years }}</p>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= Department Information ================= -->
+      <section class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200 overflow-hidden">
+        <!-- Title bar -->
+        <div class="flex items-center gap-2 px-4 py-3 border-b bg-gray-50">
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-gray-200 text-gray-700 text-xs font-bold">i</span>
+          <h3 class="font-semibold">Department Information</h3>
+        </div>
+
+        <div class="px-4 py-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+            <!-- Department -->
+            <div class="flex flex-col">
+              <label class="text-sm font-medium mb-1">Select Department</label>
+              <select
+                v-model="form.department_id"
+                @change="onDepartmentChange"
+                :disabled="loadingDepartments"
+                class="h-10 rounded-2xl border px-3 outline-none bg-white focus:ring-2 focus:ring-[#235AA6]"
+              >
+                <option value="">Enter Department</option>
+                <option v-if="loadingDepartments" disabled value="">Loading departments…</option>
+                <option
+                  v-for="d in departments"
+                  :key="d.id"
+                  :value="String(d.id)"
+                >
+                  {{ d.department_name }}
+                </option>
+              </select>
+              <p v-if="errors.department_id" class="text-red-600 text-sm mt-1">{{ errors.department_id }}</p>
+            </div>
+
+            <!-- Sub-department -->
+            <div class="flex flex-col" v-if="form.department_id">
+              <label class="text-sm font-medium mb-1">Sub-department</label>
+              <select
+                v-model="form.sub_department_id"
+                :disabled="loadingSubDepartments"
+                class="h-10 rounded-2xl border px-3 outline-none bg-white focus:ring-2 focus:ring-[#235AA6]"
+              >
+                <option value="">Enter Sub-department</option>
+                <option v-if="loadingSubDepartments" disabled value="">Loading sub-departments…</option>
+                <option
+                  v-for="s in subDepartmentOptions"
+                  :key="s.id"
+                  :value="String(s.id)"
+                >
+                  {{ s.name }}
+                </option>
+              </select>
+              <p v-if="errors.sub_department_id" class="text-red-600 text-sm mt-1">{{ errors.sub_department_id }}</p>
+            </div>
+
+            <div
+              class="flex items-end text-sm text-gray-500 sm:col-span-2"
+              v-else
+            >
+              (Choose a department to select a sub-department)
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================== Subjects (Semester 1 & 2) ====================== -->
+      <section class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200 overflow-hidden">
+        <div class="flex items-center gap-2 px-4 py-3 border-b bg-gray-50">
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-gray-200 text-gray-700 text-xs font-bold">i</span>
+          <h3 class="font-semibold">Subjects — Semester 1</h3>
+        </div>
+
+        <div class="px-4 py-4">
+          <div class="rounded-xl border bg-white overflow-hidden">
+            <table class="w-full border-collapse">
+              <thead class="bg-gray-100">
+                <tr class="text-left text-gray-700">
+                  <th class="px-4 py-3 w-32">Code</th>
+                  <th class="px-4 py-3">Subject Name</th>
+                  <th class="px-4 py-3 w-28">Credits</th>
+                  <th class="px-4 py-3 w-28">Hours</th>
+                  <th class="px-4 py-3 w-28">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(row, i) in semester1" :key="'s1-' + i" class="border-t">
+                  <td class="px-3 py-2">
+                    <input v-model="row.code" placeholder="IT101"
+                           class="h-9 w-full rounded-xl border px-3 outline-none focus:ring-2 focus:ring-[#235AA6]" />
+                  </td>
+                  <td class="px-3 py-2">
+                    <input v-model="row.name" placeholder="Intro to Programming"
+                           class="h-9 w-full rounded-xl border px-3 outline-none focus:ring-2 focus:ring-[#235AA6]" />
+                  </td>
+                  <td class="px-3 py-2">
+                    <input v-model.number="row.credits" type="number" min="0"
+                           class="h-9 w-full rounded-xl border px-3 outline-none focus:ring-2 focus:ring-[#235AA6]" />
+                  </td>
+                  <td class="px-3 py-2">
+                    <input v-model.number="row.hours" type="number" min="0"
+                           class="h-9 w-full rounded-xl border px-3 outline-none focus:ring-2 focus:ring-[#235AA6]" />
+                  </td>
+                  <td class="px-3 py-2">
+                    <div class="flex items-center gap-2">
+                      <button
+                        type="button"
+                        @click="removeRow(semester1, i)"
+                        class="inline-flex items-center justify-center h-9 px-3 rounded-lg bg-red-500 text-white hover:bg-red-600"
+                        title="Delete"
+                      >
+                        ✖
+                      </button>
+                      <button
+                        type="button"
+                        class="inline-flex items-center justify-center h-9 px-3 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                        title="Edit"
+                        disabled
+                      >
+                        ✎
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Add Subject -->
+          <div class="mt-4">
+            <button
+              type="button"
+              @click="addRow(semester1)"
+              class="inline-flex items-center gap-2 rounded-xl bg-[#235AA6] text-white px-4 py-2 font-semibold"
+            >
+              <span class="text-lg leading-none">+</span>
+              Add Subject
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200 overflow-hidden">
+        <div class="flex items-center gap-2 px-4 py-3 border-b bg-gray-50">
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-gray-200 text-gray-700 text-xs font-bold">i</span>
+          <h3 class="font-semibold">Subjects — Semester 2</h3>
+        </div>
+
+        <div class="px-4 py-4">
+          <div class="rounded-xl border bg-white overflow-hidden">
+            <table class="w-full border-collapse">
+              <thead class="bg-gray-100">
+                <tr class="text-left text-gray-700">
+                  <th class="px-4 py-3 w-32">Code</th>
+                  <th class="px-4 py-3">Subject Name</th>
+                  <th class="px-4 py-3 w-28">Credits</th>
+                  <th class="px-4 py-3 w-28">Hours</th>
+                  <th class="px-4 py-3 w-28">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(row, i) in semester2" :key="'s2-' + i" class="border-t">
+                  <td class="px-3 py-2">
+                    <input v-model="row.code" placeholder="IT201"
+                           class="h-9 w-full rounded-xl border px-3 outline-none focus:ring-2 focus:ring-[#235AA6]" />
+                  </td>
+                  <td class="px-3 py-2">
+                    <input v-model="row.name" placeholder="Data Structures"
+                           class="h-9 w-full rounded-xl border px-3 outline-none focus:ring-2 focus:ring-[#235AA6]" />
+                  </td>
+                  <td class="px-3 py-2">
+                    <input v-model.number="row.credits" type="number" min="0"
+                           class="h-9 w-full rounded-xl border px-3 outline-none focus:ring-2 focus:ring-[#235AA6]" />
+                  </td>
+                  <td class="px-3 py-2">
+                    <input v-model.number="row.hours" type="number" min="0"
+                           class="h-9 w-full rounded-xl border px-3 outline-none focus:ring-2 focus:ring-[#235AA6]" />
+                  </td>
+                  <td class="px-3 py-2">
+                    <div class="flex items-center gap-2">
+                      <button
+                        type="button"
+                        @click="removeRow(semester2, i)"
+                        class="inline-flex items-center justify-center h-9 px-3 rounded-lg bg-red-500 text-white hover:bg-red-600"
+                        title="Delete"
+                      >
+                        ✖
+                      </button>
+                      <button
+                        type="button"
+                        class="inline-flex items-center justify-center h-9 px-3 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                        title="Edit"
+                        disabled
+                      >
+                        ✎
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Add Subject -->
+          <div class="mt-4">
+            <button
+              type="button"
+              @click="addRow(semester2)"
+              class="inline-flex items-center gap-2 rounded-xl bg-[#235AA6] text-white px-4 py-2 font-semibold"
+            >
+              <span class="text-lg leading-none">+</span>
+              Add Subject
+            </button>
+          </div>
+        </div>
+      </section>
+
     </div>
 
-    <div class="mt-6 flex items-center gap-3">
-      <button
-        type="submit"
-        :disabled="loading || !canSubmit"
-        class="inline-flex items-center gap-2 rounded-xl bg-[#235AA6] px-4 py-2 text-white font-semibold shadow disabled:opacity-60"
+    <!-- ================= Footer (sticky like screenshot) ================= -->
+   <div
+        class="sticky -bottom-5 mt-10 -mx-6 sm:mx-0 bg-white border-t px-6 py-4 -mb-5"
       >
-        <svg v-if="loading" class="animate-spin h-4 w-4" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none" opacity="0.25"/>
-          <path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="4" fill="none"/>
-        </svg>
-        <span>Save</span>
-      </button>
+        <div class="flex items-center justify-end gap-3">
+          <button
+            type="button"
+            @click="$emit('cancel')"
+            class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-white font-semibold shadow hover:bg-red-700"
+          >
+            Cancel
+          </button>
 
-      <button
-        type="button"
-        @click="$emit('cancel')"
-        class="inline-flex items-center gap-2 rounded-xl bg-gray-200 px-4 py-2 text-gray-900 font-semibold shadow hover:bg-gray-300"
-      >
-        Cancel
-      </button>
+          <button
+            type="submit"
+            :disabled="loading || !canSubmit"
+            class="inline-flex items-center gap-2 rounded-xl bg-[#235AA6] px-4 py-2 text-white font-semibold shadow disabled:opacity-60"
+          >
+            <svg v-if="loading" class="animate-spin h-4 w-4" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none" opacity="0.25"/>
+              <path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="4" fill="none"/>
+            </svg>
+            <span>Save</span>
+          </button>
+        </div>
+      </div>
 
-      <p v-if="serverMessage" class="text-sm ml-2" :class="serverOk ? 'text-green-700' : 'text-red-600'">
-        {{ serverMessage }}
-      </p>
-    </div>
+
   </form>
 </template>
+
 
 <script setup>
 import { ref, watch, computed, onMounted } from 'vue'
@@ -146,6 +352,25 @@ const form = ref({
   sub_department_id: ''    // string '' | subDeptId
 })
 
+/** ---- Subjects (static but editable) ---- **/
+const semester1 = ref([
+  { code: 'IT101', name: 'Intro to Programming', credits: 3, hours: 45 },
+  { code: 'MTH101', name: 'Calculus I', credits: 3, hours: 45 },
+  { code: 'ENG101', name: 'Academic English I', credits: 2, hours: 30 },
+])
+const semester2 = ref([
+  { code: 'IT201', name: 'Data Structures', credits: 3, hours: 45 },
+  { code: 'MTH201', name: 'Calculus II', credits: 3, hours: 45 },
+  { code: 'ENG201', name: 'Academic English II', credits: 2, hours: 30 },
+])
+function addRow(list) {
+  list.value.push({ code: '', name: '', credits: 0, hours: 0 })
+}
+function removeRow(list, index) {
+  list.value.splice(index, 1)
+}
+/** --------------------------------------- **/
+
 /** Keep current degree visible even if it's a custom value (e.g. "Master12") */
 const degreeOptions = computed(() => {
   const current = form.value.degree_level
@@ -174,11 +399,11 @@ watch(
   async (p) => {
     if (!p) return
     // Prefill from current program
-    form.value.program_name     = p.program_name ?? ''
-    form.value.degree_level     = p.degree_level ?? ''
-    form.value.duration_years   = Number(p.duration_years ?? 1)
-    form.value.department_id    = p.department?.id ? String(p.department.id) : ''
-    form.value.sub_department_id= p.sub_department?.id ? String(p.sub_department.id) : ''
+    form.value.program_name      = p.program_name ?? ''
+    form.value.degree_level      = p.degree_level ?? ''
+    form.value.duration_years    = Number(p.duration_years ?? 1)
+    form.value.department_id     = p.department?.id ? String(p.department.id) : ''
+    form.value.sub_department_id = p.sub_department?.id ? String(p.sub_department.id) : ''
 
     serverMessage.value = ''
     serverOk.value = false
@@ -192,6 +417,11 @@ watch(
       subDepartments.value = []
       form.value.sub_department_id = ''
     }
+
+    // NOTE: you can also hydrate semester1/semester2 here in the future if backend provides them.
+    // Example:
+    // semester1.value = p.semester1_subjects ?? semester1.value
+    // semester2.value = p.semester2_subjects ?? semester2.value
   },
   { immediate: true }
 )
@@ -258,7 +488,10 @@ async function submit() {
   // Build payload your backend accepts; include dept fields only if chosen
   const payload = {
     degree_level: form.value.degree_level,
-    duration_years: Number(form.value.duration_years)
+    duration_years: Number(form.value.duration_years),
+    // In the future, add subjects like this when the API is ready:
+    // semester1_subjects: semester1.value,
+    // semester2_subjects: semester2.value,
   }
   if (form.value.program_name && form.value.program_name.trim().length > 0) {
     payload.program_name = form.value.program_name.trim()
