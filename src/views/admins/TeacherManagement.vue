@@ -116,11 +116,11 @@
 <script setup>
 import { Download, Plus, Search } from "lucide-vue-next";
 import { ref, computed, watch, onMounted } from "vue";
-import AddTeacherModal from "@/components/teachers/AddTeacherModal.vue";
-import EditTeacherModal from "@/components/teachers/EditTeacherModal.vue";
-import ViewTeacherModal from "@/components/teachers/ViewTeacherModal.vue";
-import TeacherFilterRole from "@/components/teachers/TeacherFilterRole.vue";
-import TeacherTable from "@/components/teachers/TeacherTable.vue";
+import AddTeacherModal from "@/components/admins/TeacherManagement/AddTeacherModal.vue";
+import EditTeacherModal from "@/components/admins/TeacherManagement/EditTeacherModal.vue";
+import ViewTeacherModal from "@/components/admins/TeacherManagement/ViewTeacherModal.vue";
+import TeacherFilterRole from "@/components/admins/TeacherManagement/TeacherFilterRole.vue";
+import TeacherTable from "@/components/admins/TeacherManagement/TeacherTable.vue";
 import Pagination from "@/components/features/Pagination.vue";
 import { TeacherCRUD } from "@/stores/apis/TeacherCRUD.js";
 
