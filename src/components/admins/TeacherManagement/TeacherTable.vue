@@ -30,16 +30,9 @@
       <span class="font-medium text-gray-700">#{{ value }}</span>
     </template>
 
-    <!-- Full Name Column Slot with Avatar -->
+    <!-- Full Name Column Slot -->
     <template #column-full_name="{ row }">
       <div class="flex items-center">
-        <div class="flex-shrink-0 h-10 w-10">
-          <div class="h-10 w-10 rounded-full bg-gray-300 flex items-center justify-center">
-            <span class="text-sm font-medium text-gray-700">
-              {{ getInitials(row.full_name) }}
-            </span>
-          </div>
-        </div>
         <div class="ml-4">
           <div class="text-sm font-medium text-gray-900">
             {{ row.full_name }}

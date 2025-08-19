@@ -6,7 +6,7 @@ export const containerClass = "w-full h-full";
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import TeacherSidebar from "@/components/admins/TeacherManagement/TeacherSidebar.vue";
+import TeacherSidebar from "@/components/teachers/TeacherSidebar.vue";
 import Header from "@/components/features/Header.vue";
 import Footer from "@/components/features/Footer.vue";
 import HeaderControl from "@/components/features/HeaderControl.vue";
