@@ -70,26 +70,17 @@
 
     <!-- Active filter chips -->
     <div v-if="hasAnyFilter" class="mt-2 flex flex-wrap gap-2">
-      <span
-        v-if="searchTerm"
-        class="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-sm"
-      >
+      <span v-if="searchTerm" class="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-sm">
         Search: “{{ searchTerm }}”
         <button @click="clearSearch" class="ml-1 rounded hover:bg-gray-100"><X class="h-3 w-3" /></button>
       </span>
 
-      <span
-        v-if="filterDeptId"
-        class="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-sm"
-      >
+      <span v-if="filterDeptId" class="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-sm">
         Dept: {{ deptNameById(filterDeptId) || '—' }}
         <button @click="clearDeptFilter" class="ml-1 rounded hover:bg-gray-100"><X class="h-3 w-3" /></button>
       </span>
 
-      <span
-        v-if="filterSubDeptId"
-        class="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-sm"
-      >
+      <span v-if="filterSubDeptId" class="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-sm">
         Sub: {{ subNameById(filterSubDeptId) || '—' }}
         <button @click="clearSubFilter" class="ml-1 rounded hover:bg-gray-100"><X class="h-3 w-3" /></button>
       </span>
@@ -340,7 +331,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, onMounted, computed, watch, onBeforeUnmount } from 'vue'
 import axios from 'axios'
 
 import { Building, ChevronDown, Pencil, Plus, X, Filter } from 'lucide-vue-next'
@@ -376,8 +367,7 @@ const departments = ref([])
 const deptMap = ref(new Map())
 const loadingDepartments = ref(false)
 
-const subDepsByDept = ref(new Map())     // deptId -> array of subs
-const subDeptById = ref(new Map())       // subDepId -> sub dep object
+const subDepsByDept = ref(new Map())     // deptId -> array of subs (for filter dialog only)
 const loadingSubDepartments = ref(false)
 
 /* applied filters (live) */
@@ -396,14 +386,6 @@ const activeFilterCount = computed(() =>
 const hasAnyFilter = computed(() => activeFilterCount.value > 0)
 
 /* ---------- Data ---------- */
-async function fetchPrograms() {
-  const res = await axios.get('/api/managements/get_all_program')
-  const list = Array.isArray(res?.data?.programs) ? res.data.programs : []
-  if (!departments.value.length) await fetchDepartments()
-  programs.value = await enrichProgramsAsync(list)
-  if (programs.value.length && !defaultValue.value) defaultValue.value = `program-${programs.value[0].id}`
-}
-
 async function fetchDepartments() {
   loadingDepartments.value = true
   try {
@@ -415,23 +397,32 @@ async function fetchDepartments() {
   }
 }
 
+async function fetchPrograms() {
+  // Ensure dept map is ready before we attach department fallbacks
+  if (!departments.value.length) {
+    await fetchDepartments()
+  }
+  const res = await axios.get('/api/managements/get_all_program')
+  const list = Array.isArray(res?.data?.programs) ? res.data.programs : []
+  // Only enrich department if backend left it null; leave sub_department as provided
+  programs.value = list.map(p => ({
+    ...p,
+    department: p.department ?? deptMap.value.get(p.department_id) ?? null,
+  }))
+  if (programs.value.length) {
+    // keep first item open by default if nothing is selected yet
+    if (!defaultValue.value) defaultValue.value = `program-${programs.value[0].id}`
+  } else {
+    defaultValue.value = ''
+  }
+}
+
 async function fetchSubDepartments(deptId) {
   if (!deptId) return
   if (subDepsByDept.value.has(deptId)) return
   const { data } = await axios.get('/api/managements/get_all_sub_department', { params: { department_id: deptId } })
   const arr = Array.isArray(data?.all_sub_departments) ? data.all_sub_departments : []
   subDepsByDept.value.set(deptId, arr)
-  arr.forEach(sd => subDeptById.value.set(sd.id, sd))
-}
-
-async function enrichProgramsAsync(list) {
-  const uniqueDeptIds = [...new Set(list.map(p => p.department_id).filter(Boolean))]
-  await Promise.all(uniqueDeptIds.map(id => fetchSubDepartments(id)))
-  return list.map(p => ({
-    ...p,
-    department: p.department ?? deptMap.value.get(p.department_id) ?? null,
-    sub_department: p.sub_department ?? subDeptById.value.get(p.sub_department_id) ?? null,
-  }))
 }
 
 /* ---------- Search ---------- */
@@ -443,10 +434,10 @@ async function doSearch() {
   }
   searching.value = true
   try {
+    if (!departments.value.length) await fetchDepartments()
     const { data } = await axios.get('/api/managements/search_paginate_program', { params: { search: q } })
     const list = Array.isArray(data?.programs?.data) ? data.programs.data : []
-    if (!departments.value.length) await fetchDepartments()
-    programs.value = await enrichProgramsAsync(list)
+    programs.value = list.map(p => ({ ...p, department: p.department ?? deptMap.value.get(p.department_id) ?? null }))
     if (programs.value.length) defaultValue.value = `program-${programs.value[0].id}`
   } catch (err) {
     console.error('❌ Search failed:', err?.response?.data || err)
@@ -469,6 +460,7 @@ watch(searchTerm, (q) => {
     }
   }, SEARCH_DEBOUNCE_MS)
 })
+onBeforeUnmount(() => clearTimeout(searchTimeout))
 
 /* ---------- Filters ---------- */
 const tempSubOptions = computed(() => {
@@ -501,14 +493,14 @@ async function applyTempFilters() {
 }
 
 async function applyFiltersOrAll() {
-  // Sub-dept filter via API
+  // Sub-dept filter (server)
   if (filterSubDeptId.value) {
+    if (!departments.value.length) await fetchDepartments()
     const { data } = await axios.get('/api/managements/get_program_by', {
       params: { sub_department_id: Number(filterSubDeptId.value) }
     })
     const list = Array.isArray(data?.programs) ? data.programs : []
-    if (!departments.value.length) await fetchDepartments()
-    programs.value = await enrichProgramsAsync(list)
+    programs.value = list.map(p => ({ ...p, department: p.department ?? deptMap.value.get(p.department_id) ?? null }))
     if (programs.value.length) defaultValue.value = `program-${programs.value[0].id}`
     return
   }
@@ -557,7 +549,15 @@ function deptNameById(id) {
   return deptMap.value.get(Number(id))?.department_name
 }
 function subNameById(id) {
-  return subDeptById.value.get(Number(id))?.name
+  // Use current filter options list if present; otherwise look into each program's sub_department first
+  const numId = Number(id)
+  const fromPrograms = programs.value.find(p => p.sub_department?.id === numId)?.sub_department?.name
+  if (fromPrograms) return fromPrograms
+  for (const arr of subDepsByDept.value.values()) {
+    const hit = (arr || []).find(s => s.id === numId)
+    if (hit) return hit.name
+  }
+  return undefined
 }
 
 async function confirmDelete() {
