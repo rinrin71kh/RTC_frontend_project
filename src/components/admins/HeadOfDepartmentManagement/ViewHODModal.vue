@@ -3,7 +3,7 @@
     <div v-if="modelValue" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
       <div class="relative">
 
-        <div class="bg-white rounded-lg max-w-3xl w-full shadow-2xl max-h-[80vh] overflow-hidden">
+        <div class="bg-white rounded-lg max-w-5xl w-full shadow-2xl max-h-[80vh] overflow-hidden">
           <!-- Header -->
           <div class="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-3 border-b border-gray-200">
             <div class="flex items-center justify-between">
@@ -21,12 +21,12 @@
             <div class="w-1/2 p-4 border-r border-gray-200">
               <!-- Profile Section -->
               <div class="text-center mb-4">
-                <div class="w-20 h-20 mx-auto mb-3 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center border-4 border-white shadow-lg">
+                <div class="w-30 h-38 mx-auto mb-3 rounded-lg  flex items-center justify-center border-4 border-white shadow-lg">
                   <img 
                     v-if="hod.photo_url" 
                     :src="hod.photo_url" 
                     :alt="hod.full_name"
-                    class="w-full h-full object-cover rounded-full"
+                    class="w-full h-full rounded-lg"
                   />
                   <User v-else class="text-white" :size="32" />
                 </div>
@@ -168,89 +168,74 @@
                     </div>
                   </div>
                 </div>
-
-                <div class="grid grid-cols-1 gap-3">
-                  <div>
-                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
-                      Appointment Date
-                    </label>
-                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
-                      {{ formatDate(hod.appointment_date) }}
-                    </div>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 gap-3">
-                  <div>
-                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
-                      Highest Qualification
-                    </label>
-                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
-                      {{ hod.highest_qualification || 'N/A' }}
-                    </div>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 gap-3">
-                  <div>
-                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
-                      Graduate From
-                    </label>
-                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
-                      {{ hod.graduate_from || 'N/A' }}
-                    </div>
-                  </div>
-                </div>
               </div>
 
-              <!-- Key Responsibilities Section -->
-              <div v-if="hod.responsibilities && hod.responsibilities.length">
-                <h3 class="text-md font-semibold text-gray-900 mb-3">Key Responsibilities</h3>
+              <!-- Courses Taught Section -->
+              <div v-if="hod.courses_taught && hod.courses_taught.length">
+                <h3 class="text-md font-semibold text-gray-900 mb-3">Courses Taught</h3>
                 
-                <!-- Responsibilities List -->
+                <!-- Table Header -->
+                <div class="flex mb-3 pb-2 border-b border-gray-200">
+                  <div class="w-2/3">
+                    <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                      Subject
+                    </span>
+                  </div>
+                  <div class="w-1/3 text-right">
+                    <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                      Experience
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Courses List -->
                 <div class="space-y-2">
-                  <div v-for="(responsibility, index) in hod.responsibilities" :key="index" 
-                       class="flex items-start py-2 px-3 bg-gray-50 rounded hover:bg-gray-100 transition-colors">
-                    <div class="w-full">
-                      <span class="text-sm text-gray-800">
-                        • {{ responsibility }}
+                  <div v-for="(course, index) in hod.courses_taught" :key="index" 
+                       class="flex items-center py-2 px-3 bg-gray-50 rounded hover:bg-gray-100 transition-colors">
+                    <div class="w-2/3">
+                      <span class="text-sm font-medium text-gray-800">
+                        {{ course }}
+                      </span>
+                    </div>
+                    <div class="w-1/3 text-right">
+                      <span class="text-sm text-gray-600">
+                        {{ hod.experience_years || 0 }} years
                       </span>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Qualifications Section -->
-              <div v-if="hod.qualifications && hod.qualifications.length" class="mt-4">
-                <h3 class="text-md font-semibold text-gray-900 mb-3">Qualifications</h3>
+              <!-- Default teaching area if no courses_taught -->
+              <div v-else>
+                <h3 class="text-md font-semibold text-gray-900 mb-3">Teaching Areas</h3>
                 
-                <!-- Qualifications List -->
-                <div class="space-y-2">
-                  <div v-for="(qualification, index) in hod.qualifications" :key="index" 
-                       class="flex items-start py-2 px-3 bg-gray-50 rounded hover:bg-gray-100 transition-colors">
-                    <div class="w-full">
-                      <span class="text-sm text-gray-800">
-                        • {{ qualification }}
-                      </span>
-                    </div>
+                <!-- Table Header -->
+                <div class="flex mb-3 pb-2 border-b border-gray-200">
+                  <div class="w-2/3">
+                    <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                      Department
+                    </span>
+                  </div>
+                  <div class="w-1/3 text-right">
+                    <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                      Experience
+                    </span>
                   </div>
                 </div>
-              </div>
 
-              <!-- Default department info if no specific responsibilities/qualifications -->
-              <div v-if="(!hod.responsibilities || !hod.responsibilities.length) && (!hod.qualifications || !hod.qualifications.length)">
-                <h3 class="text-md font-semibold text-gray-900 mb-3">Department Leadership</h3>
-                
-                <!-- Default leadership info -->
+                <!-- Default teaching area -->
                 <div class="space-y-2">
                   <div class="flex items-center py-2 px-3 bg-gray-50 rounded hover:bg-gray-100 transition-colors">
-                    <div class="w-full">
+                    <div class="w-2/3">
                       <span class="text-sm font-medium text-gray-800">
-                        Head of {{ hod.department }} Department
+                        {{ hod.department }} Department Leadership
                       </span>
-                      <div class="text-xs text-gray-600 mt-1">
-                        Leading and managing the {{ hod.department }} department operations
-                      </div>
+                    </div>
+                    <div class="w-1/3 text-right">
+                      <span class="text-sm text-gray-600">
+                        {{ hod.management_experience || hod.experience_years || 0 }} years
+                      </span>
                     </div>
                   </div>
                 </div>

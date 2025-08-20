@@ -103,7 +103,7 @@
                       <button
                         type="button"
                         @click="$refs.fileInput.click()"
-                        class="px-3 py-1.5 text-xs bg-gray-200 rounded-md hover:bg-blue-700 transition-colors"
+                        class="px-3 py-1.5 text-xs bg-gray-200 rounded-md transition-colors"
                       >
                         Choose a file
                       </button>

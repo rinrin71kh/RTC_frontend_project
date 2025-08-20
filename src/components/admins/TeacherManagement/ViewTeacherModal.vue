@@ -3,10 +3,10 @@
     <div v-if="modelValue" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
       <div class="relative">
 
-        <div class="bg-white rounded-lg max-w-3xl w-full shadow-2xl max-h-[80vh] overflow-hidden">
+        <div class="bg-white rounded-lg max-w-4xl w-full shadow-2xl max-h-[80vh] overflow-hidden">
           <!-- Header -->
           <div class="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-3 border-b border-gray-200">
-            <div class="flex items-center justify-between">
+            <div class="flex items-end gap-1">
               <div class="flex items-center gap-3">
                 <h3 class="text-xl font-bold text-gray-800">Teacher Profile</h3>
               </div>
@@ -21,12 +21,12 @@
             <div class="w-1/2 p-4 border-r border-gray-200">
               <!-- Profile Section -->
               <div class="text-center mb-4">
-                <div class="w-20 h-20 mx-auto mb-3 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center border-4 border-white shadow-lg">
+                <div class="w-30 h-38 mx-auto mb-3 rounded-lg flex items-center justify-center border-4 border-white shadow-lg">
                   <img 
                     v-if="teacher.photo_url" 
                     :src="teacher.photo_url" 
                     :alt="teacher.full_name"
-                    class="w-full h-full object-cover rounded-full"
+                    class="w-full h-full rounded-lg"
                   />
                   <User v-else class="text-white" :size="32" />
                 </div>

@@ -63,6 +63,11 @@ const hodFilterDefinitions = computed(() => {
   
   return [
     {
+      key: "academic_year",
+      label: "Academic Year",
+      options: ["All", "2024-2025", "2023-2024", "2022-2023", "2021-2022"],
+    },
+    {
       key: "program",
       label: "Program",
       options: ["All", "Bachelor", "Associate", "Master", "PhD", "Certificate"],
@@ -96,6 +101,7 @@ const hodFilterDefinitions = computed(() => {
 
 // Initial filter values for HODs
 const initialHODFilters = computed(() => ({
+  academic_year: "All",
   program: "All",
   department: "All",
   origin: "All",

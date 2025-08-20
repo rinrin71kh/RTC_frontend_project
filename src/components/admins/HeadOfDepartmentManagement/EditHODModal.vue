@@ -48,11 +48,11 @@
               <button
                 class="px-4 py-2 text-sm"
                 :class="
-                  topTab === 'professional'
+                  topTab === 'academic'
                     ? 'bg-[#235AA6] text-white'
                     : 'bg-white text-gray-700 hover:bg-gray-50'
                 "
-                @click="topTab = 'professional'"
+                @click="topTab = 'academic'"
               >
                 Professional Information <span class="text-red-500">*</span>
               </button>
@@ -103,7 +103,7 @@
                       <button
                         type="button"
                         @click="$refs.fileInput.click()"
-                        class="px-3 py-1.5 text-xs bg-gray-200 rounded-md hover:bg-blue-700 transition-colors"
+                        class="px-3 py-1.5 text-xs bg-gray-200 rounded-md transition-colors"
                       >
                         Choose a file
                       </button>
@@ -112,11 +112,11 @@
                     <!-- Fields -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1">Employee ID</label>
+                        <label class="block text-sm text-gray-600 mb-1">ID Card</label>
                         <input
-                          v-model="form.employee_id"
+                          v-model="form.id_card"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                          placeholder="HOD001"
+                          placeholder="e024116"
                         />
                       </div>
                       <div>
@@ -140,8 +140,8 @@
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         >
                           <option value="">Select Gender</option>
-                          <option value="Male">Male</option>
-                          <option value="Female">Female</option>
+                          <option value="M">Male</option>
+                          <option value="F">Female</option>
                         </select>
                       </div>
                       <div>
@@ -253,148 +253,42 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label class="block text-sm text-gray-600 mb-1"
-                      >Department <span class="text-red-500">*</span></label
-                    >
-                    <select
-                      v-model="form.department"
-                      class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="">Select Department</option>
-                      <option v-for="dept in departments" :key="dept" :value="dept">
-                        {{ dept }}
-                      </option>
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Position <span class="text-red-500">*</span></label
-                    >
-                    <select
-                      v-model="form.position"
-                      class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="">Select Position</option>
-                      <option v-for="pos in positions" :key="pos" :value="pos">
-                        {{ pos }}
-                      </option>
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Appointment Date <span class="text-red-500">*</span></label
+                      >Join RTC <span class="text-red-500">*</span></label
                     >
                     <input
-                      v-model="form.appointment_date"
-                      type="date"
+                      v-model="form.join_rtc"
                       class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="e024116"
                     />
                   </div>
                   <div>
                     <label class="block text-sm text-gray-600 mb-1"
-                      >Experience Years <span class="text-red-500">*</span></label
+                      >Graduate From <span class="text-red-500">*</span></label
                     >
-                    <input
-                      v-model.number="form.experience_years"
-                      type="number"
-                      min="0"
-                      class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="0"
-                    />
-                  </div>
-                  <div>
-                    <label class="block text-sm text-gray-600 mb-1">Highest Qualification</label>
-                    <input
-                      v-model="form.highest_qualification"
-                      class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="PhD, Master, Bachelor"
-                    />
-                  </div>
-                  <div>
-                    <label class="block text-sm text-gray-600 mb-1">Graduate From</label>
                     <input
                       v-model="form.graduate_from"
                       class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="University Name"
                     />
                   </div>
+                  
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1">Status</label>
-                    <select
-                      v-model="form.status"
-                      class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                    <label class="block text-sm text-gray-600 mb-1"
+                      >Graduate Year / Start Year <span class="text-red-500">*</span></label
                     >
-                      <option value="Active">Active</option>
-                      <option value="Inactive">Inactive</option>
-                      <option value="On_Leave">On Leave</option>
-                      <option value="Suspended">Suspended</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-sm text-gray-600 mb-1">Salary</label>
-                    <input
-                      v-model.number="form.salary"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="Monthly Salary (USD)"
-                    />
-                  </div>
-                </div>
-
-                <!-- Responsibilities Section -->
-                <div class="mt-4">
-                  <label class="block text-sm text-gray-600 mb-1">Key Responsibilities</label>
-                  <div class="space-y-2">
-                    <div v-for="(responsibility, index) in form.responsibilities" :key="index" class="flex gap-2">
+                    <div class="flex gap-2">
                       <input
-                        v-model="form.responsibilities[index]"
+                        v-model="form.start_year"
+                        type="date"
                         class="flex-1 rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Enter responsibility"
+                        placeholder="Input Year"
                       />
-                      <button
-                        type="button"
-                        @click="removeResponsibility(index)"
-                        class="px-3 py-2 text-red-600 hover:bg-red-50 rounded-md border border-red-200"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      @click="addResponsibility"
-                      class="px-3 py-2 text-blue-600 hover:bg-blue-50 rounded-md border border-blue-200"
-                    >
-                      Add Responsibility
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Qualifications Section -->
-                <div class="mt-4">
-                  <label class="block text-sm text-gray-600 mb-1">Qualifications</label>
-                  <div class="space-y-2">
-                    <div v-for="(qualification, index) in form.qualifications" :key="index" class="flex gap-2">
                       <input
-                        v-model="form.qualifications[index]"
+                        v-model="form.end_year"
+                        type="date"
                         class="flex-1 rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Enter qualification"
+                        placeholder="Input Year"
                       />
-                      <button
-                        type="button"
-                        @click="removeQualification(index)"
-                        class="px-3 py-2 text-red-600 hover:bg-red-50 rounded-md border border-red-200"
-                      >
-                        Remove
-                      </button>
                     </div>
-                    <button
-                      type="button"
-                      @click="addQualification"
-                      class="px-3 py-2 text-blue-600 hover:bg-blue-50 rounded-md border border-blue-200"
-                    >
-                      Add Qualification
-                    </button>
                   </div>
                 </div>
               </div>
@@ -414,10 +308,16 @@
 
             <div class="flex gap-2">
               <button
+                class="px-4 py-2 rounded-lg bg-[#FF7700] text-white hover:bg-[#e66a00] transition-colors"
+                @click="promoteHOD"
+              >
+                Promote HOD
+              </button>
+              <button
                 class="px-4 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a94] transition-colors"
                 @click="saveChanges"
               >
-                Update HOD
+                Update
               </button>
             </div>
           </div>
@@ -442,10 +342,10 @@ const props = defineProps({
 });
 
 // Emits
-const emit = defineEmits(["update:modelValue", "save"]);
+const emit = defineEmits(["update:modelValue", "save", "promote"]);
 
 // Reactive state
-const topTab = ref("general"); // 'general' | 'professional'
+const topTab = ref("general"); // 'general' | 'academic'
 const basicOpen = ref(true);
 const moreOpen = ref(true);
 
@@ -459,7 +359,7 @@ const provinces = computed(() => {
 
 // Form data structure for HOD
 const blank = () => ({
-  employee_id: "",
+  id_card: "",
   khmer_name: "",
   latin_name: "",
   full_name: "",
@@ -473,16 +373,16 @@ const blank = () => ({
   email: "",
   current_address: "",
   permanent_address: "",
+  graduate_year: "",
+  graduate_from: "",
+  degree: "",
+  join_rtc: "",
+  start_year: "",
+  end_year: "",
   department: "",
   position: "",
-  appointment_date: "",
   experience_years: 0,
-  highest_qualification: "",
-  graduate_from: "",
-  status: "Active",
-  salary: 0,
-  responsibilities: [],
-  qualifications: [],
+  academic_year: "2024-2025",
   photo_url: "",
   file: null,
 });
@@ -497,11 +397,6 @@ watch(
     // Deep clone props.hod into form, with defaults
     const base = blank();
     const data = JSON.parse(JSON.stringify(props.hod || {}));
-    
-    // Ensure arrays are initialized
-    if (!data.responsibilities) data.responsibilities = [];
-    if (!data.qualifications) data.qualifications = [];
-    
     form.value = { ...base, ...data };
   },
   { immediate: true, deep: true }
@@ -523,30 +418,16 @@ const saveChanges = () => {
     formData.full_name = formData.latin_name;
   }
 
-  // Clean up empty arrays
-  formData.responsibilities = formData.responsibilities.filter(r => r.trim());
-  formData.qualifications = formData.qualifications.filter(q => q.trim());
-
   emit("save", formData);
   closeModal();
 };
 
-// Responsibility management
-const addResponsibility = () => {
-  form.value.responsibilities.push("");
-};
-
-const removeResponsibility = (index) => {
-  form.value.responsibilities.splice(index, 1);
-};
-
-// Qualification management
-const addQualification = () => {
-  form.value.qualifications.push("");
-};
-
-const removeQualification = (index) => {
-  form.value.qualifications.splice(index, 1);
+const promoteHOD = () => {
+  emit("promote", {
+    id_card: form.value.id_card,
+    department: form.value.department,
+    position: form.value.position,
+  });
 };
 
 // Image upload handler
