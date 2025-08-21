@@ -15,6 +15,7 @@ import {
   Users,
   Building,
   BookOpen,
+  MapPin,
 } from "lucide-vue-next";
 import SidebarTrigger from "../ui/sidebar/SidebarTrigger.vue";
 
@@ -84,6 +85,12 @@ const data = computed(() => {
         url: `/${currentLang}/admin/groups`,
         icon: Users,
         isActive: currentPath.includes("/admin/groups"),
+      },
+      {
+        title: "Location Management",
+        url: `/${currentLang}/admin/location`,
+        icon: MapPin,
+        isActive: currentPath.includes("/admin/location"),
       },
       {
         title: "Timetable",
