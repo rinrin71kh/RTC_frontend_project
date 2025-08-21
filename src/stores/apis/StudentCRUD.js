@@ -100,7 +100,7 @@ export const StudentCRUD = {
   async createStudent(studentData) {
     try {
       // Generate new ID (you might want to implement a better ID generation strategy)
-      const existingStudents = await this.getAllStudents()
+      const existingStudents = await StudentCRUD.getAllStudents()
       const maxId = existingStudents.data.reduce((max, student) => {
         const currentId = parseInt(student.id)
         return currentId > max ? currentId : max

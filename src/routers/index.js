@@ -8,8 +8,7 @@ import { adminRoutes } from './admin.js';
 import { hodRoutes } from './head_of_department.js';
 import { teacherRoutes } from './teacher.js';
 import { studentRoutes } from './student.js';
-import Sidebar from '@/components/features/Sidebar.vue';
-import HeaderControl from '@/components/features/HeaderControl.vue';
+
 // import Testsidebar from '@/components/features/testsidebar.vue';
 
 const routes = [
@@ -83,26 +82,7 @@ const routes = [
     //     path: '/student',
     //     redirect: '/en/student',
     // },
-    {
-        path:'/admin',
-        name: 'admin-dashboard',
-        component: () => import('@/views/admins/Dashboard.vue'),
-    },
-    // {
-    //     path:'/sidebar',
-    //     name: 'Sidebar',
-    //     component: Sidebar,
-    // },
-    {
-        path:'/headercontrol',
-        name: 'HeaderControl',
-        component: HeaderControl,
-    },
-    // {
-    //     path:'/testsidebar',
-    //     name: 'Testsidebar',
-    //     component: Testsidebar,
-    // },
+    
 
     // Global catch-all route for any invalid paths
     {
