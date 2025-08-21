@@ -1227,51 +1227,7 @@
       "active": true,
       "created_at": "2019-03-01T00:00:00.000Z",
       "updated_at": "2024-08-19T00:00:00.000Z"
-    },
-    {
-      "id": "HOD005",
-      "employee_id": "HOD005",
-      "id_card": "012345678905",
-      "khmer_name": "លោក ហុង ដារ៉ា",
-      "latin_name": "Hong Dara",
-      "full_name": "លោក ហុង ដារ៉ា",
-      "first_name": "Dara",
-      "last_name": "Hong",
-      "gender": "M",
-      "date_of_birth": "1977-09-05",
-      "place_of_birth": "Kandal",
-      "origin": "Kandal",
-      "phone": "+855 12 456 789",
-      "email": "hong.dara@rtc.edu.kh",
-      "current_address": "Street 567, Sangkat Kandal, Battambang",
-      "permanent_address": "Street 890, Krong Ta Khmau, Kandal",
-      "academic_year": "2024-2025",
-      "program": "Master",
-      "department": "Engineering",
-      "position": "Head of Department",
-      "status": "On Leave",
-      "hire_date": "2016-08-01",
-      "experience_years": 14,
-      "education_level": "PhD",
-      "qualification": "PhD in Mechanical Engineering",
-      "qualifications": [
-        "PhD in Mechanical Engineering",
-        "Master in Engineering Management",
-        "Bachelor in Mechanical Engineering",
-        "Professional Engineer License"
-      ],
-      "responsibilities": [
-        "Engineering program accreditation",
-        "Industry collaboration projects",
-        "Research and development oversight",
-        "Technical equipment management"
-      ],
-      "management_experience": "9 years",
-      "photo_url": "",
-      "bio": "Engineering education leader with expertise in mechanical systems and industrial partnerships.",
-      "active": true,
-      "created_at": "2016-08-01T00:00:00.000Z",
-      "updated_at": "2024-08-19T00:00:00.000Z"
     }
+    
   ]
 }
