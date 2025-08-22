@@ -57,13 +57,28 @@
             >
               <Pencil class="w-4 h-4" />
             </button>
-            <button
-              @click="deleteBuilding(building)"
-              class="p-2 text-red-600 hover:bg-red-50 rounded"
-              title="Delete Building"
-            >
-              <Trash2 class="w-4 h-4" />
-            </button>
+            <AlertDialog>
+              <AlertDialogTrigger as-child>
+                <button
+                  class="p-2 text-red-600 hover:bg-red-50 rounded"
+                  title="Delete Building"
+                >
+                  <Trash2 class="w-4 h-4" />
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete Building</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to delete "{{ building.name }}"? This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction class="bg-red-600 hover:bg-red-700 text-white" @click="deleteBuilding(building)">Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
             
           </div>
         </div>
@@ -140,6 +155,17 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue';
 import { Building, Plus, ChevronDown, Pencil, Trash2 } from 'lucide-vue-next';
+import {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction
+} from '@/components/ui/alert-dialog';
 import LocationFilter from '@/components/admins/LocationManagement/LocationFilter.vue';
 import LocationTable from '@/components/admins/LocationManagement/LocationTable.vue';
 import UpdateBuildingModal from '@/components/admins/LocationManagement/UpdateBuildingModal.vue';

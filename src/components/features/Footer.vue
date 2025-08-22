@@ -13,7 +13,6 @@
                     <div>
                         <label for="email" class="block text-sm font-medium text-gray-700 mb-1">
                             Email Address
-                            <span class="text-gray-400 font-normal">( Optional )</span>
                         </label>
                         <input
                             id="email"
@@ -42,7 +41,7 @@
                     <!-- Submit Button -->
                     <button
                         type="submit"
-                        class="w-full sm:w-fit bg-[#235AA6] text-white py-3 px-6 rounded-md font-bold hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
+                        class="w-full sm:w-fit bg-[#235AA6] text-white py-3 px-6 rounded-md font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
                     >
                         Submit Here !
                     </button>

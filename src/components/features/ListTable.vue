@@ -94,14 +94,29 @@
               >
                 <Pencil class="size-4" />
               </button>
-              <button
-                v-if="showDeleteAction"
-                class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
-                :title="deleteActionTitle"
-                @click="$emit('delete', row)"
-              >
-                <Trash2 class="size-4" />
-              </button>
+              <AlertDialog>
+                <AlertDialogTrigger as-child>
+                  <button
+                    v-if="showDeleteAction"
+                    class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
+                    :title="deleteActionTitle"
+                  >
+                    <Trash2 class="size-4" />
+                  </button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Item</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Are you sure you want to delete this item? This action cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction class="bg-red-600 hover:bg-red-700 text-white" @click="$emit('delete', row)">Delete</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
 
               <!-- Custom Actions Slot -->
               <slot
@@ -163,6 +178,11 @@
 </template>
 
 <script setup>
+import {
+  AlertDialog, AlertDialogTrigger, AlertDialogContent,
+  AlertDialogHeader, AlertDialogTitle, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogCancel, AlertDialogAction
+} from '@/components/ui/alert-dialog'
 import { computed, defineProps, defineEmits } from "vue";
 import { Eye, Pencil, Trash2 } from "lucide-vue-next";
 
