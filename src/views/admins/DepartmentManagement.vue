@@ -1,278 +1,450 @@
 <template>
   <div class="flex flex-col gap-4 py-5">
-    <!-- Header -->
+    <!-- Top bar (matches Student Management) -->
     <div class="flex flex-col md:flex-row md:items-center md:justify-between px-5">
-      <div>
-        <h1 class="text-2xl font-bold text-gray-900">Department Management</h1>
-        <p class="text-gray-600 mt-1">Manage academic departments and their information</p>
-      </div>
-      
-      <!-- Action Buttons -->
-      <div class="flex gap-3 mt-4 md:mt-0">
-        <button
-          @click="openAddModal"
-          class="inline-flex items-center gap-2 rounded-lg bg-[#235AA6] hover:bg-[#1e4a94] text-white px-4 py-2.5 transition-colors"
-        >
-          <Plus class="w-4 h-4" />
-          Add Department
-        </button>
-        
-        <button
-          @click="exportData"
-          class="inline-flex items-center gap-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 transition-colors"
-        >
-          <Download class="w-4 h-4" />
-          Export
-        </button>
-      </div>
-    </div>
-
-    <!-- Search and Filters -->
-    <div class="flex flex-col md:flex-row md:items-center gap-4 px-5">
+      <!-- Search -->
       <div class="relative max-w-md w-full">
         <input
           v-model="search"
           type="text"
-          placeholder="Search departments..."
+          placeholder="Search departments…"
           class="w-full rounded-xl border border-gray-300 pl-10 pr-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
         />
-        <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+          <Search />
+        </span>
+      </div>
+
+      <!-- Actions + selection indicator -->
+      <div class="flex flex-col md:flex-row md:items-center gap-3 mt-3 md:mt-0">
+        <div v-if="selectedIds.length" class="text-sm text-gray-600 font-medium">
+          {{ selectedIds.length }} department{{ selectedIds.length > 1 ? 's' : '' }} selected
+        </div>
+
+        <div class="flex gap-3">
+          <button
+            @click="onAdd"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 hover:bg-blue-700 transition"
+          >
+            <Plus />
+            Add Department
+          </button>
+
+          <button
+            :disabled="exporting || loading"
+            @click="onExport"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white text-gray-700 px-4 py-2.5 hover:bg-gray-50 transition disabled:opacity-60"
+          >
+            <Download />
+            {{ exporting ? 'Exporting…' : 'Export' }}
+          </button>
+        </div>
       </div>
     </div>
 
-    <!-- Departments Table -->
+    <!-- Filters: pill chips (Program, Section) -->
+    
+
+    <!-- Error banner -->
+    <div v-if="error" class="mx-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      {{ error }}
+    </div>
+
+    <!-- Listing (table) -->
     <div class="mx-5 bg-white rounded-lg border border-gray-200 overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full">
-          <thead class="bg-gray-50 border-b border-gray-200">
+          <thead class="bg-gray-50 border-b">
             <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                <input type="checkbox" @change="selectAll" class="rounded border-gray-300" />
+              <th class="px-4 py-3">
+                <input
+                  type="checkbox"
+                  class="rounded border-gray-300"
+                  :checked="allOnPageSelected"
+                  @change="toggleSelectAllOnPage"
+                />
               </th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Department Name
-              </th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Code
-              </th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Head of Department
-              </th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Total Students
-              </th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Status
-              </th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Actions
-              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Department ID</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Department</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Program</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Section</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Head of Department</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
             </tr>
           </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            <tr v-for="department in filteredDepartments" :key="department.id" class="hover:bg-gray-50">
-              <td class="px-6 py-4 whitespace-nowrap">
-                <input 
-                  type="checkbox" 
-                  :value="department.id"
-                  v-model="selectedIds"
-                  class="rounded border-gray-300" 
-                />
+
+          <tbody v-if="!loading && pagedRows.length" class="divide-y">
+            <tr v-for="d in pagedRows" :key="d.id" class="hover:bg-gray-50">
+              <td class="px-4 py-3">
+                <input type="checkbox" class="rounded border-gray-300" :value="d.id" v-model="selectedIds" />
               </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900">{{ department.name }}</div>
-                <div class="text-sm text-gray-500">{{ department.description }}</div>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-[#235AA6]">#{{ d.id }}</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm">
+                <div class="font-medium text-gray-900">{{ d.department_name }}</div>
+                <div class="text-gray-500 line-clamp-1">{{ d.description }}</div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ department.code }}
+                {{ d.__program }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ department.hod_name || 'Not Assigned' }}
+                {{ d.__section }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ department.student_count }}
+                {{ d.__hod }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
-                <span 
-                  :class="department.status === 'Active' 
-                    ? 'inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800'
-                    : 'inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800'"
+                <span
+                  :class="(d.__status === 'Active'
+                    ? 'bg-green-100 text-green-700'
+                    : 'bg-red-100 text-red-700') + ' inline-flex px-2 py-1 text-xs font-semibold rounded-full'"
                 >
-                  {{ department.status }}
+                  {{ d.__status }}
                 </span>
               </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+              <td class="px-6 py-4 whitespace-nowrap">
                 <div class="flex items-center gap-2">
-                  <button
-                    @click="viewDepartment(department)"
-                    class="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
-                    title="View"
-                  >
+                  <button class="p-1.5 rounded bg-blue-100 text-blue-700 hover:bg-blue-200" title="View" @click="onView(d)">
                     <Eye class="w-4 h-4" />
                   </button>
                   <button
-                    @click="editDepartment(department)"
-                    class="text-yellow-600 hover:text-yellow-900 p-1 rounded hover:bg-yellow-50"
-                    title="Edit"
-                  >
-                    <Edit class="w-4 h-4" />
-                  </button>
-                  <button
-                    @click="deleteDepartment(department)"
-                    class="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50"
+                    class="p-1.5 rounded bg-red-100 text-red-700 hover:bg-red-200 disabled:opacity-60"
                     title="Delete"
+                    @click="requestDelete(d)"
+                    :disabled="deletingId === d.id"
                   >
-                    <Trash2 class="w-4 h-4" />
+                    <X class="w-4 h-4" />
+                  </button>
+                  <button class="p-1.5 rounded bg-blue-100 text-blue-700 hover:bg-blue-200" title="Edit" @click="onEdit(d)">
+                    <Edit class="w-4 h-4" />
                   </button>
                 </div>
               </td>
+            </tr>
+          </tbody>
+
+          <!-- States -->
+          <tbody v-else-if="loading">
+            <tr>
+              <td colspan="8" class="px-6 py-10 text-center text-gray-500">Loading…</td>
+            </tr>
+          </tbody>
+          <tbody v-else>
+            <tr>
+              <td colspan="8" class="px-6 py-10 text-center text-gray-500">No departments found.</td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
 
-    <!-- Pagination -->
-    <div class="flex items-center justify-between px-5">
-      <div class="text-sm text-gray-700">
-        Showing {{ ((currentPage - 1) * pageSize) + 1 }} to {{ Math.min(currentPage * pageSize, filteredDepartments.length) }} 
-        of {{ filteredDepartments.length }} departments
-      </div>
-      <div class="flex items-center gap-2">
-        <button
-          @click="currentPage--"
-          :disabled="currentPage === 1"
-          class="px-3 py-2 rounded-md border border-gray-300 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Previous
-        </button>
-        <span class="px-3 py-2 text-sm font-medium text-gray-700">
-          Page {{ currentPage }} of {{ totalPages }}
-        </span>
-        <button
-          @click="currentPage++"
-          :disabled="currentPage === totalPages"
-          class="px-3 py-2 rounded-md border border-gray-300 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Next
-        </button>
+    <!-- Pagination (same as students) -->
+    <Pagination
+      class="px-5"
+      v-model:current-page="page"
+      v-model:page-size="pageSize"
+      :total-items="filteredRows.length"
+      :page-size-options="[10, 25, 50, 100]"
+      item-label="departments"
+      @page-change="handlePageChange"
+      @page-size-change="handlePageSizeChange"
+    />
+
+    <!-- Delete Confirmation Dialog -->
+    <div
+      v-if="showDeleteDialog"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+      @keydown.esc.prevent="closeDeleteDialog"
+    >
+      <div class="bg-white w-full max-w-sm rounded-xl shadow-xl p-6" role="dialog" aria-modal="true">
+        <div class="flex items-center gap-3 mb-3">
+          <h3 class="text-lg font-semibold text-gray-900">Confirm Delete</h3>
+        </div>
+        <p class="text-sm text-gray-600 mb-6">
+          Are you sure you want to delete
+          <span class="font-medium">{{ deletingItem?.department_name }}</span>?
+          This action cannot be undone.
+        </p>
+
+        <div class="flex justify-end gap-2">
+          <button class="px-4 py-2 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-100" @click="closeDeleteDialog" :disabled="deletingId === deletingItem?.id">
+            Cancel
+          </button>
+          <button class="px-4 py-2 rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-60" @click="confirmDelete" :disabled="deletingId === deletingItem?.id">
+            {{ deletingId === deletingItem?.id ? 'Deleting…' : 'Delete' }}
+          </button>
+        </div>
       </div>
     </div>
+
+    <!-- Add Department Modal -->
+    <AddDepartmentModal v-model="showAdd" :api-base="API_BASE" @saved="handleDeptSaved" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { Plus, Download, Search, Eye, Edit, Trash2 } from 'lucide-vue-next'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { Plus, Download, Search, Eye, Edit, X } from 'lucide-vue-next'
+import Pagination from '@/components/features/Pagination.vue'
+import AddDepartmentModal from '@/components/admins/department/AddDepartmentModal.vue'
 
-// State
+/* ---------------- Env / API base ---------------- */
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api'
+
+/* ---------------- Helpers ---------------- */
+const getProgram = (d) =>
+  d?.program ?? d?.program_name ?? d?.program_code ?? d?.programs?.[0]?.program_name ?? 'N/A'
+
+const getSection = (d) =>
+  d?.section ?? d?.sub_department ?? d?.sub_department?.name ?? 'N/A'
+
+const getHodLabel = (d) => {
+  // prefer explicit name if provided by API
+  const name =
+    d?.head_of_department ??
+    d?.department_head_name ??
+    d?.department_head?.name ??
+    d?.department_head?.full_name
+
+  if (name && String(name).trim()) return String(name)
+
+  // otherwise fallback to id “Head of Department {id}”
+  const id =
+    d?.department_head_id ??
+    d?.department_head?.id
+
+  if (id !== undefined && id !== null && String(id) !== '') {
+    return `Head of Department ${id}`
+  }
+  return 'Not Assigned'
+}
+
+const hasHeadAssigned = (d) => {
+  const id =
+    d?.department_head_id ??
+    d?.department_head?.id
+  const name =
+    d?.head_of_department ??
+    d?.department_head_name ??
+    d?.department_head?.name ??
+    d?.department_head?.full_name
+  return (id !== undefined && id !== null && String(id) !== '') || (name && String(name).trim())
+}
+
+/* ---------------- State ---------------- */
+const loading = ref(false)
+const error = ref(null)
+const raw = ref([])
 const search = ref('')
 const selectedIds = ref([])
-const currentPage = ref(1)
-const pageSize = ref(10)
+const page = ref(1)
+const pageSize = ref(25)
+const deletingId = ref(null)
+const exporting = ref(false)
 
-// Sample data - replace with actual API calls
-const departments = ref([
-  {
-    id: 1,
-    name: 'Information Technology and Communication',
-    code: 'ITC',
-    description: 'Computer Science and Information Technology',
-    hod_name: 'Dr. John Smith',
-    student_count: 245,
-    status: 'Active',
-    created_at: '2024-01-15',
-  },
-  {
-    id: 2,
-    name: 'Business Administration',
-    code: 'BUS',
-    description: 'Business and Management Studies',
-    hod_name: 'Prof. Sarah Johnson',
-    student_count: 189,
-    status: 'Active',
-    created_at: '2024-01-15',
-  },
-  {
-    id: 3,
-    name: 'Arts and Humanities',
-    code: 'ART',
-    description: 'Liberal Arts and Humanities',
-    hod_name: 'Dr. Michael Brown',
-    student_count: 156,
-    status: 'Active',
-    created_at: '2024-01-15',
-  },
-  {
-    id: 4,
-    name: 'Engineering',
-    code: 'ENG',
-    description: 'Engineering and Applied Sciences',
-    hod_name: null,
-    student_count: 87,
-    status: 'Inactive',
-    created_at: '2024-01-15',
-  },
-])
+/* Add modal state */
+const showAdd = ref(false)
 
-// Computed
-const filteredDepartments = computed(() => {
-  let filtered = departments.value
+/* delete dialog state */
+const showDeleteDialog = ref(false)
+const deletingItem = ref(null)
 
-  if (search.value.trim()) {
-    const query = search.value.toLowerCase()
-    filtered = filtered.filter(dept => 
-      dept.name.toLowerCase().includes(query) ||
-      dept.code.toLowerCase().includes(query) ||
-      (dept.hod_name && dept.hod_name.toLowerCase().includes(query))
+/* Filters (chips) */
+const filters = ref({
+  program: 'All',
+  section: 'All',
+})
+
+/* chip dropdown state */
+const openChip = ref(null)          // 'program' | 'section' | null
+
+function toggleChip(which) { openChip.value = openChip.value === which ? null : which }
+function setFilter(key, value) { filters.value = { ...filters.value, [key]: value }; openChip.value = null }
+function handleClickOutside(e) {
+  const inMenuOrChip = e.target.closest('.rounded-lg.shadow-lg, .rounded-full')
+  if (!inMenuOrChip) openChip.value = null
+}
+onMounted(() => document.addEventListener('click', handleClickOutside, true))
+onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside, true))
+
+/* ---------------- API ---------------- */
+async function load() {
+  loading.value = true
+  error.value = null
+  try {
+    const res = await fetch(`${API_BASE}/managements/get_all_department`, { headers: { Accept: 'application/json' } })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const data = await res.json()
+    raw.value = (Array.isArray(data?.all_department) ? data.all_department : []).map(d => ({
+      ...d,
+      __program: getProgram(d),
+      __section: getSection(d),
+      __hod    : getHodLabel(d),
+      __status : hasHeadAssigned(d) ? 'Active' : 'Inactive',
+    }))
+  } catch (e) {
+    error.value = e?.message || 'Load failed'
+    raw.value = []
+    console.error('Department load error:', e)
+  } finally {
+    loading.value = false
+  }
+}
+onMounted(load)
+
+/* Distinct options (auto from data) */
+const programOptions = computed(() => {
+  const set = new Set(raw.value.map(r => r.__program).filter(Boolean))
+  const arr = Array.from(set).sort((a,b) => a.localeCompare(b))
+  return ['All', ...arr]
+})
+const sectionOptions = computed(() => {
+  const set = new Set(raw.value.map(r => r.__section).filter(Boolean))
+  const arr = Array.from(set).sort((a,b) => a.localeCompare(b))
+  return ['All', ...arr]
+})
+
+/* counts for dropdown badges */
+const programCount = (opt) => opt === 'All' ? raw.value.length : raw.value.filter(r => r.__program === opt).length
+const sectionCount = (opt) => opt === 'All' ? raw.value.length : raw.value.filter(r => r.__section === opt).length
+
+/* ---------------- Delete (with dialog) ---------------- */
+function requestDelete(d) { deletingItem.value = d; showDeleteDialog.value = true }
+function closeDeleteDialog() { showDeleteDialog.value = false; deletingItem.value = null }
+async function confirmDelete() {
+  const d = deletingItem.value
+  if (!d) return
+  deletingId.value = d.id
+  error.value = null
+  try {
+    const res = await fetch(`${API_BASE}/managements/delete_department/${d.id}`, {
+      method: 'DELETE',
+      headers: { Accept: 'application/json' },
+    })
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`
+      try { const j = await res.json(); if (j?.message) msg = j.message } catch {}
+      throw new Error(msg)
+    }
+    raw.value = raw.value.filter(x => x.id !== d.id)
+    selectedIds.value = selectedIds.value.filter(id => id !== d.id)
+    closeDeleteDialog()
+  } catch (e) {
+    error.value = `Delete failed: ${e?.message || 'Unknown error'}`
+    console.error('Delete error:', e)
+  } finally {
+    deletingId.value = null
+  }
+}
+
+/* ---------------- Export (CSV for Excel) ---------------- */
+function onExport() {
+  try {
+    exporting.value = true
+    const rows = filteredRows.value
+    if (!rows.length) { alert('Nothing to export.'); return }
+    const headers = ['Department ID','Department','Description','Program','Section','Head of Department','Status']
+    const csvRows = [headers]
+    for (const r of rows) {
+      csvRows.push([
+        r.id,
+        sanitizeCSV(r.department_name),
+        sanitizeCSV(r.description),
+        sanitizeCSV(r.__program),
+        sanitizeCSV(r.__section),
+        sanitizeCSV(r.__hod),
+        r.__status,
+      ])
+    }
+    const csv = csvRows.map(r => r.map(fieldToCSV).join(',')).join('\r\n')
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    const dt = new Date()
+    const ts = `${dt.getFullYear()}${String(dt.getMonth()+1).padStart(2,'0')}${String(dt.getDate()).padStart(2,'0')}_${String(dt.getHours()).padStart(2,'0')}${String(dt.getMinutes()).padStart(2,'0')}`
+    a.href = url
+    a.download = `departments_${ts}.csv`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  } finally {
+    exporting.value = false
+  }
+}
+function sanitizeCSV(v){ return v == null ? '' : String(v) }
+function fieldToCSV(v){ const s = String(v ?? ''); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s }
+
+/* ---------------- Search + Filters + Pagination ---------------- */
+const filteredRows = computed(() => {
+  let list = raw.value
+
+  const q = search.value.trim().toLowerCase()
+  if (q) {
+    list = list.filter(d =>
+      String(d.id).includes(q) ||
+      d.department_name?.toLowerCase().includes(q) ||
+      d.description?.toLowerCase().includes(q) ||
+      d.__hod?.toLowerCase?.().includes(q)
     )
   }
 
-  return filtered
-})
-
-const totalPages = computed(() => {
-  return Math.ceil(filteredDepartments.value.length / pageSize.value)
-})
-
-// Methods
-const openAddModal = () => {
-  console.log('Open add department modal')
-  // TODO: Implement add department modal
-}
-
-const viewDepartment = (department) => {
-  console.log('View department:', department)
-  // TODO: Implement view department modal
-}
-
-const editDepartment = (department) => {
-  console.log('Edit department:', department)
-  // TODO: Implement edit department modal
-}
-
-const deleteDepartment = (department) => {
-  if (confirm(`Are you sure you want to delete the ${department.name} department?`)) {
-    departments.value = departments.value.filter(d => d.id !== department.id)
-    console.log('Deleted department:', department)
+  if (filters.value.program !== 'All') {
+    list = list.filter(d => d.__program === filters.value.program)
   }
-}
+  if (filters.value.section !== 'All') {
+    list = list.filter(d => d.__section === filters.value.section)
+  }
 
-const selectAll = (event) => {
-  if (event.target.checked) {
-    selectedIds.value = filteredDepartments.value.map(dept => dept.id)
+  return list
+})
+
+const pagedRows = computed(() => {
+  const start = (page.value - 1) * pageSize.value
+  return filteredRows.value.slice(start, start + pageSize.value)
+})
+
+watch([filteredRows, pageSize], () => { page.value = 1 })
+
+/* selection */
+const allOnPageSelected = computed(
+  () => pagedRows.value.length > 0 && pagedRows.value.every(d => selectedIds.value.includes(d.id))
+)
+function toggleSelectAllOnPage(e) {
+  if (e.target.checked) {
+    const ids = new Set(selectedIds.value)
+    pagedRows.value.forEach(d => ids.add(d.id))
+    selectedIds.value = Array.from(ids)
   } else {
-    selectedIds.value = []
+    selectedIds.value = selectedIds.value.filter(id => !pagedRows.value.some(d => d.id === id))
   }
 }
 
-const exportData = () => {
-  console.log('Export departments data')
-  // TODO: Implement export functionality
-}
+/* pagination handlers */
+function handlePageChange(){ /* handled by v-model */ }
+function handlePageSizeChange(){ /* handled by v-model */ }
 
-onMounted(() => {
-  // Load departments data
-  console.log('Department Management loaded')
-})
+/* Add modal actions */
+function onAdd(){ showAdd.value = true }
+async function handleDeptSaved(){ await load() }
+
+/* misc actions */
+function clearFilters() {
+  filters.value = { program: 'All', section: 'All' }
+  search.value = ''
+  openChip.value = null
+}
+function onView(d){ console.log('view', d) }
+function onEdit(d){ console.log('edit', d) }
 </script>
+
+<style scoped>
+/* hide scrollbar in chip row for cleaner look */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* keep table readable on small screens like students */
+@media (max-width: 768px) {
+  table { font-size: 12px; }
+}
+</style>
