@@ -13,7 +13,9 @@
             <h2 class="text-lg font-semibold">
               {{ isEdit ? "Edit Location" : "Add Location" }}
             </h2>
-            <button class="rounded p-1 hover:bg-gray-100" @click="close" aria-label="Close">✕</button>
+            <button class="rounded p-1 hover:bg-gray-100" @click="close" aria-label="Close">
+              <X/>
+            </button>
           </div>
 
           <!-- Body -->
@@ -99,6 +101,17 @@
                   </div>
                   <p v-if="errors.building_id" class="text-sm text-red-600 mt-1">{{ errors.building_id }}</p>
                 </div>
+
+                <div>
+                  <label class="block text-sm font-medium text-gray-700">SSID Name</label>
+                  <input
+                    v-model.trim="form.wifi_ssid"
+                    type="text"
+                    placeholder="E.g., GIC Student"
+                    class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <p v-if="errors.wifi_ssid" class="text-sm text-red-600 mt-1">{{ errors.wifi_ssid }}</p>
+                </div>
               </div>
             </div>
           </div>
@@ -129,7 +142,7 @@
 </template>
 
 <script setup>
-import { ChevronDown, Building, MapPin } from "lucide-vue-next";
+import { ChevronDown, Building, MapPin, X } from "lucide-vue-next";
 import { computed, reactive, watch } from "vue";
 
 /**
@@ -167,7 +180,8 @@ const form = reactive({
   floor: props.initial.floor ?? null,
   latitude: props.initial.latitude ?? null,
   longitude: props.initial.longitude ?? null,
-  building_id: props.initial.building_id ?? ""
+  building_id: props.initial.building_id ?? "",
+  wifi_ssid: props.initial.wifi_ssid ?? ""
 });
 
 // keep in sync if parent changes `initial`
@@ -179,6 +193,7 @@ watch(
     form.latitude = v?.latitude ?? null;
     form.longitude = v?.longitude ?? null;
     form.building_id = v?.building_id ?? "";
+    form.wifi_ssid = v?.wifi_ssid ?? "";
   },
   { deep: true }
 );
@@ -188,7 +203,8 @@ const errors = reactive({
   floor: "",
   latitude: "",
   longitude: "",
-  building_id: ""
+  building_id: "",
+  wifi_ssid: ""
 });
 
 // ✅ FIXED: Separate validation function that only sets errors when called
@@ -223,8 +239,12 @@ function validate() {
     errors.building_id = "Please select a building.";
   }
 
+  if (!form.wifi_ssid || !form.wifi_ssid.trim()) {
+    errors.wifi_ssid = "Wi-Fi SSID is required.";
+  }
+
   // Return true if no errors
-  return !errors.name && !errors.floor && !errors.latitude && !errors.longitude && !errors.building_id;
+  return !errors.name && !errors.floor && !errors.latitude && !errors.longitude && !errors.building_id && !errors.wifi_ssid;
 }
 
 const canSubmit = computed(() => {
@@ -239,7 +259,8 @@ const canSubmit = computed(() => {
          form.longitude !== null && 
          form.longitude !== "" && 
          !isNaN(Number(form.longitude)) &&
-         form.building_id;
+         form.building_id &&
+         form.wifi_ssid && form.wifi_ssid.trim();
 });
 
 function close() {
@@ -259,7 +280,8 @@ function handleSubmit() {
     floor: Number(form.floor),
     latitude: Number(form.latitude),
     longitude: Number(form.longitude),
-    building_id: Number(form.building_id)
+    building_id: Number(form.building_id),
+    wifi_ssid: form.wifi_ssid.trim()
   };
 
   emit("submit", { mode: props.mode, payload });
