@@ -5,8 +5,8 @@ export const studentRoutes = [
   {
     path: '/:lang(en|fr|kh)/student',
     name: 'StudentLayout',
-    meta: { requiresAuth: true, role: 'student' },
-    beforeEnter: requireRole('student'),
+    meta: { requiresAuth: true, role: 'Student' },
+    beforeEnter: requireRole('Student'),
     component: () => import('@/views/students/Dashboard.vue'),
     children: [
       // Redirect student root to overview
@@ -29,7 +29,15 @@ export const studentRoutes = [
         path: 'leave-request',
         name: 'StudentLeaveRequest',
         component: () => import('@/views/students/LeaveRequest.vue'),
+        meta: { title: 'Leave Request' }
       },
+      {
+        path: 'student-profile',
+        name: 'StudentProfile',
+        component: () => import('@/views/students/StudentProfile.vue'),
+        meta: { title: 'Student Profile' }
+      },
+      
       // Catch-all route for invalid student paths
       {
         path: ':pathMatch(.*)*',

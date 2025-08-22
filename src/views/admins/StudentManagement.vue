@@ -1,30 +1,37 @@
 <template>
   <div class="flex flex-col gap-4 py-5">
     <!-- Top bar -->
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between px-5">
+    <div
+      class="flex flex-col md:flex-row md:items-center md:justify-between px-5"
+    >
       <!-- Search -->
       <div class="relative max-w-md w-full">
-        <input v-model="search" type="text" placeholder="Search"
-          class="w-full rounded-xl border border-gray-300 pl-10 pr-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500" />
+        <input
+          v-model="search"
+          type="text"
+          placeholder="Search"
+          class="w-full rounded-xl border border-gray-300 pl-10 pr-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
+        />
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-              d="M21 21l-4.35-4.35M10 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z" />
-          </svg>
+          <Search />
         </span>
       </div>
 
       <!-- Button -->
       <div class="flex gap-3">
-        <button @click="openAdd"
-          class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition">
+        <button
+          @click="openAdd"
+          class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition"
+        >
           <Plus />
           Add Student
         </button>
 
         <!-- Export -->
-        <button @click="exportCsv"
-          class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 transition">
+        <button
+          @click="exportCsv"
+          class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 transition"
+        >
           <Download />
           Export
         </button>
@@ -32,321 +39,470 @@
     </div>
 
     <!-- Filters -->
-    <div class="flex flex-wrap items-center gap-3 px-5">
-      <div v-for="f in filterDefs" :key="f.key" class="relative">
-        <!-- pill as trigger -->
-        <button type="button"
-          class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-2 py-1.5 cursor-pointer hover:bg-gray-50"
-          @click="toggleDropdown(f.key)">
-          <span class="text-sm font-bold">
-            {{ filters[f.key] === 'All' ? f.label : filters[f.key] }}
+    <StudentFilterRole
+      :filter-defs="filterDefs"
+      @update:filters="handleFiltersUpdate"
+      @clear-filters="handleClearFilters"
+    />
 
-          </span>
-          <ChevronDown class="transition-transform duration-200" :class="{ 'rotate-180': activeDropdown === f.key }" />
-        </button>
-
-        <!-- dropdown menu -->
-        <div v-if="activeDropdown === f.key"
-          class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
-          <ul class="py-1 max-h-60 overflow-auto">
-            <li v-for="opt in f.options" :key="opt">
-              <button type="button" class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                @click="selectOption(f.key, opt)">
-                {{ opt }}
-              </button>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <button @click="clearFilters" class="ml-auto text-sm text-gray-600 hover:text-gray-900">
-        Clear
-      </button>
-    </div>
-
-
-    <!-- Table -->
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white">
-      <table class="min-w-full divide-y divide-gray-200">
-        <thead class="bg-gray-50">
-          <tr class="text-xs uppercase text-gray-500">
-            <th class="w-10 px-3 py-3">
-              <input type="checkbox" v-model="selectAll" @change="toggleSelectAll" />
-            </th>
-            <th class="px-3 py-3 text-left font-medium">ID</th>
-            <th class="px-3 py-3 text-left font-medium">Fullname</th>
-            <th class="px-3 py-3 text-left font-medium">Last/Firstname</th>
-            <th class="px-3 py-3 text-left font-medium">Date of Birth</th>
-            <th class="px-3 py-3 text-left font-medium">Gender</th>
-            <th class="px-3 py-3 text-left font-medium">Department</th>
-            <th class="px-3 py-3 text-left font-medium">Section</th>
-            <th class="px-3 py-3 text-left font-medium">Grade</th>
-            <th class="px-3 py-3 text-left font-medium">Action</th>
-          </tr>
-        </thead>
-
-        <tbody class="divide-y divide-gray-100 text-sm">
-          <tr v-for="row in pagedRows" :key="row.id" class="hover:bg-gray-50">
-            <td class="px-3 py-3">
-              <input type="checkbox" v-model="selectedIds" :value="row.id" />
-            </td>
-            <td class="px-3 py-3 text-gray-700">
-              <span class="font-medium text-gray-700">#{{ row.id }}</span>
-            </td>
-            <td class="px-3 py-3 text-gray-700">{{ row.fullname }}</td>
-            <td class="px-3 py-3 text-gray-700">{{ row.lastname }} {{ row.firstname }}</td>
-            <td class="px-3 py-3 text-gray-700">{{ row.dob }}</td>
-            <td class="px-3 py-3 text-gray-700">{{ row.gender }}</td>
-            <td class="px-3 py-3 text-gray-700">{{ row.department }}</td>
-            <td class="px-3 py-3 text-gray-700">{{ row.section }}</td>
-            <td class="px-3 py-3 text-gray-700">
-              <span class="inline-flex items-center gap-1">
-                <span class="text-xs text-gray-500">{{ row.gradeCount }} time</span>
-                <span class="rounded-md bg-blue-50 text-blue-600 text-xs px-2 py-0.5">{{ row.grade }}</span>
-              </span>
-            </td>
-            <td class="px-3 py-3 text-gray-700">
-              <div class="flex items-center gap-2">
-                <button
-                  class="inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 px-2.5 py-1.5"
-                  title="View" @click="view(row)">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="size-4" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 5c-7 0-10 7-10 7s3 7 10 7 10-7 10-7-3-7-10-7Zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10Z" />
-                  </svg>
-                </button>
-                <button
-                  class="inline-flex items-center justify-center rounded-md border border-blue-200 text-blue-600 hover:bg-blue-50 px-2.5 py-1.5"
-                  title="Edit" @click="edit(row)">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="size-4" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25Zm2 2h-.5v-.5l9.6-9.6.5.5-9.6 9.6Z" />
-                    <path
-                      d="M20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z" />
-                  </svg>
-                </button>
-                <button
-                  class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5"
-                  title="Delete" @click="remove(row)">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="size-4" viewBox="0 0 24 24" fill="currentColor">
-                    <path
-                      d="M9 3h6a1 1 0 0 1 1 1v1h4a1 1 0 1 1 0 2h-1v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7H4a1 1 0 1 1 0-2h4V4a1 1 0 0 1 1-1Zm1 4a1 1 0 1 0-2 0v10a1 1 0 1 0 2 0V7Zm6 0a1 1 0 1 0-2 0v10a1 1 0 1 0 2 0V7Z" />
-                  </svg>
-                </button>
-              </div>
-            </td>
-          </tr>
-
-          <tr v-if="!pagedRows.length">
-            <td colspan="10" class="px-3 py-12 text-center text-gray-500">
-              No students found.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <!-- Student Table -->
+    <StudentTable
+      :students="pagedRows"
+      :selected-ids="selectedIds"
+      :sort-field="currentSortField"
+      :sort-direction="currentSortDirection"
+      :columns="tableColumns"
+      :loading="loading"
+      @view="view"
+      @edit="edit"
+      @delete="remove"
+      @select="handleRowSelect"
+      @selectAll="handleSelectAll"
+      @sort="handleSort"
+    />
 
     <!-- Pagination -->
-    <div class="flex items-center justify-center gap-2">
-      <div class="text-sm text-gray-600">
-        Showing <span class="font-medium">{{ pageStart + 1 }}</span>–<span class="font-medium">{{ pageEnd }}</span>
-        of <span class="font-medium">{{ filteredRows.length }}</span>
-      </div>
-
-      <div class="flex items-center gap-1">
-        <button
-          class="min-w-9 h-9 px-3 rounded-lg bg-white border border-gray-300 text-gray-700 disabled:opacity-50 hover:bg-gray-50"
-          :disabled="page === 1" @click="page = 1">«</button>
-        <button
-          class="min-w-9 h-9 px-3 rounded-lg bg-white border border-gray-300 text-gray-700 disabled:opacity-50 hover:bg-gray-50"
-          :disabled="page === 1" @click="page--">Prev</button>
-
-        <button v-for="n in pagesToShow" :key="n" class="min-w-9 h-9 px-3 rounded-lg text-sm"
-          :class="n === page ? 'bg-blue-600 text-white' : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'"
-          @click="page = n">
-          {{ n }}
-        </button>
-
-        <button
-          class="min-w-9 h-9 px-3 rounded-lg bg-white border border-gray-300 text-gray-700 disabled:opacity-50 hover:bg-gray-50"
-          :disabled="page === totalPages" @click="page++">Next</button>
-        <button
-          class="min-w-9 h-9 px-3 rounded-lg bg-white border border-gray-300 text-gray-700 disabled:opacity-50 hover:bg-gray-50"
-          :disabled="page === totalPages" @click="page = totalPages">»</button>
-
-        <select v-model.number="pageSize" class="ml-2 rounded-lg border border-gray-300 text-sm px-2 py-1.5">
-          <option :value="10">10</option>
-          <option :value="25">25</option>
-          <option :value="50">50</option>
-        </select>
-      </div>
-    </div>
+    <Pagination
+      v-model:current-page="page"
+      v-model:page-size="pageSize"
+      :total-items="filteredRows.length"
+      :page-size-options="[10, 25, 50, 100]"
+      item-label="students"
+      @page-change="handlePageChange"
+      @page-size-change="handlePageSizeChange"
+    />
 
     <!-- Add Student Modal -->
-    <AddStudentModal :showAdd="showAddModal" :rows="rows" :filterDefs="filterDefs" @close="closeAddModal" />
+    <AddStudentModal
+      :showAdd="showAddModal"
+      :rows="rows"
+      :filterDefs="filterDefs"
+      @close="closeAddModal"
+      @save="handleAddSave"
+    />
+
+    <!-- Edit Student Modal -->
+    <EditStudentModal
+      v-model="showEditModal"
+      :student="selectedStudent"
+      :academic-years="['2022-2023', '2023-2024', '2024-2025']"
+      :promotion-options="['Promoted', 'Repeat']"
+      :degree-options="['Bachelor', 'Associate', 'Master']"
+      :departments="['ITC', 'Business', 'Arts']"
+      :branches="['Battambang', 'Phnom Penh']"
+      @save="handleEditSave"
+      @promote="handlePromoteStudent"
+    />
+
+    <!-- View Student Modal -->
+    <ViewStudentModal v-model="showViewModal" :student="viewStudent" />
   </div>
 </template>
 
 <script setup>
-import { ChevronDown, Download, Plus } from 'lucide-vue-next'
-import { ref, reactive, computed, watch } from 'vue'
-import AddStudentModal from '@/components/admins/AddStudentModal.vue'
+import { Download, Plus, Search } from "lucide-vue-next";
+import { ref, computed, watch, onMounted } from "vue";
+import AddStudentModal from "@/components/admins/AddStudentModal.vue";
+import EditStudentModal from "@/components/admins/EditStudentModal.vue";
+import ViewStudentModal from "@/components/admins/ViewStudentModal.vue";
+import StudentFilterRole from "@/components/admins/StudentFilterRole.vue";
+import StudentTable from "@/components/admins/StudentTable.vue";
+import Pagination from "@/components/features/Pagination.vue";
+import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
 
-/** ------- Fake data (replace with API) ------- */
-const rows = ref(
-  Array.from({ length: 53 }).map((_, i) => ({
-    id: String(109833 + i),
-    fullname: 'Piseth',
-    firstname: 'Aba',
-    lastname: 'ABA',
-    dob: new Date(2023, Math.floor(Math.random() * 12), 1 + Math.floor(Math.random() * 28)).toLocaleDateString(),
-    gender: Math.random() > 0.5 ? 'M' : 'F',
-    department: 'ITC',
-    section: ['RTC', 'RTA', 'RTB'][Math.floor(Math.random() * 3)],
-    gradeCount: 1,
-    grade: ['A', 'B', 'C'][Math.floor(Math.random() * 3)],
-  }))
-)
+/** ------- Load student data from API ------- */
+const rows = ref([]);
+const loading = ref(false);
+
+onMounted(async () => {
+  await loadStudents();
+});
+
+const loadStudents = async () => {
+  loading.value = true;
+  try {
+    const result = await StudentCRUD.getAllStudents();
+    if (result.success) {
+      rows.value = result.data;
+    } else {
+      console.error("Failed to load students:", result.error);
+    }
+  } catch (error) {
+    console.error("Error loading students:", error);
+  } finally {
+    loading.value = false;
+  }
+};
 
 /** ------- Search + Filters ------- */
-/** ------- Search + Filters ------- */
-const search = ref('')
+const search = ref("");
 
 // Add Student Modal state
-const showAddModal = ref(false)
+const showAddModal = ref(false);
+
+// Edit Student Modal state
+const showEditModal = ref(false);
+const selectedStudent = ref(null);
+
+// View Student Modal state
+const showViewModal = ref(false);
+const viewStudent = ref(null);
 
 const openAdd = () => {
-  showAddModal.value = true
-}
+  showAddModal.value = true;
+};
 
 const closeAddModal = () => {
-  showAddModal.value = false
-}
+  showAddModal.value = false;
+};
 
-const activeDropdown = ref(null)
-const toggleDropdown = (key) => {
-  activeDropdown.value = activeDropdown.value === key ? null : key
-}
-const selectOption = (key, val) => {
-  filters[key] = val
-  activeDropdown.value = null
-}
+const handleAddSave = async (studentData) => {
+  try {
+    const result = await StudentCRUD.createStudent(studentData);
+    if (result.success) {
+      // Add to local data at the beginning of the array
+      rows.value.unshift(result.data);
+      console.log("Student created successfully");
+    } else {
+      console.error("Failed to create student:", result.error);
+    }
+  } catch (error) {
+    console.error("Error creating student:", error);
+  }
+  closeAddModal();
+};
+
+const openEdit = (student) => {
+  selectedStudent.value = student;
+  showEditModal.value = true;
+};
+
+const closeEditModal = () => {
+  showEditModal.value = false;
+  selectedStudent.value = null;
+};
+
+const handleEditSave = async (updatedStudent) => {
+  try {
+    const result = await StudentCRUD.updateStudent(
+      updatedStudent.id,
+      updatedStudent
+    );
+    if (result.success) {
+      // Update local data
+      const index = rows.value.findIndex((s) => s.id === updatedStudent.id);
+      if (index !== -1) {
+        rows.value[index] = result.data;
+      }
+      console.log("Student updated successfully");
+    } else {
+      console.error("Failed to update student:", result.error);
+    }
+  } catch (error) {
+    console.error("Error updating student:", error);
+  }
+  closeEditModal();
+};
+
+const handlePromoteStudent = async (promotionData) => {
+  try {
+    const result = await StudentCRUD.patchStudent(promotionData.id, {
+      academic_year: promotionData.academic_year,
+      promotion: promotionData.promotion,
+      grade: promotionData.grade,
+    });
+    if (result.success) {
+      // Update local data
+      const index = rows.value.findIndex((s) => s.id === promotionData.id);
+      if (index !== -1) {
+        rows.value[index] = result.data;
+      }
+      console.log("Student promoted successfully");
+    } else {
+      console.error("Failed to promote student:", result.error);
+    }
+  } catch (error) {
+    console.error("Error promoting student:", error);
+  }
+  closeEditModal();
+};
+
+const openView = (student) => {
+  // Create academic history data for the view modal
+  const studentWithHistory = {
+    ...student,
+    address:
+      student.current_address ||
+      student.permanent_address ||
+      "No address provided",
+    sub_department: student.section || "N/A",
+    photo_url: student.photo_url || "",
+    academic_history: {
+      "2022-2023": {
+        gpa_year: 3.5,
+        sem1: [
+          { subject: "Mathematics", credit: 3, absence: 2, score: 85 },
+          { subject: "Physics", credit: 4, absence: 1, score: 90 },
+          { subject: "Chemistry", credit: 3, absence: 0, score: 88 },
+        ],
+        sem2: [
+          { subject: "English", credit: 2, absence: 1, score: 92 },
+          { subject: "Programming", credit: 4, absence: 0, score: 95 },
+          { subject: "Database", credit: 3, absence: 1, score: 87 },
+        ],
+      },
+      "2023-2024": {
+        gpaYear: 3.7,
+        sem1: [
+          { subject: "Advanced Math", credit: 3, absence: 1, score: 88 },
+          { subject: "Data Structures", credit: 4, absence: 0, score: 93 },
+          { subject: "Networks", credit: 3, absence: 2, score: 85 },
+        ],
+        sem2: [
+          { subject: "Web Development", credit: 4, absence: 0, score: 96 },
+          { subject: "Software Engineering", credit: 3, absence: 1, score: 89 },
+          { subject: "Mobile Development", credit: 3, absence: 0, score: 91 },
+        ],
+      },
+    },
+  };
+
+  viewStudent.value = studentWithHistory;
+  showViewModal.value = true;
+};
+
+const closeViewModal = () => {
+  showViewModal.value = false;
+  viewStudent.value = null;
+};
+
+// Filter handling
+const filters = ref({
+  academic_year: "2024-2025",
+  department: "All",
+  section: "All",
+  origin: "All",
+  gender: "All",
+  grade: "All",
+  promotion: "All",
+  shift: "All",
+  score_range: "All",
+  pass_fail: "All",
+});
+
+const handleFiltersUpdate = (newFilters) => {
+  filters.value = { ...newFilters };
+};
+
+const handleClearFilters = () => {
+  search.value = "";
+};
 
 // 1) Define filterDefs first
 const filterDefs = [
-  { key: 'academicYear', label: 'Academic Year', options: ['All', '2022-2023', '2023-2024', '2024-2025'] },
-  { key: 'department', label: 'Department', options: ['All', 'ITC', 'Business', 'Arts'] },
-  { key: 'section', label: 'Section', options: ['All', 'RTC', 'RTA', 'RTB'] },
-  { key: 'origin', label: 'Origin', options: ['All', 'Local', 'International'] },
-  { key: 'gender', label: 'Gender', options: ['All', 'M', 'F'] },
-  { key: 'grade', label: 'Grade', options: ['All', 'A', 'B', 'C', 'D', 'F'] },
-  { key: 'promotion', label: 'Promotion', options: ['All', 'Promoted', 'Repeat'] },
-  { key: 'shift', label: 'Shift', options: ['All', 'Morning', 'Afternoon', 'Evening'] },
-  { key: 'scoreRange', label: 'Score Range', options: ['All', '90-100', '80-89', '70-79', '<70'] },
-  { key: 'passfail', label: 'Pass/Fail', options: ['All', 'Pass', 'Fail'] },
-]
-
-// 2) Now safe to read filterDefs
-const getCurrentAcademicYear = () => {
-  const ay = filterDefs.find(f => f.key === 'academicYear')
-  const years = (ay?.options || []).filter(o => o !== 'All')
-  return years.length ? years[years.length - 1] : 'All'
-}
-
-// 3) Init filters
-const filters = reactive({
-  academicYear: getCurrentAcademicYear(), // e.g. "2024-2025"
-  department: 'All',
-  section: 'All',
-  origin: 'All',
-  gender: 'All',
-  grade: 'All',
-  promotion: 'All',
-  shift: 'All',
-  scoreRange: 'All',
-  passfail: 'All',
-})
-
-// 4) Keep AY on clear
-function clearFilters() {
-  Object.assign(filters, {
-    academicYear: getCurrentAcademicYear(),
-    department: 'All',
-    section: 'All',
-    origin: 'All',
-    gender: 'All',
-    grade: 'All',
-    promotion: 'All',
-    shift: 'All',
-    scoreRange: 'All',
-    passfail: 'All',
-  })
-  search.value = ''
-}
-
-
+  {
+    key: "academic_year",
+    label: "Academic Year",
+    options: ["All", "2022-2023", "2023-2024", "2024-2025"],
+  },
+  {
+    key: "program",
+    label: "Program",
+    options: ["All", "Bachelor", "Associate", "Master"],
+  },
+  {
+    key: "department",
+    label: "Department",
+    options: ["All", "ITC", "Business", "Arts"],
+  },
+  { key: "section", label: "Section", options: ["All", "RTC", "RTA", "RTB"] },
+  {
+    key: "origin",
+    label: "Origin",
+    options: ["All", "Local", "International"],
+  },
+  { key: "gender", label: "Gender", options: ["All", "M", "F"] },
+  { key: "grade", label: "Grade", options: ["All", "A", "B", "C", "D", "F"] },
+  {
+    key: "promotion",
+    label: "Promotion",
+    options: ["All", "Promoted", "Repeat"],
+  },
+  {
+    key: "shift",
+    label: "Shift",
+    options: ["All", "Morning", "Afternoon", "Evening"],
+  },
+  {
+    key: "score_range",
+    label: "Score Range",
+    options: ["All", "90-100", "80-89", "70-79", "<70"],
+  },
+  { key: "pass_fail", label: "Pass/Fail", options: ["All", "Pass", "Fail"] },
+];
 
 /** ------- Selection ------- */
-const selectedIds = ref([])
-const selectAll = ref(false)
-function toggleSelectAll() {
-  if (selectAll.value) selectedIds.value = filteredRows.value.map(r => r.id)
-  else selectedIds.value = []
-}
+const selectedIds = ref([]);
+
+// Table configuration
+const tableColumns = ref([
+  { key: "id", label: "ID", visible: true, sortable: true },
+  { key: "full_name", label: "Khmer Fullname", visible: true, sortable: true },
+  { key: "latin_name", label: "Latin Fullname", visible: true, sortable: true },
+  { key: "date_of_birth", label: "Date of Birth", visible: true, sortable: true },
+  { key: "gender", label: "Gender", visible: true, sortable: false },
+  { key: "department", label: "Department", visible: true, sortable: true },
+  { key: "section", label: "Section", visible: true, sortable: true },
+  { key: "grade", label: "Grade", visible: true, sortable: true },
+]);
+
+// Sorting state
+const currentSortField = ref("");
+const currentSortDirection = ref("asc");
+
+// Table event handlers
+const handleRowSelect = (studentId) => {
+  if (selectedIds.value.includes(studentId)) {
+    selectedIds.value = selectedIds.value.filter((id) => id !== studentId);
+  } else {
+    selectedIds.value.push(studentId);
+  }
+};
+
+const handleSelectAll = (ids) => {
+  selectedIds.value = ids;
+};
+
+const handleSort = ({ field, direction }) => {
+  currentSortField.value = field;
+  currentSortDirection.value = direction;
+
+  // Apply sorting to the data
+  if (field && direction) {
+    rows.value.sort((a, b) => {
+      let aVal = a[field];
+      let bVal = b[field];
+
+      // Handle different data types
+      if (typeof aVal === "string") {
+        aVal = aVal.toLowerCase();
+        bVal = bVal.toLowerCase();
+      }
+
+      if (aVal < bVal) return direction === "asc" ? -1 : 1;
+      if (aVal > bVal) return direction === "asc" ? 1 : -1;
+      return 0;
+    });
+  }
+};
 
 /** ------- Filtering / Searching ------- */
 const filteredRows = computed(() => {
-  let list = rows.value
+  let list = rows.value;
 
-  const q = search.value.trim().toLowerCase()
+  const q = search.value.trim().toLowerCase();
   if (q) {
-    list = list.filter(r =>
-      r.id.toLowerCase().includes(q) ||
-      r.fullname.toLowerCase().includes(q) ||
-      r.firstname.toLowerCase().includes(q) ||
-      r.lastname.toLowerCase().includes(q) ||
-      r.department.toLowerCase().includes(q)
-    )
+    list = list.filter(
+      (r) =>
+        r.id.toLowerCase().includes(q) ||
+        r.full_name.toLowerCase().includes(q) ||
+        r.first_name.toLowerCase().includes(q) ||
+        r.last_name.toLowerCase().includes(q) ||
+        r.latin_name.toLowerCase().includes(q) ||
+        r.khmer_name.toLowerCase().includes(q) ||
+        r.department.toLowerCase().includes(q)
+    );
   }
 
-  if (filters.section !== 'All') list = list.filter(r => r.section === filters.section)
-  if (filters.gender !== 'All') list = list.filter(r => r.gender === filters.gender)
-  if (filters.grade !== 'All') list = list.filter(r => r.grade === filters.grade)
+  if (filters.value.section !== "All")
+    list = list.filter((r) => r.section === filters.value.section);
+  if (filters.value.gender !== "All")
+    list = list.filter((r) => r.gender === filters.value.gender);
+  if (filters.value.grade !== "All")
+    list = list.filter((r) => r.grade === filters.value.grade);
 
-  return list
-})
+  return list;
+});
 
 /** ------- Pagination ------- */
-const page = ref(1)
-const pageSize = ref(25)
-const totalPages = computed(() => Math.max(1, Math.ceil(filteredRows.value.length / pageSize.value)))
-const pageStart = computed(() => (page.value - 1) * pageSize.value)
-const pageEnd = computed(() => Math.min(filteredRows.value.length, pageStart.value + pageSize.value))
-const pagedRows = computed(() => filteredRows.value.slice(pageStart.value, pageEnd.value))
-const pagesToShow = computed(() => {
-  const range = []
-  const max = totalPages.value
-  const cur = page.value
-  const start = Math.max(1, cur - 2)
-  const end = Math.min(max, cur + 2)
-  for (let n = start; n <= end; n++) range.push(n)
-  return range
-})
-watch([filteredRows, pageSize], () => { page.value = 1 })
+const page = ref(1);
+const pageSize = ref(25);
+
+const pagedRows = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return filteredRows.value.slice(start, start + pageSize.value);
+});
+
+watch([filteredRows, pageSize], () => {
+  page.value = 1;
+});
+
+// Pagination event handlers
+const handlePageChange = (paginationData) => {
+  // The page is already updated via v-model, but we can add additional logic here if needed
+  console.log("Page changed:", paginationData);
+};
+
+const handlePageSizeChange = (paginationData) => {
+  // The pageSize is already updated via v-model, but we can add additional logic here if needed
+  console.log("Page size changed:", paginationData);
+};
 
 /** ------- Actions ------- */
-function view(row) { console.log('view', row) }
-function edit(row) { console.log('edit', row) }
-function remove(row) { rows.value = rows.value.filter(r => r.id !== row.id) }
+function view(row) {
+  openView(row);
+}
+function edit(row) {
+  openEdit(row);
+}
+
+const remove = async (row) => {
+  try {
+    const result = await StudentCRUD.deleteStudent(row.id);
+    if (result.success) {
+      // Remove from local data
+      rows.value = rows.value.filter((r) => r.id !== row.id);
+      console.log("Student deleted successfully");
+    } else {
+      console.error("Failed to delete student:", result.error);
+    }
+  } catch (error) {
+    console.error("Error deleting student:", error);
+  }
+};
 function exportCsv() {
-  const header = ['ID', 'Fullname', 'Last/Firstname', 'DOB', 'Gender', 'Department', 'Section', 'Grade Count', 'Grade']
-  const body = filteredRows.value.map(r => [r.id, r.fullname, `${r.lastname} ${r.firstname}`, r.dob, r.gender, r.department, r.section, r.gradeCount, r.grade])
-  const csv = [header, ...body].map(r => r.map(x => `"${String(x).replaceAll('"', '""')}"`).join(',')).join('\n')
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'students.csv'
-  a.click()
-  URL.revokeObjectURL(url)
+  const header = [
+    "ID",
+    "Khmer Fullname",
+    "Latin Fullname",
+    "DOB",
+    "Gender",
+    "Department",
+    "Section",
+    "Grade Count",
+    "Grade",
+  ];
+  const body = filteredRows.value.map((r) => [
+    r.id,
+    r.full_name,
+    r.latin_name,
+    r.date_of_birth,
+    r.gender,
+    r.department,
+    r.section,
+    r.grade_count,
+    r.grade,
+  ]);
+  const csv = [header, ...body]
+    .map((r) => r.map((x) => `"${String(x).replaceAll('"', '""')}"`).join(","))
+    .join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "students.csv";
+  a.click();
+  URL.revokeObjectURL(url);
 }
 </script>
 
