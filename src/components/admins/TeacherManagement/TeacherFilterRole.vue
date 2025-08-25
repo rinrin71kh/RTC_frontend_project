@@ -36,8 +36,8 @@ const originOptions = computed(() => [
 
 // Get current academic year as default
 const getCurrentAcademicYear = () => {
-  const currentYear = new Date().getFullYear();
-  return `${currentYear}-${currentYear + 1}`;
+  // Return the actual current academic year that exists in the data
+  return "2024-2025";
 };
 
 // Teacher-specific filter definitions matching the image
@@ -51,7 +51,7 @@ const teacherFilterDefinitions = computed(() => {
     {
       key: "academic_year",
       label: "Academic Year",
-      options: ["All", "2022-2023", "2023-2024", "2024-2025", "2025-2026"],
+      options: ["All", "2022-2023", "2023-2024", "2024-2025"],
     },
     {
       key: "program",

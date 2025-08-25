@@ -55,6 +55,11 @@ export const adminRoutes = [
         component: () => import('@/views/admins/GroupManagement.vue'),
       },
       {
+        path: 'location',
+        name: 'AdminLocationManagement',
+        component: () => import('@/views/admins/LocationManagement.vue'),
+      },
+      {
         path: 'timetable',
         name: 'AdminTimeTable',
         component: () => import('@/views/admins/TimeTable.vue'),

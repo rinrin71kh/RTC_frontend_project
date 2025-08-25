@@ -1,41 +1,8 @@
-import axios from 'axios'
 
-// Base API configuration
-const API_BASE_URL = 'http://localhost:3000'
-const GROUPS_ENDPOINT = '/groups' // Groups endpoint
+import api from './axios.js'
 
-// Create axios instance with default config
-const apiClient = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 10000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-})
-
-// Request interceptor for debugging
-apiClient.interceptors.request.use(
-  (config) => {
-    console.log(`🚀 API Request: ${config.method?.toUpperCase()} ${config.url}`)
-    return config
-  },
-  (error) => {
-    console.error('❌ Request Error:', error)
-    return Promise.reject(error)
-  }
-)
-
-// Response interceptor for error handling
-apiClient.interceptors.response.use(
-  (response) => {
-    console.log(`✅ API Response: ${response.status} ${response.config.url}`)
-    return response
-  },
-  (error) => {
-    console.error('❌ Response Error:', error.response?.data || error.message)
-    return Promise.reject(error)
-  }
-)
+// Use the backend API endpoint for groups (adjust as needed for your backend)
+const GROUPS_ENDPOINT = '/groups';
 
 /**
  * Group CRUD Operations API
@@ -50,11 +17,11 @@ export const GroupCRUD = {
    */
   async getAllGroups(params = {}) {
     try {
-      const response = await apiClient.get(GROUPS_ENDPOINT, { params })
+      const response = await api.get('/groups/get_all_groups', { params })
       return {
         success: true,
-        data: response.data,
-        total: response.data.length,
+        data: response.data.groups.data,
+        total: response.data.groups.total,
         message: 'Groups fetched successfully'
       }
     } catch (error) {
@@ -75,7 +42,7 @@ export const GroupCRUD = {
    */
   async getGroupById(groupId) {
     try {
-      const response = await apiClient.get(`${GROUPS_ENDPOINT}/${groupId}`)
+      const response = await api.get(`/groups/${groupId}`)
       return {
         success: true,
         data: response.data,
@@ -99,23 +66,7 @@ export const GroupCRUD = {
    */
   async createGroup(groupData) {
     try {
-      // Generate new ID (you might want to implement a better ID generation strategy)
-      const existingGroups = await GroupCRUD.getAllGroups()
-      const maxId = existingGroups.data.reduce((max, group) => {
-        const currentId = parseInt(group.id.replace('G', ''))
-        return currentId > max ? currentId : max
-      }, 0)
-      
-      const newGroup = {
-        ...groupData,
-        id: `G${String(maxId + 1).padStart(3, '0')}`,
-        status: 'Active',
-        student_ids: groupData.student_ids || [],
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      }
-
-      const response = await apiClient.post(GROUPS_ENDPOINT, newGroup)
+      const response = await api.post(GROUPS_ENDPOINT, groupData)
       return {
         success: true,
         data: response.data,
@@ -182,10 +133,7 @@ export const GroupCRUD = {
    */
   async updateGroup(groupId, updateData) {
     try {
-      const response = await apiClient.put(`${GROUPS_ENDPOINT}/${groupId}`, {
-        ...updateData,
-        updated_at: new Date().toISOString()
-      })
+      const response = await api.put(`/groups/update_group/${groupId}`, updateData)
       return {
         success: true,
         data: response.data,
@@ -210,24 +158,7 @@ export const GroupCRUD = {
    */
   async addStudentsToGroup(groupId, studentIds) {
     try {
-      // First get the current group
-      const groupResult = await GroupCRUD.getGroupById(groupId)
-      if (!groupResult.success) {
-        return groupResult
-      }
-
-      const currentGroup = groupResult.data
-      const updatedStudentIds = [...new Set([...currentGroup.student_ids, ...studentIds])] // Remove duplicates
-
-      // Update the group with new student IDs
-      const response = await apiClient.patch(`${GROUPS_ENDPOINT}/${groupId}`, {
-        student_ids: updatedStudentIds,
-        updated_at: new Date().toISOString()
-      })
-
-      // Update students to add group reference
-      await GroupCRUD.updateStudentsGroup(studentIds, groupId)
-
+      const response = await api.patch(`/groups/assign_multiple_users/add_students/${groupId}`, { student_ids: studentIds })
       return {
         success: true,
         data: response.data,
@@ -252,24 +183,7 @@ export const GroupCRUD = {
    */
   async removeStudentsFromGroup(groupId, studentIds) {
     try {
-      // First get the current group
-      const groupResult = await GroupCRUD.getGroupById(groupId)
-      if (!groupResult.success) {
-        return groupResult
-      }
-
-      const currentGroup = groupResult.data
-      const updatedStudentIds = currentGroup.student_ids.filter(id => !studentIds.includes(id))
-
-      // Update the group
-      const response = await apiClient.patch(`${GROUPS_ENDPOINT}/${groupId}`, {
-        student_ids: updatedStudentIds,
-        updated_at: new Date().toISOString()
-      })
-
-      // Update students to remove group reference
-      await GroupCRUD.updateStudentsGroup(studentIds, null)
-
+      const response = await api.patch(`/groups/remove_multiple_from_group/remove_students/${groupId}`, { student_ids: studentIds })
       return {
         success: true,
         data: response.data,
@@ -292,21 +206,7 @@ export const GroupCRUD = {
    * @param {string|null} groupId - Group ID to assign (or null to remove)
    * @returns {Promise<void>}
    */
-  async updateStudentsGroup(studentIds, groupId) {
-    try {
-      const promises = studentIds.map(studentId => 
-        axios.patch(`${API_BASE_URL}/users/${studentId}`, {
-          group: groupId,
-          updated_at: new Date().toISOString()
-        })
-      )
-      
-      await Promise.all(promises)
-      console.log(`Updated ${studentIds.length} students with group: ${groupId}`)
-    } catch (error) {
-      console.error('Failed to update students group reference:', error)
-    }
-  },
+  // No updateStudentsGroup needed; handled by backend endpoints
 
   /**
    * DELETE GROUP
@@ -316,13 +216,7 @@ export const GroupCRUD = {
    */
   async deleteGroup(groupId) {
     try {
-      // First remove group reference from all students in this group
-      const groupResult = await GroupCRUD.getGroupById(groupId)
-      if (groupResult.success && groupResult.data.student_ids.length > 0) {
-        await GroupCRUD.updateStudentsGroup(groupResult.data.student_ids, null)
-      }
-
-      await apiClient.delete(`${GROUPS_ENDPOINT}/${groupId}`)
+      await api.delete(`/groups/delete_group/${groupId}`)
       return {
         success: true,
         data: null,
@@ -346,36 +240,11 @@ export const GroupCRUD = {
    */
   async searchGroups(searchCriteria) {
     try {
-      const params = {}
-      
-      // Build query parameters for json-server
-      if (searchCriteria.q) {
-        params.q = searchCriteria.q // Full-text search
-      }
-      if (searchCriteria.department) {
-        params.department = searchCriteria.department
-      }
-      if (searchCriteria.program) {
-        params.program = searchCriteria.program
-      }
-      if (searchCriteria.section) {
-        params.section = searchCriteria.section
-      }
-      if (searchCriteria.shift) {
-        params.shift = searchCriteria.shift
-      }
-      if (searchCriteria.academic_year) {
-        params.academic_year = searchCriteria.academic_year
-      }
-      if (searchCriteria.status) {
-        params.status = searchCriteria.status
-      }
-
-      const response = await apiClient.get(GROUPS_ENDPOINT, { params })
+      const response = await api.get('/groups/search_groups', { params: searchCriteria })
       return {
         success: true,
-        data: response.data,
-        total: response.data.length,
+        data: response.data.groups.data,
+        total: response.data.groups.total,
         message: 'Search completed successfully'
       }
     } catch (error) {
@@ -396,13 +265,13 @@ export const GroupCRUD = {
    */
   async getGroupsByDepartment(department) {
     try {
-      const response = await apiClient.get(GROUPS_ENDPOINT, {
+      const response = await api.get('/groups/filter_group_by_department', {
         params: { department }
       })
       return {
         success: true,
-        data: response.data,
-        total: response.data.length,
+        data: response.data.groups,
+        total: response.data.groups.length,
         message: `Groups from ${department} department fetched successfully`
       }
     } catch (error) {

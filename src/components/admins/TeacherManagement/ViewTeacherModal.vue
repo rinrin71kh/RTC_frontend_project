@@ -1,156 +1,250 @@
 <template>
   <transition name="fade">
-    <div v-if="modelValue" class="fixed inset-0 z-50">
-      <!-- backdrop -->
-      <div class="absolute inset-0 bg-black/40" @click="closeModal"></div>
+    <div v-if="modelValue" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+      <div class="relative">
 
-      <!-- dialog -->
-      <div class="absolute inset-0 flex items-center justify-center p-4">
-        <div
-          role="dialog"
-          aria-modal="true"
-          class="w-full max-w-4xl rounded-2xl bg-white shadow-xl"
-        >
-          <!-- header -->
-          <div class="flex items-center justify-between px-5 py-4 border-b">
-            <h3 class="text-lg font-semibold">Teacher Details</h3>
-            <button class="p-2 rounded-md hover:bg-gray-100" @click="closeModal">
-              <X class="w-5 h-5" />
-            </button>
+        <div class="bg-white rounded-lg max-w-4xl w-full shadow-2xl max-h-[80vh] overflow-hidden">
+          <!-- Header -->
+          <div class="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-3 border-b border-gray-200">
+            <div class="flex items-end gap-1">
+              <div class="flex items-center gap-3">
+                <h3 class="text-xl font-bold text-gray-800">Teacher Profile</h3>
+              </div>
+              <div class="text-sm text-gray-500">
+                View Details
+              </div>
+            </div>
           </div>
 
-          <!-- body -->
-          <div class="px-6 py-5 max-h-[70vh] overflow-y-auto">
-            <div v-if="teacher" class="space-y-6">
-              <!-- Teacher Photo and Basic Info -->
-              <div class="flex items-start gap-6">
-                <div class="flex-shrink-0">
-                  <div class="w-32 h-40 bg-gray-200 rounded-lg flex items-center justify-center">
-                    <img 
-                      v-if="teacher.photo_url" 
-                      :src="teacher.photo_url" 
-                      :alt="teacher.full_name"
-                      class="w-full h-full object-cover rounded-lg"
-                    />
-                    <div v-else class="text-4xl text-gray-400">
-                      {{ getInitials(teacher.full_name) }}
-                    </div>
-                  </div>
+          <div class="flex overflow-y-auto max-h-[calc(80vh-120px)]" v-if="teacher">
+            <!-- Left Panel - Personal Information -->
+            <div class="w-1/2 p-4 border-r border-gray-200">
+              <!-- Profile Section -->
+              <div class="text-center mb-4">
+                <div class="w-30 h-38 mx-auto mb-3 rounded-lg flex items-center justify-center border-4 border-white shadow-lg">
+                  <img 
+                    v-if="teacher.photo_url" 
+                    :src="teacher.photo_url" 
+                    :alt="teacher.full_name"
+                    class="w-full h-full rounded-lg"
+                  />
+                  <User v-else class="text-white" :size="32" />
                 </div>
-                <div class="flex-1">
-                  <h2 class="text-2xl font-bold text-gray-900 mb-2">{{ teacher.full_name }}</h2>
-                  <p class="text-lg text-gray-600 mb-1">{{ teacher.latin_name }}</p>
-                  <div class="space-y-2">
-                    <div class="flex items-center gap-2">
-                      <span class="text-sm font-medium text-gray-500">Position:</span>
-                      <span class="text-sm text-gray-900">{{ teacher.position }}</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                      <span class="text-sm font-medium text-gray-500">Department:</span>
-                      <span class="text-sm text-gray-900">{{ teacher.department }}</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                      <span class="text-sm font-medium text-gray-500">Status:</span>
-                      <span
-                        :class="[
-                          'inline-flex px-2 py-1 text-xs font-semibold rounded-full',
-                          teacher.status === 'Active'
-                            ? 'bg-green-100 text-green-800'
-                            : teacher.status === 'Inactive'
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-yellow-100 text-yellow-800'
-                        ]"
-                      >
-                        {{ teacher.status }}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                <h1 class="text-lg font-bold text-gray-900 mb-1">
+                  {{ teacher.full_name }}
+                </h1>
+                <p class="text-gray-600 text-sm">{{ teacher.department }} • {{ teacher.position }}</p>
               </div>
 
-              <!-- Contact Information -->
+              <!-- Personal Information -->
               <div>
-                <h3 class="text-lg font-semibold text-gray-900 mb-3">Contact Information</h3>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <h2 class="text-md font-semibold text-gray-900 mb-3">
+                  Personal Information
+                </h2>
+                
+                <div class="space-y-2">
                   <div>
-                    <span class="text-sm font-medium text-gray-500">Email:</span>
-                    <p class="text-sm text-gray-900">{{ teacher.email || 'N/A' }}</p>
+                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
+                      Full Name
+                    </label>
+                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
+                      {{ teacher.full_name }}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
+                      Latin Name
+                    </label>
+                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
+                      {{ teacher.latin_name }}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
+                      Teacher ID
+                    </label>
+                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
+                      {{ teacher.id }}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
+                      Date of Birth
+                    </label>
+                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
+                      {{ formatDate(teacher.date_of_birth) }}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
+                      Gender
+                    </label>
+                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
+                      {{ teacher.gender === 'M' ? 'Male' : 'Female' }}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
+                      Email Address
+                    </label>
+                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
+                      {{ teacher.email || 'N/A' }}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
+                      Telephone
+                    </label>
+                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
+                      {{ teacher.phone || 'N/A' }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Panel - Professional Information -->
+            <div class="w-1/2 p-4">
+              <h2 class="text-md font-semibold text-gray-900 mb-3">
+                Professional Information
+              </h2>
+
+              <!-- Professional Details -->
+              <div class="space-y-2 mb-4">
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
+                      Department
+                    </label>
+                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
+                      {{ teacher.department }}
+                    </div>
                   </div>
                   <div>
-                    <span class="text-sm font-medium text-gray-500">Phone:</span>
-                    <p class="text-sm text-gray-900">{{ teacher.phone || 'N/A' }}</p>
+                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
+                      Position
+                    </label>
+                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
+                      {{ teacher.position }}
+                    </div>
                   </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-3">
                   <div>
-                    <span class="text-sm font-medium text-gray-500">Gender:</span>
-                    <p class="text-sm text-gray-900">{{ teacher.gender === 'M' ? 'Male' : 'Female' }}</p>
-                  </div>
-                  <div>
-                    <span class="text-sm font-medium text-gray-500">Date of Birth:</span>
-                    <p class="text-sm text-gray-900">{{ formatDate(teacher.date_of_birth) }}</p>
+                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
+                      Experience
+                    </label>
+                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
+                      {{ teacher.experience_years || 0 }} years
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Professional Information -->
-              <div>
-                <h3 class="text-lg font-semibold text-gray-900 mb-3">Professional Information</h3>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <span class="text-sm font-medium text-gray-500">Hire Date:</span>
-                    <p class="text-sm text-gray-900">{{ formatDate(teacher.hire_date) }}</p>
+              <!-- Subjects/Courses Section -->
+              <div v-if="teacher.courses_taught && teacher.courses_taught.length">
+                <h3 class="text-md font-semibold text-gray-900 mb-3">Courses Taught</h3>
+                
+                <!-- Table Header -->
+                <div class="flex mb-3 pb-2 border-b border-gray-200">
+                  <div class="w-2/3">
+                    <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                      Subject
+                    </span>
                   </div>
-                  <div>
-                    <span class="text-sm font-medium text-gray-500">Experience:</span>
-                    <p class="text-sm text-gray-900">{{ teacher.experience_years || 0 }} years</p>
-                  </div>
-                  <div>
-                    <span class="text-sm font-medium text-gray-500">Teacher ID:</span>
-                    <p class="text-sm text-gray-900">{{ teacher.id }}</p>
+                  <div class="w-1/3 text-right">
+                    <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                      Experience
+                    </span>
                   </div>
                 </div>
-              </div>
 
-              <!-- Additional Information -->
-              <div v-if="teacher.qualifications || teacher.courses_taught">
-                <h3 class="text-lg font-semibold text-gray-900 mb-3">Additional Information</h3>
-                <div class="space-y-4">
-                  <div v-if="teacher.qualifications && teacher.qualifications.length">
-                    <span class="text-sm font-medium text-gray-500">Qualifications:</span>
-                    <ul class="list-disc list-inside text-sm text-gray-900 mt-1">
-                      <li v-for="qualification in teacher.qualifications" :key="qualification">
-                        {{ qualification }}
-                      </li>
-                    </ul>
-                  </div>
-                  <div v-if="teacher.courses_taught && teacher.courses_taught.length">
-                    <span class="text-sm font-medium text-gray-500">Courses Taught:</span>
-                    <div class="flex flex-wrap gap-2 mt-1">
-                      <span 
-                        v-for="course in teacher.courses_taught" 
-                        :key="course"
-                        class="inline-flex px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full"
-                      >
+                <!-- Courses List -->
+                <div class="space-y-2">
+                  <div v-for="(course, index) in teacher.courses_taught" :key="index" 
+                       class="flex items-center py-2 px-3 bg-gray-50 rounded hover:bg-gray-100 transition-colors">
+                    <div class="w-2/3">
+                      <span class="text-sm font-medium text-gray-800">
                         {{ course }}
                       </span>
                     </div>
+                    <div class="w-1/3 text-right">
+                      <span class="text-sm text-gray-600">
+                        {{ teacher.experience_years || 0 }} years
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Default subjects if no courses_taught -->
+              <div v-else>
+                <h3 class="text-md font-semibold text-gray-900 mb-3">Teaching Areas</h3>
+                
+                <!-- Table Header -->
+                <div class="flex mb-3 pb-2 border-b border-gray-200">
+                  <div class="w-2/3">
+                    <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                      Department
+                    </span>
+                  </div>
+                  <div class="w-1/3 text-right">
+                    <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                      Experience
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Default teaching area -->
+                <div class="space-y-2">
+                  <div class="flex items-center py-2 px-3 bg-gray-50 rounded hover:bg-gray-100 transition-colors">
+                    <div class="w-2/3">
+                      <span class="text-sm font-medium text-gray-800">
+                        {{ teacher.department }}
+                      </span>
+                    </div>
+                    <div class="w-1/3 text-right">
+                      <span class="text-sm text-gray-600">
+                        {{ teacher.experience_years || 0 }} years
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
+          </div>
 
-            <div v-else class="text-center text-gray-500 py-8">
-              <p>No teacher data available</p>
+          <!-- Footer -->
+          <div class="bg-gray-50 px-6 py-4 border-t border-gray-200" v-if="teacher">
+            <div class="flex items-center justify-between">
+              <div class="text-xs text-gray-500">
+                Last updated: {{ new Date().toLocaleDateString() }}
+              </div>
+              <div class="flex gap-3">
+                <button
+                  @click="closeModal"
+                  class="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors font-medium"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
 
-          <!-- footer -->
-          <div class="px-6 py-4 border-t flex justify-end">
-            <button
-              class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors"
-              @click="closeModal"
-            >
-              Close
-            </button>
+          <!-- No data state -->
+          <div v-if="!teacher" class="flex items-center justify-center py-12">
+            <div class="text-center text-gray-500">
+              <User class="w-16 h-16 mx-auto text-gray-300 mb-4" />
+              <p class="text-lg font-medium">No teacher data available</p>
+              <p class="text-sm text-gray-400 mt-1">Please try again or contact support</p>
+            </div>
           </div>
         </div>
       </div>
@@ -159,7 +253,7 @@
 </template>
 
 <script setup>
-import { X } from "lucide-vue-next";
+import { X, User } from "lucide-vue-next";
 
 // Props
 const props = defineProps({
@@ -173,15 +267,6 @@ const emit = defineEmits(["update:modelValue"]);
 const closeModal = () => {
   emit("update:modelValue", false);
 };
-
-const getInitials = (name) => {
-  if (!name) return 'T'
-  const parts = name.split(' ')
-  if (parts.length >= 2) {
-    return (parts[0][0] + parts[1][0]).toUpperCase()
-  }
-  return name[0].toUpperCase()
-}
 
 const formatDate = (dateString) => {
   if (!dateString) return 'N/A'

@@ -51,7 +51,7 @@ const studentFilterDefinitions = computed(() => {
     {
       key: "academic_year",
       label: "Academic Year",
-      options: ["All", "2022-2023", "2023-2024", "2024-2025", "2025-2026"],
+      options: ["All", "2022-2023", "2023-2024", "2024-2025"],
     },
     {
       key: "program",

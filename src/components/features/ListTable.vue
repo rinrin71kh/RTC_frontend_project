@@ -1,6 +1,7 @@
 <template>
   <div class="overflow-hidden rounded-xl border border-gray-200 bg-white">
-    <table class="min-w-full divide-y divide-gray-200">
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200">
       <thead class="bg-gray-50">
         <tr class="text-xs uppercase text-gray-500">
           <th v-if="showSelection" class="w-10 px-3 py-3">
@@ -76,7 +77,7 @@
 
           <!-- Actions Column -->
           <td v-if="showActions" class="px-3 py-3 text-gray-700">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 action-buttons">
               <button
                 v-if="showViewAction"
                 class="inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 px-2.5 py-1.5 transition-colors"
@@ -93,14 +94,29 @@
               >
                 <Pencil class="size-4" />
               </button>
-              <button
-                v-if="showDeleteAction"
-                class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
-                :title="deleteActionTitle"
-                @click="$emit('delete', row)"
-              >
-                <Trash2 class="size-4" />
-              </button>
+              <AlertDialog>
+                <AlertDialogTrigger as-child>
+                  <button
+                    v-if="showDeleteAction"
+                    class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
+                    :title="deleteActionTitle"
+                  >
+                    <Trash2 class="size-4" />
+                  </button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Item</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Are you sure you want to delete this item? This action cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction class="bg-red-600 hover:bg-red-700 text-white" @click="$emit('delete', row)">Delete</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
 
               <!-- Custom Actions Slot -->
               <slot
@@ -157,10 +173,16 @@
         </tr>
       </tbody>
     </table>
+    </div>
   </div>
 </template>
 
 <script setup>
+import {
+  AlertDialog, AlertDialogTrigger, AlertDialogContent,
+  AlertDialogHeader, AlertDialogTitle, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogCancel, AlertDialogAction
+} from '@/components/ui/alert-dialog'
 import { computed, defineProps, defineEmits } from "vue";
 import { Eye, Pencil, Trash2 } from "lucide-vue-next";
 
@@ -432,6 +454,47 @@ input[type="checkbox"]:indeterminate {
   .py-3 {
     padding-top: 0.5rem;
     padding-bottom: 0.5rem;
+  }
+}
+
+/* Enhanced responsive styles for horizontal scroll */
+.overflow-x-auto {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e0 #f7fafc;
+}
+
+.overflow-x-auto::-webkit-scrollbar {
+  height: 8px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-track {
+  background: #f7fafc;
+  border-radius: 4px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-thumb {
+  background: #cbd5e0;
+  border-radius: 4px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-thumb:hover {
+  background: #a0aec0;
+}
+
+/* Ensure minimum width for table on mobile */
+@media (max-width: 640px) {
+  table {
+    min-width: 600px; /* Ensures horizontal scroll on very small screens */
+  }
+  
+  /* Compact action buttons on mobile */
+  .action-buttons button {
+    padding: 0.375rem 0.5rem;
+  }
+  
+  .action-buttons .size-4 {
+    width: 1rem;
+    height: 1rem;
   }
 }
 

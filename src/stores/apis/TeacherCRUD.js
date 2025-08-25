@@ -102,17 +102,21 @@ export const TeacherCRUD = {
       // Generate new ID (you might want to implement a better ID generation strategy)
       const existingTeachers = await TeacherCRUD.getAllTeachers()
       const maxId = existingTeachers.data.reduce((max, teacher) => {
-        const currentId = parseInt(teacher.id.replace('T', ''))
-        return currentId > max ? currentId : max
-      }, 1000)
+        if (teacher.id && teacher.id.startsWith('T')) {
+          const currentId = parseInt(teacher.id.replace('T', ''))
+          return currentId > max ? currentId : max
+        }
+        return max
+      }, 0)
       
       const newTeacher = {
         ...teacherData,
-        id: `T${maxId + 1}`,
+        id: `T${String(maxId + 1).padStart(3, '0')}`,
         status: 'Active',
         hire_date: new Date().toISOString().split('T')[0],
         experience_years: 0,
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
       }
 
       const response = await apiClient.post(TEACHERS_ENDPOINT, newTeacher)
@@ -140,7 +144,12 @@ export const TeacherCRUD = {
    */
   async updateTeacher(teacherId, updateData) {
     try {
-      const response = await apiClient.put(`${TEACHERS_ENDPOINT}/${teacherId}`, updateData)
+      const updatedData = {
+        ...updateData,
+        updated_at: new Date().toISOString()
+      }
+      
+      const response = await apiClient.put(`${TEACHERS_ENDPOINT}/${teacherId}`, updatedData)
       return {
         success: true,
         data: response.data,
@@ -165,7 +174,12 @@ export const TeacherCRUD = {
    */
   async patchTeacher(teacherId, patchData) {
     try {
-      const response = await apiClient.patch(`${TEACHERS_ENDPOINT}/${teacherId}`, patchData)
+      const updateData = {
+        ...patchData,
+        updated_at: new Date().toISOString()
+      }
+      
+      const response = await apiClient.patch(`${TEACHERS_ENDPOINT}/${teacherId}`, updateData)
       return {
         success: true,
         data: response.data,
@@ -228,8 +242,8 @@ export const TeacherCRUD = {
       if (searchCriteria.gender) {
         params.gender = searchCriteria.gender
       }
-      if (searchCriteria.grade) {
-        params.grade = searchCriteria.grade
+      if (searchCriteria.status) {
+        params.status = searchCriteria.status
       }
       if (searchCriteria.academic_year) {
         params.academic_year = searchCriteria.academic_year
@@ -248,49 +262,6 @@ export const TeacherCRUD = {
         data: [],
         error: error.response?.data || error.message,
         message: 'Search failed'
-      }
-    }
-  },
-
-  /**
-   * GET TEACHERS WITH PAGINATION
-   * Fetches teachers with pagination support
-   * @param {number} page - Page number (1-based)
-   * @param {number} limit - Number of items per page
-   * @param {Object} filters - Additional filters
-   * @returns {Promise<Object>} Paginated teachers data
-   */
-  async getTeachersPaginated(page = 1, limit = 25, filters = {}) {
-    try {
-      const params = {
-        _page: page,
-        _limit: limit,
-        ...filters
-      }
-
-      const response = await apiClient.get(TEACHERS_ENDPOINT, { params })
-      const totalCount = parseInt(response.headers['x-total-count'] || response.data.length)
-      
-      return {
-        success: true,
-        data: response.data,
-        pagination: {
-          page,
-          limit,
-          total: totalCount,
-          totalPages: Math.ceil(totalCount / limit),
-          hasNext: page < Math.ceil(totalCount / limit),
-          hasPrev: page > 1
-        },
-        message: 'Teachers fetched successfully'
-      }
-    } catch (error) {
-      return {
-        success: false,
-        data: [],
-        pagination: null,
-        error: error.response?.data || error.message,
-        message: 'Failed to fetch paginated teachers'
       }
     }
   },
@@ -361,7 +332,10 @@ export const TeacherCRUD = {
    */
   async updateTeacherStatus(teacherId, active) {
     try {
-      const response = await apiClient.patch(`${TEACHERS_ENDPOINT}/${teacherId}`, { active })
+      const response = await apiClient.patch(`${TEACHERS_ENDPOINT}/${teacherId}`, { 
+        active,
+        updated_at: new Date().toISOString()
+      })
       return {
         success: true,
         data: response.data,

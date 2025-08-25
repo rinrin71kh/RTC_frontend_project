@@ -323,6 +323,7 @@ const saveTeacher = () => {
     photo_url: newTeacher.photo_url,
     hire_date: new Date().toISOString().split("T")[0],
     experience_years: 0,
+    academic_year: "2024-2025", // Set current academic year
   };
 
   // Emit to parent component
