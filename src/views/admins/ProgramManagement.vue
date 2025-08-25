@@ -229,36 +229,50 @@
           <div class="w-5"></div>
         </div>
         <div class="flex-1 overflow-y-auto px-6 py-4">
-          <CreateProgramModal @success="onCreated" />
+          <AddProgramModal @success="onCreated" />
         </div>
       </div>
     </DialogContent>
   </Dialog>
 
-  <!-- Update dialog -->
-  <Dialog v-model:open="openEdit">
-    <DialogContent class="max-w-none w-[80vw] sm:w-[80vw] sm:!max-w-[700px] rounded-sm p-0">
-      <div class="flex flex-col bg-gray-50 rounded-sm overflow-hidden">
-        <div class="sticky top-0 z-10 bg-white border-b rounded-t-sm flex items-center justify-between px-6 py-4">
-          <button @click="openEdit = false" class="p-1 rounded hover:bg-gray-100" aria-label="Close">
-            <X class="w-5 h-5" />
-          </button>
-          <DialogHeader class="p-0">
-            <DialogTitle>Edit Program</DialogTitle>
-          </DialogHeader>
-          <div class="w-5"></div>
-        </div>
-        <div class="flex-1 overflow-y-auto px-6 py-4">
-          <UpdateProgramModal
-            v-if="editingProgram"
-            :program="editingProgram"
-            @success="onUpdated"
-            @cancel="openEdit = false"
-          />
-        </div>
+ <!-- Update dialog -->
+<Dialog v-model:open="openEdit">
+  <DialogContent
+    class="max-w-none w-[80vw] sm:w-[80vw] sm:!max-w-[1000px] rounded-sm p-0"
+  >
+    <div
+      class="flex flex-col bg-gray-50 rounded-sm overflow-hidden max-h-[85vh]"  
+    >
+      <!-- Sticky header -->
+      <div
+        class="sticky top-0 z-10 bg-white border-b rounded-t-sm flex items-center justify-between px-6 py-4"
+      >
+        <button
+          @click="openEdit = false"
+          class="p-1 rounded hover:bg-gray-100"
+          aria-label="Close"
+        >
+          <X class="w-5 h-5" />
+        </button>
+        <DialogHeader class="p-0">
+          <DialogTitle>Edit Program</DialogTitle>
+        </DialogHeader>
+        <div class="w-5"></div>
       </div>
-    </DialogContent>
-  </Dialog>
+
+      <!-- Scrollable content -->
+      <div class="flex-1 overflow-y-auto px-6 py-4">
+        <UpdateProgramModal
+          v-if="editingProgram"
+          :program="editingProgram"
+          @success="onUpdated"
+          @cancel="openEdit = false"
+        />
+      </div>
+    </div>
+  </DialogContent>
+</Dialog>
+
 
   <!-- Filter dialog (compact) -->
   <Dialog v-model:open="openFilter">
@@ -333,7 +347,7 @@
 <script setup>
 import { ref, onMounted, computed, watch, onBeforeUnmount } from 'vue'
 import axios from 'axios'
-
+import AddProgramModal from '@/components/admins/program/AddProgramModal.vue'
 import { Building, ChevronDown, Pencil, Plus, X, Filter } from 'lucide-vue-next'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
