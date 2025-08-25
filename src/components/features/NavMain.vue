@@ -23,6 +23,7 @@ defineProps<{
     url: string
     icon?: LucideIcon
     isActive?: boolean
+    class?: string
     items?: {
       title: string
       url: string
@@ -53,7 +54,7 @@ defineProps<{
                 />
                 <span
                   class="truncate"
-                  :class="item.isActive ? 'text-white font-medium' : 'text-white/80'"
+                  :class="[item.isActive ? 'text-white font-medium' : 'text-white/80', item.class]"
                 >
                   {{ item.title }}
                 </span>
@@ -98,7 +99,7 @@ defineProps<{
               />
               <span
                 class="truncate"
-                :class="item.isActive ? 'text-white font-medium' : 'text-white/80 group-hover:text-white'"
+                :class="[item.isActive ? 'text-white font-medium' : 'text-white/80 group-hover:text-white', item.class]"
               >
                 {{ item.title }}
               </span>

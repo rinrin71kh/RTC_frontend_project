@@ -1,15 +1,13 @@
 <template>
-  <div class="flex flex-col gap-4 py-5">
+  <div :class="['flex flex-col gap-4 py-5', locale === 'kh' ? 'khmer-text' : '']">
     <!-- Top bar -->
-    <div
-      class="flex flex-col md:flex-row md:items-center md:justify-between px-5"
-    >
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between px-5">
       <!-- Search -->
       <div class="relative max-w-md w-full">
         <input
           v-model="search"
           type="text"
-          placeholder="Search"
+          :placeholder="t('search')"
           class="w-full rounded-xl border border-gray-300 pl-10 pr-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
         />
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
@@ -21,7 +19,7 @@
       <div class="flex flex-col md:flex-row md:items-center gap-3">
         <!-- Selected count indicator -->
         <div v-if="selectedIds.length > 0" class="text-sm text-gray-600 font-medium">
-          {{ selectedIds.length }} student{{ selectedIds.length > 1 ? 's' : '' }} selected
+          {{ selectedIds.length }} {{ t('student') }}<span v-if="selectedIds.length > 1">s</span> {{ t('selected') }}
         </div>
 
         <div class="flex gap-3">
@@ -32,7 +30,7 @@
             class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
           >
             <Plus />
-            Add New Group
+            {{ t('add_new_group') }}
           </button>
 
           <!--Add student to existing group-->
@@ -42,7 +40,7 @@
             class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
           >
             <Plus />
-            Add Existing Group
+            {{ t('add_existing_group') }}
           </button>
 
           <!--Add student-->
@@ -51,7 +49,7 @@
             class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition"
           >
             <Plus />
-            Add Student
+            {{ t('add_student') }}
           </button>
 
           <!-- Export -->
@@ -60,7 +58,7 @@
             class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-[#FF7700] text-white px-4 py-2.5 transition"
           >
             <Download />
-            Export
+            {{ t('export') }}
           </button>
         </div>
       </div>
@@ -96,7 +94,7 @@
       v-model:page-size="pageSize"
       :total-items="filteredRows.length"
       :page-size-options="[10, 25, 50, 100]"
-      item-label="students"
+      :item-label="t('students')"
       @page-change="handlePageChange"
       @page-size-change="handlePageSizeChange"
     />
@@ -144,9 +142,11 @@
   </div>
 </template>
 
+
 <script setup>
 import { Download, Plus, Search } from "lucide-vue-next";
 import { ref, computed, watch, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import AddStudentModal from "@/components/admins/StudentManagement/AddStudentModal.vue";
 import EditStudentModal from "@/components/admins/StudentManagement/EditStudentModal.vue";
 import ViewStudentModal from "@/components/admins/StudentManagement/ViewStudentModal.vue";
@@ -159,6 +159,8 @@ import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
 import { GroupCRUD } from "@/stores/apis/GroupCRUD.js";
 import { showNotification } from "@/lib/notifications.js";
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
+
+const { t, locale } = useI18n();
 
 /** ------- Load student data from API ------- */
 const rows = ref([]);
