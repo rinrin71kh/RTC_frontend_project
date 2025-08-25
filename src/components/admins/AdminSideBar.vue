@@ -119,6 +119,13 @@ const data = computed(() => {
         isActive: currentPath.includes("/admin/leave-requests"),
         class: khmerClass,
       },
+      {
+        title: t("feedback"),
+        url: `/${currentLang}/admin/feedback`,
+        icon: Clock,
+        isActive: currentPath.includes("/admin/feedback"),
+        class: khmerClass,
+      },
     ],
   };
 });
