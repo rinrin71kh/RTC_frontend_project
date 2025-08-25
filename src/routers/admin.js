@@ -69,6 +69,11 @@ export const adminRoutes = [
         name: 'AdminLeaveRequestManagement',
         component: () => import('@/views/admins/LeaveRequestManagement.vue'),
       },
+      {
+        path: 'feedback',
+        name: 'AdminFeedbackManagement',
+        component: () => import('@/views/admins/Feedback.vue'),
+      },
       // Catch-all route for invalid admin paths
       {
         path: ':pathMatch(.*)*',

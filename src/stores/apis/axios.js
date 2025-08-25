@@ -1,9 +1,10 @@
 import axios from 'axios';
 
-// Use proxy for development, direct URL for production
-const API_BASE_URL = import.meta.env.DEV 
-  ? '/api'  // Use proxy in development
-  : 'https://ccunlms.com/api_smis_hospital/api'; // Direct URL in production
+
+// Use VITE_API_BASE_URL from .env, fallback to previous logic
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV
+  ? '/api'
+  : 'https://ccunlms.com/api_smis_hospital/api');
 
 console.log('🌐 API Base URL:', API_BASE_URL);
 console.log('🌐 Environment:', import.meta.env.DEV ? 'Development (using proxy)' : 'Production');
