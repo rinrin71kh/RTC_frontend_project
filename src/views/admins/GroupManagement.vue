@@ -209,138 +209,18 @@
     </div>
 
     <!-- Groups Table -->
-    <div
-      class="mx-5 bg-white rounded-lg border border-gray-200 overflow-hidden"
-    >
-      <div class="overflow-x-auto">
-        <table class="w-full">
-          <thead class="bg-gray-50 border-b border-gray-200">
-            <tr>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                <input
-                  type="checkbox"
-                  @change="selectAll"
-                  class="rounded border-gray-300"
-                />
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Group Name
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Department
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Program
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Section
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Students
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Created Date
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Action
-              </th>
-            </tr>
-          </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            <!-- Loading state -->
-            <tr v-if="loading">
-              <td colspan="8" class="px-6 py-8 text-center text-gray-500">
-                <div class="flex items-center justify-center gap-2">
-                  <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                  Loading groups...
-                </div>
-              </td>
-            </tr>
-            <!-- Empty state -->
-            <tr v-else-if="pagedGroups.length === 0">
-              <td colspan="8" class="px-6 py-8 text-center text-gray-500">
-                No groups found
-              </td>
-            </tr>
-            <!-- Groups data -->
-            <tr
-              v-else
-              v-for="group in pagedGroups"
-              :key="group.id"
-              class="hover:bg-gray-50"
-            >
-              <td class="px-6 py-4 whitespace-nowrap">
-                <input
-                  type="checkbox"
-                  :value="group.id"
-                  v-model="selectedIds"
-                  class="rounded border-gray-300"
-                />
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900">
-                  {{ group.name }}
-                </div>
-                <div class="text-sm text-gray-500">
-                  {{ group.description }}
-                </div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ group.department }}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ group.program }}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ group.section }}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                <div class="flex items-center gap-2">
-                  <Users class="w-4 h-4 text-gray-500" />
-                  <span>{{ group.student_ids ? group.student_ids.length : 0 }}</span>
-                </div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ formatDate(group.created_at) }}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                <div class="flex items-center gap-2">
-                  <button
-                    @click="viewGroup(group)"
-                    class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 text-blue-600 hover:bg-blue-200"
-                    title="View"
-                  >
-                    <Eye class="w-4 h-4" />
-                  </button>
-                  <button
-                    @click="deleteGroup(group)"
-                    class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-red-100 text-red-600 hover:bg-red-200"
-                    title="Delete"
-                  >
-                    <Trash2 class="w-4 h-4" />
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="mx-5">
+      <GroupTable
+        :groups="pagedGroups"
+        :loading="loading"
+        :show-selection="true"
+        :selected-ids="selectedIds"
+        @view="viewGroup"
+        @edit="editGroup"
+        @delete="deleteGroup"
+        @select="id => { if (!selectedIds.includes(id)) selectedIds.push(id); else selectedIds.splice(selectedIds.indexOf(id), 1); }"
+        @selectAll="ids => selectedIds = ids"
+      />
     </div>
 
     <!-- Pagination -->
@@ -360,6 +240,14 @@
       :group="selectedGroup"
       @close="closeViewModal"
       @student-removed="handleStudentRemoved"
+    />
+
+    <!-- Edit Group Modal -->
+    <UpdateGroupModal
+      :is-open="showEditModal"
+      :group="selectedGroup"
+      @close="closeEditModal"
+      @update-group="handleUpdateGroup"
     />
   </div>
 </template>
@@ -381,6 +269,9 @@ import ViewGroupModal from "@/components/admins/GroupManagement/ViewGroupModal.v
 import { GroupCRUD } from "@/stores/apis/GroupCRUD.js";
 import { showNotification } from "@/lib/notifications.js";
 
+import GroupTable from '@/components/admins/GroupManagement/GroupTable.vue';
+import UpdateGroupModal from '@/components/admins/GroupManagement/UpdateGroupModal.vue';
+
 // State
 const search = ref("");
 const selectedDepartment = ref("");
@@ -396,6 +287,7 @@ const loading = ref(false);
 
 // Modal states
 const showViewModal = ref(false);
+const showEditModal = ref(false);
 const selectedGroup = ref(null);
 
 // Filter options
@@ -550,8 +442,36 @@ const handleStudentRemoved = (data) => {
 };
 
 const editGroup = (group) => {
-  console.log("Edit group:", group);
-  // TODO: Implement edit group modal
+  selectedGroup.value = { ...group };
+  showEditModal.value = true;
+};
+
+const closeEditModal = () => {
+  showEditModal.value = false;
+  selectedGroup.value = null;
+};
+
+const handleUpdateGroup = async (updatedGroup) => {
+  loading.value = true;
+  try {
+    // Call API to update group
+    const result = await GroupCRUD.updateGroup(selectedGroup.value.id, updatedGroup);
+    if (result.success) {
+      // Update local group list
+      const idx = groups.value.findIndex(g => g.id === selectedGroup.value.id);
+      if (idx !== -1) {
+        groups.value[idx] = { ...groups.value[idx], ...updatedGroup };
+      }
+      showNotification(`Group "${updatedGroup.name}" updated successfully`, 'success');
+      closeEditModal();
+    } else {
+      showNotification(result.message || "Failed to update group", 'error');
+    }
+  } catch (error) {
+    showNotification("Error updating group", 'error');
+  } finally {
+    loading.value = false;
+  }
 };
 
 const manageStudents = (group) => {
