@@ -60,6 +60,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import api from '@/stores/apis/axios.js'
 
 // Form data reactive object
 const formData = ref({
@@ -67,21 +68,35 @@ const formData = ref({
     remark: ''
 })
 
+const submitting = ref(false)
+
 // Submit form function
-const submitForm = () => {
+const submitForm = async () => {
     if (!formData.value.remark.trim()) {
         alert('Please enter a remark before submitting.')
         return
     }
-    
-    // Here you can add your form submission logic
-    console.log('Form submitted:', formData.value)
-    
-    // Show success message
-    alert('Thank you for your feedback! We will get back to you soon.')
-    
-    // Reset form
-    formData.value.email = ''
-    formData.value.remark = ''
+    submitting.value = true
+    try {
+        // POST to backend
+        const res = await api.post('/feedbacks/submit_feedback', {
+            email: formData.value.email,
+            remark: formData.value.remark
+        })
+        // Success: show message
+        alert('Thank you for your feedback! We will get back to you soon.')
+        // Optionally emit event for parent to reload/append
+        // this.$emit('feedback-submitted', res.data)
+        // Reset form
+        formData.value.email = ''
+        formData.value.remark = ''
+    } catch (e) {
+        // Error: show message
+        let msg = e?.response?.data?.message || 'Failed to submit feedback. Please try again.'
+        alert(msg)
+        console.error('Feedback submit error:', e)
+    } finally {
+        submitting.value = false
+    }
 }
 </script>

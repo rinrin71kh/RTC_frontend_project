@@ -269,10 +269,6 @@ const editBuilding = (building) => {
 };
 
 const deleteBuilding = async (building) => {
-  if (!confirm(`Are you sure you want to delete "${building.name}"?`)) {
-    return;
-  }
-
   try {
     submitting.value = true;
     const result = await LocationCRUD.deleteBuilding(building.id);
@@ -351,10 +347,6 @@ const editLocation = (location) => {
 };
 
 const deleteLocation = async (location) => {
-  if (!confirm(`Are you sure you want to delete "${location.room_name}"?`)) {
-    return;
-  }
-
   try {
     submitting.value = true;
     const result = await LocationCRUD.deleteLocation(location.id);
