@@ -83,7 +83,7 @@ export const requirePermission = (permission) => {
     } else {
       next()
     }
-  }
+  } 
 }
 
 // Route guard to check multiple permissions

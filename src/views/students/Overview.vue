@@ -45,10 +45,11 @@
     </div>
 
     <!-- Morning table (7:00–11:00) -->
+     <div class="rounded-[10px] overflow-x-hidden border border-gray-300">
     <table class="w-full table-fixed border-collapse">
       <thead>
         <tr class="bg-gray-200 text-gray-700">
-          <th class="border border-gray-300 w-28 py-3 text-center px-3">Time</th>
+          <th class="border border-gray-300 w-30 py-3 text-center px-3">Time</th>
           <th v-for="d in days" :key="d" class="border border-gray-300 py-3 font-semibold text-center">
             {{ d }}
           </th>
@@ -72,6 +73,7 @@
         </tr>
       </tbody>
     </table>
+    </div>
   </div>
 </template>
 
@@ -88,7 +90,7 @@ const stats = ref({
 
 
 const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
-const timesMorning = ['7:00','8:00','9:00','10:00','11:00']
+const timesMorning = ['7:00-8:00','8:00-9:00','9:00-10:00','10:00-11:00']
 
 type Slot = { subject: string; teacher?: string; room?: string }
 type WeekSchedule = Record<string, Record<string, Slot | undefined>>

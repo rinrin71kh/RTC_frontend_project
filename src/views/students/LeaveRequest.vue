@@ -5,7 +5,7 @@
       v-if="showForm"
       class="fixed inset-0 flex items-center justify-center ">
 
-      <div class="bg-gray-100 p-6 rounded-[10px] shadow-[0px_4px_4px_#00000040] w-[900px] max-h-[90vh] overflow-y-auto">
+      <div class="bg-gray-100 p-6 rounded-[10px] shadow-[0px_4px_4px_#00000040] w-[700px] max-h-[100vh] overflow-y-auto">
         <!-- Header -->
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-2xl font-bold">Leave Request</h2>
@@ -139,13 +139,34 @@
           <input v-model="form.emergencyContact" type="text" placeholder="Emergency Contact Information" class="border p-2 rounded-[10px] w-full" required />
 
           <!-- File Upload -->
+          <div>
           <label class="font-semi-bold">Supporting Documents</label>
-          <input type="file" class="border p-2 rounded-[10px] w-full" />
+          <div
+            class="border-2 border-dashed border-gray-300 rounded-[10px] p-3 text-center cursor-pointer hover:border-blue-500 transition"
+            @click="$refs.fileInput.click()"
+          >
+            <p class="text-gray-500">Drag & Drop your file here</p>
+            <input 
+              ref="fileInput"
+              type="file" 
+              class="hidden" 
+              @change="handleFileUpload"
+            />
+          </div>
+          <div v-if="form.fileName" class="mt-2 text-sm text-gray-700">
+            Selected: {{ form.fileName }}
+          </div>
+        </div>
 
           <!-- Submit Button -->
-          <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded-[10px] w-full">
+          <div class="flex justify-center mt-6">
+          <button 
+            type="submit" 
+            class="bg-blue-500 text-white px-6 py-2 rounded-[10px] w-[250px] hover:bg-blue-500 transition"
+          >
             Submit Leave Request
           </button>
+        </div>
         </form>
       </div>
     </div>
@@ -246,6 +267,7 @@ const leaves = reactive([
   { type: "Personal Leave", start:"01-08-2025", end: "03-08-2025", totalDays:2, submit:"01-08-2025", status:"Rejected",}
 ]);
 
+// ✅ Fixed: Added missing comma before fileName
 const form = reactive({
   fullName: '',
   id: '',
@@ -257,8 +279,17 @@ const form = reactive({
   totalDays: '',
   reason: '',
   handover: '',
-  emergencyContact: ''
+  emergencyContact: '',
+  fileName: ''
 });
+
+// ✅ Only keep one handleFileUpload function
+const handleFileUpload = (event) => {
+  const file = event.target.files[0];
+  if (file) {
+    form.fileName = file.name;
+  }
+};
 
 const selectLeaveType = (type) => {
   form.leaveType = type;
@@ -299,6 +330,7 @@ const resetForm = () => {
   form.totalDays = ''; // Reset total days
 };
 </script>
+
 
 <style scoped>
 table th {
