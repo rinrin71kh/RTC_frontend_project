@@ -229,7 +229,7 @@
           <div class="w-5"></div>
         </div>
         <div class="flex-1 overflow-y-auto px-6 py-4">
-          <CreateProgramModal @success="onCreated" />
+          <AddProgramModal @success="onCreated" />
         </div>
       </div>
     </DialogContent>
@@ -347,7 +347,7 @@
 <script setup>
 import { ref, onMounted, computed, watch, onBeforeUnmount } from 'vue'
 import axios from 'axios'
-
+import AddProgramModal from '@/components/admins/program/AddProgramModal.vue'
 import { Building, ChevronDown, Pencil, Plus, X, Filter } from 'lucide-vue-next'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
