@@ -1,41 +1,8 @@
-import axios from 'axios'
 
-// Base API configuration
-const API_BASE_URL = 'http://localhost:3000'
-const STUDENTS_ENDPOINT = '/users' // Since your data is under "users" key in db.json
+import api from './axios.js'
 
-// Create axios instance with default config
-const apiClient = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 10000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-})
-
-// Request interceptor for debugging
-apiClient.interceptors.request.use(
-  (config) => {
-    console.log(`🚀 API Request: ${config.method?.toUpperCase()} ${config.url}`)
-    return config
-  },
-  (error) => {
-    console.error('❌ Request Error:', error)
-    return Promise.reject(error)
-  }
-)
-
-// Response interceptor for error handling
-apiClient.interceptors.response.use(
-  (response) => {
-    console.log(`✅ API Response: ${response.status} ${response.config.url}`)
-    return response
-  },
-  (error) => {
-    console.error('❌ Response Error:', error.response?.data || error.message)
-    return Promise.reject(error)
-  }
-)
+// Use the backend API endpoint for students (adjust as needed for your backend)
+const STUDENTS_ENDPOINT = '/students';
 
 /**
  * Student CRUD Operations API
@@ -50,10 +17,10 @@ export const StudentCRUD = {
    */
   async getAllStudents(params = {}) {
     try {
-      const response = await apiClient.get(STUDENTS_ENDPOINT, { params })
+      const response = await api.get('/students', { params })
       return {
         success: true,
-        data: response.data,
+        data: response.data.students,
         total: response.data.length,
         message: 'Students fetched successfully'
       }
@@ -75,7 +42,7 @@ export const StudentCRUD = {
    */
   async getStudentById(studentId) {
     try {
-      const response = await apiClient.get(`${STUDENTS_ENDPOINT}/${studentId}`)
+      const response = await api.get(`/students/user/${studentId}`)
       return {
         success: true,
         data: response.data,
@@ -100,21 +67,8 @@ export const StudentCRUD = {
   async createStudent(studentData) {
     try {
       // Generate new ID (you might want to implement a better ID generation strategy)
-      const existingStudents = await StudentCRUD.getAllStudents()
-      const maxId = existingStudents.data.reduce((max, student) => {
-        const currentId = parseInt(student.id)
-        return currentId > max ? currentId : max
-      }, 109842)
-      
-      const newStudent = {
-        ...studentData,
-        id: String(maxId + 1),
-        idCard: `ID${String(maxId + 1).slice(-4)}`,
-        active: true,
-        isRadie: false
-      }
-
-      const response = await apiClient.post(STUDENTS_ENDPOINT, newStudent)
+  // Backend should handle ID generation, so just send studentData
+  const response = await api.post(STUDENTS_ENDPOINT, studentData)
       return {
         success: true,
         data: response.data,
@@ -139,7 +93,7 @@ export const StudentCRUD = {
    */
   async updateStudent(studentId, updateData) {
     try {
-      const response = await apiClient.put(`${STUDENTS_ENDPOINT}/${studentId}`, updateData)
+  const response = await api.put(`/auth/update_user/${studentId}`, updateData)
       return {
         success: true,
         data: response.data,
@@ -164,7 +118,7 @@ export const StudentCRUD = {
    */
   async patchStudent(studentId, patchData) {
     try {
-      const response = await apiClient.patch(`${STUDENTS_ENDPOINT}/${studentId}`, patchData)
+  const response = await api.patch(`/auth/update_user/${studentId}`, patchData)
       return {
         success: true,
         data: response.data,
@@ -188,7 +142,7 @@ export const StudentCRUD = {
    */
   async deleteStudent(studentId) {
     try {
-      await apiClient.delete(`${STUDENTS_ENDPOINT}/${studentId}`)
+  await api.delete(`/users/remove_user_role/${studentId}`)
       return {
         success: true,
         data: null,
@@ -234,7 +188,7 @@ export const StudentCRUD = {
         params.academicYear = searchCriteria.academicYear
       }
 
-      const response = await apiClient.get(STUDENTS_ENDPOINT, { params })
+  const response = await api.get(STUDENTS_ENDPOINT, { params })
       return {
         success: true,
         data: response.data,
@@ -267,7 +221,7 @@ export const StudentCRUD = {
         ...filters
       }
 
-      const response = await apiClient.get(STUDENTS_ENDPOINT, { params })
+  const response = await api.get(`/students/paginate`, { params })
       const totalCount = parseInt(response.headers['x-total-count'] || response.data.length)
       
       return {
@@ -302,7 +256,7 @@ export const StudentCRUD = {
    */
   async getStudentsByDepartment(department) {
     try {
-      const response = await apiClient.get(STUDENTS_ENDPOINT, {
+      const response = await api.get(STUDENTS_ENDPOINT, {
         params: { department }
       })
       return {
@@ -329,7 +283,7 @@ export const StudentCRUD = {
    */
   async getStudentsBySection(section) {
     try {
-      const response = await apiClient.get(STUDENTS_ENDPOINT, {
+      const response = await api.get(STUDENTS_ENDPOINT, {
         params: { section }
       })
       return {
@@ -357,7 +311,7 @@ export const StudentCRUD = {
   async bulkDeleteStudents(studentIds) {
     try {
       const deletePromises = studentIds.map(id => 
-        apiClient.delete(`${STUDENTS_ENDPOINT}/${id}`)
+        api.delete(`${STUDENTS_ENDPOINT}/${id}`)
       )
       
       await Promise.all(deletePromises)
@@ -387,7 +341,7 @@ export const StudentCRUD = {
    */
   async updateStudentStatus(studentId, active) {
     try {
-      const response = await apiClient.patch(`${STUDENTS_ENDPOINT}/${studentId}`, { active })
+  const response = await api.patch(`${STUDENTS_ENDPOINT}/${studentId}`, { active })
       return {
         success: true,
         data: response.data,

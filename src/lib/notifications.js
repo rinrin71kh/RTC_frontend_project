@@ -30,4 +30,4 @@ export const showNotification = (message, type = 'success', duration = 3000) => 
   }, duration)
 }
 
-export default showNotification
+export default showNotification;

@@ -128,6 +128,16 @@ import { TeacherCRUD } from "@/stores/apis/TeacherCRUD.js";
 const rows = ref([]);
 const loading = ref(false);
 
+// Clear any potential localStorage issues
+if (typeof window !== 'undefined') {
+  try {
+    localStorage.removeItem('teachers');
+    sessionStorage.removeItem('teachers');
+  } catch (e) {
+    console.warn('Could not clear storage:', e);
+  }
+}
+
 onMounted(async () => {
   await loadTeachers();
 });
@@ -177,9 +187,9 @@ const handleAddSave = async (teacherData) => {
   try {
     const result = await TeacherCRUD.createTeacher(teacherData);
     if (result.success) {
-      // Add to local data at the beginning of the array
-      rows.value.unshift(result.data);
       console.log("Teacher created successfully");
+      // Reload teachers from server
+      await loadTeachers();
     } else {
       console.error("Failed to create teacher:", result.error);
     }
@@ -206,12 +216,9 @@ const handleEditSave = async (updatedTeacher) => {
       updatedTeacher
     );
     if (result.success) {
-      // Update local data
-      const index = rows.value.findIndex((t) => t.id === updatedTeacher.id);
-      if (index !== -1) {
-        rows.value[index] = result.data;
-      }
       console.log("Teacher updated successfully");
+      // Reload teachers from server
+      await loadTeachers();
     } else {
       console.error("Failed to update teacher:", result.error);
     }
@@ -318,19 +325,26 @@ const filteredRows = computed(() => {
   let list = rows.value;
 
   const q = search.value.trim().toLowerCase();
+  
   if (q) {
-    list = list.filter(
-      (r) =>
-        r.id.toLowerCase().includes(q) ||
-        r.full_name.toLowerCase().includes(q) ||
-        r.first_name.toLowerCase().includes(q) ||
-        r.last_name.toLowerCase().includes(q) ||
-        r.latin_name.toLowerCase().includes(q) ||
-        r.khmer_name.toLowerCase().includes(q) ||
-        r.email.toLowerCase().includes(q) ||
-        r.department.toLowerCase().includes(q) ||
-        r.position.toLowerCase().includes(q)
-    );
+    list = list.filter((r) => {
+      // Safe property access with fallback to empty string
+      const searchFields = [
+        r.id || '',
+        r.full_name || '',
+        r.first_name || '',
+        r.last_name || '',
+        r.latin_name || '',
+        r.khmer_name || '',
+        r.email || '',
+        r.department || '',
+        r.position || ''
+      ];
+      
+      return searchFields.some(field => 
+        field.toLowerCase().includes(q)
+      );
+    });
   }
 
   // Apply all filters
@@ -356,7 +370,9 @@ const pageSize = ref(25);
 
 const pagedRows = computed(() => {
   const start = (page.value - 1) * pageSize.value;
-  return filteredRows.value.slice(start, start + pageSize.value);
+  const result = filteredRows.value.slice(start, start + pageSize.value);
+  
+  return result;
 });
 
 watch([filteredRows, pageSize], () => {
@@ -384,9 +400,9 @@ const remove = async (row) => {
   try {
     const result = await TeacherCRUD.deleteTeacher(row.id);
     if (result.success) {
-      // Remove from local data
-      rows.value = rows.value.filter((r) => r.id !== row.id);
       console.log("Teacher deleted successfully");
+      // Reload teachers from server
+      await loadTeachers();
     } else {
       console.error("Failed to delete teacher:", result.error);
     }

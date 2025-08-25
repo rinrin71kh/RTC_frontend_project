@@ -13,7 +13,7 @@
         :alt="current.label"
         class="w-8 rounded object-cover"
       />
-      <span class="text-sm font-medium">{{ current.label }}</span>
+  <span :class="['text-sm font-medium', current.code === 'kh' ? 'khmer-text' : '']">{{ current.label }}</span>
       <ChevronDown class="w-4 h-4 text-gray-800" />
     </button>
 
@@ -35,7 +35,7 @@
             :alt="lang.label"
             class="w-8 rounded object-cover"
           />
-          <span class="text-sm">{{ lang.label }}</span>
+          <span :class="['text-sm', lang.code === 'kh' ? 'khmer-text' : '']">{{ lang.label }}</span>
         </li>
       </ul>
     </transition>
