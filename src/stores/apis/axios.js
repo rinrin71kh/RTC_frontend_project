@@ -23,7 +23,7 @@ api.interceptors.request.use(
     console.log(`🚀 API Request: ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`);
     
     // Skip Authorization header for login endpoints
-    const skipAuthEndpoints = ['/auth/login', '/auth/register'];
+    const skipAuthEndpoints = ['/auth/login'];
     const token = localStorage.getItem('auth_token');
     
     if (token && !skipAuthEndpoints.some((endpoint) => config.url.includes(endpoint))) {

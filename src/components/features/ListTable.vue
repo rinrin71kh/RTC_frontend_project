@@ -106,14 +106,14 @@
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Delete Item</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Are you sure you want to delete this item? This action cannot be undone.
+                    <AlertDialogTitle :class="isKhmer ? 'khmer-text' : ''">{{$t('delete_item')}}</AlertDialogTitle>
+                    <AlertDialogDescription :class="isKhmer ? 'khmer-text' : ''">
+                      {{$t('delete_item_confirm')}}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction class="bg-red-600 hover:bg-red-700 text-white" @click="$emit('delete', row)">Delete</AlertDialogAction>
+                    <AlertDialogCancel :class="isKhmer ? 'khmer-text' : ''">{{$t('cancel')}}</AlertDialogCancel>
+                    <AlertDialogAction class="bg-red-600 hover:bg-red-700 text-white" :class="isKhmer ? 'khmer-text' : ''" @click="$emit('delete', row)">{{$t('delete')}}</AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
@@ -185,6 +185,11 @@ import {
 } from '@/components/ui/alert-dialog'
 import { computed, defineProps, defineEmits } from "vue";
 import { Eye, Pencil, Trash2 } from "lucide-vue-next";
+
+import { useI18n } from 'vue-i18n';
+const { locale } = useI18n();
+
+const isKhmer = computed(() => locale.value === 'kh');
 
 // Props
 const props = defineProps({

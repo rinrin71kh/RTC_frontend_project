@@ -3,6 +3,76 @@ import api from './axios.js'
 
 // Use the backend API endpoint for students (adjust as needed for your backend)
 const STUDENTS_ENDPOINT = '/students';
+const AUTH_ENDPOINT = '/auth'
+
+// generate a temporary password if your backend requires it
+function randomTempPassword() {
+  return 'Temp@' + Math.random().toString(36).slice(2, 8)
+}
+
+
+/**
+ * Map the UI form model (newStudent) to the backend /auth/register schema.
+ * Anything your UI doesn't collect is set to null / sensible defaults.
+ */
+function buildRegisterPayload(s) {
+  return {
+    // collected by UI
+    name: s?.latin_name || null,
+    latin_name: s?.latin_name || null,
+    khmer_name: s?.khmer_name || null,
+    gender: s?.gender || null,
+    date_of_birth: s?.date_of_birth || null,
+    email: s?.email || null,
+    phone_number: s?.phone || null,
+
+    // academic
+    // degree: s?.program || null,
+    // branch: s?.section || null,
+    // academic_year: s?.academic_year || null,
+    // department_id: null,
+    // sub_department_id: null,
+
+    department_id: department || null,
+    sub_department_id: section || null,
+    
+
+    // media
+    profile_picture: s?.photo_url || null,
+    file: null, // you're not uploading a file yet
+
+    // required by backend but not in UI
+    password: randomTempPassword(),
+    khmer_first_name: null,
+    khmer_last_name: null,
+    address: null,
+    origin: null,
+    special: false,
+    bio: null,
+    guardian: null,
+    high_school: null,
+    mcs_no: null,
+    can_id: null,
+    bac_grade: null,
+    bac_from: null,
+    bac_program: null,
+    option: null,
+    history: null,
+    redoubles: [],
+    scholarships: null,
+    grade: null,
+    is_radie: false,
+    current_address: null,
+    father_name: null,
+    father_phone: null,
+    mother_name: null,
+    mother_phone: null,
+
+    // fixed keys expected by backend
+    id_prefix: 'e',
+    role_key: 'Student',
+  }
+}
 
 /**
  * Student CRUD Operations API
@@ -64,17 +134,20 @@ export const StudentCRUD = {
    * @param {Object} studentData - Student data object
    * @returns {Promise<Object>} Created student object
    */
-  async createStudent(studentData) {
+  async createStudent(formModel) {
     try {
       // Generate new ID (you might want to implement a better ID generation strategy)
-  // Backend should handle ID generation, so just send studentData
-  const response = await api.post(STUDENTS_ENDPOINT, studentData)
+      // Backend should handle ID generation, so just send studentData
+      const payload = buildRegisterPayload(formModel)
+      // const response = await api.post(`/auth/register`, studentData)
+      const response = await api.post(`${AUTH_ENDPOINT}/register`, payload)
       return {
         success: true,
         data: response.data,
         message: 'Student created successfully'
       }
     } catch (error) {
+      console.error('Create Student Error:', error.response?.data || error.message);
       return {
         success: false,
         data: null,
