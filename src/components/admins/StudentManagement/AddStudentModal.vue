@@ -14,7 +14,7 @@
         >
           <!-- header -->
           <div class="flex items-center justify-between px-5 py-4 border-b">
-            <h3 class="text-lg font-semibold">Add Student</h3>
+            <h3 class="text-lg font-semibold">{{$t('add_student')}}</h3>
             <button class="p-2 rounded-md hover:bg-gray-100" @click="closeAdd">
               <X class="w-5 h-5" />
             </button>
@@ -39,9 +39,9 @@
                     class="absolute inset-0 flex flex-col items-center justify-center text-gray-500"
                   >
                     <Plus class="w-8 mb-2" />
-                    <span class="text-xs text-center"
-                      >Click to upload photo</span
-                    >
+                    <span class="text-xs text-center">
+                      {{$t('click_to_upload_photo')}}
+                    </span>
                   </div>
                   <img
                     v-if="newStudent.photo_url"
@@ -56,8 +56,8 @@
                     <span
                       class="text-white opacity-0 hover:opacity-100 text-sm font-medium"
                     >
-                      Change Photo</span
-                    >
+                      {{$t('change_photo')}}
+                    </span>
                   </div>
                 </label>
               </div>
@@ -68,43 +68,43 @@
                 <div>
                   <div class="flex items-center font-semibold mb-2">
                     <Info class="w-4 text-gray-500 mr-1" />
-                    <h1>Personal Information</h1>
+                    <h1>{{$t('personal_information')}}</h1>
                   </div>
                   <div
                     class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-2.5"
                   >
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
-                        >Name Latin</label
-                      >
+                      <label class="block text-sm text-gray-600 mb-1">
+                        {{$t('name_latin')}}
+                      </label>
                       <input
                         v-model="newStudent.latin_name"
                         type="text"
                         class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Enter Name in Latin"
+                        :placeholder="$t('enter_name_latin')"
                       />
                     </div>
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
-                        >Name Khmer</label
-                      >
+                      <label class="block text-sm text-gray-600 mb-1">
+                        {{$t('name_khmer')}}
+                      </label>
                       <input
                         v-model="newStudent.khmer_name"
                         type="text"
                         class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Enter Name in Khmer"
+                        :placeholder="$t('enter_name_khmer')"
                       />
                     </div>
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
-                        >Gender</label
-                      >
+                      <label class="block text-sm text-gray-600 mb-1">
+                        {{$t('gender')}}
+                      </label>
                       <div class="relative">
                         <select
                           v-model="newStudent.gender"
                           class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         >
-                          <option value="" disabled>Select Gender</option>
+                          <option value="" disabled>{{$t('select_gender')}}</option>
                           <option
                             v-for="g in genderOptions"
                             :key="g"
@@ -119,36 +119,36 @@
                       </div>
                     </div>
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
-                        >Date of Birth</label
-                      >
+                      <label class="block text-sm text-gray-600 mb-1">
+                        {{$t('date_of_birth')}}
+                      </label>
                       <input
                         v-model="newStudent.date_of_birth"
                         type="date"
                         class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Select date of birth"
+                        :placeholder="$t('select_date_of_birth')"
                       />
                     </div>
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
-                        >Email</label
-                      >
+                      <label class="block text-sm text-gray-600 mb-1">
+                        {{$t('email')}}
+                      </label>
                       <input
                         v-model="newStudent.email"
                         type="email"
                         class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Enter Email Address"
+                        :placeholder="$t('enter_email_address')"
                       />
                     </div>
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
-                        >Phone Number</label
-                      >
+                      <label class="block text-sm text-gray-600 mb-1">
+                        {{$t('phone_number')}}
+                      </label>
                       <input
                         v-model="newStudent.phone"
                         type="tel"
                         class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Enter Phone Number"
+                        :placeholder="$t('enter_phone_number')"
                       />
                     </div>
                   </div>
@@ -158,16 +158,16 @@
                 <div>
                   <div class="flex items-center font-semibold mb-2">
                     <Info class="w-4 text-gray-500 mr-1" />
-                    <h1>Academic Information</h1>
+                    <h1>{{$t('academic_information')}}</h1>
                   </div>
                   <div
                     class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-2.5"
                   >
                     <!-- Academic Year (Disabled but shows current) -->
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
-                        >Academic Year</label
-                      >
+                      <label class="block text-sm text-gray-600 mb-1">
+                        {{$t('academic_year')}}
+                      </label>
                       <input
                         v-model="newStudent.academic_year"
                         type="text"
@@ -179,15 +179,15 @@
 
                     <!-- Program (renamed from Promotion) -->
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
-                        >Program</label
-                      >
+                      <label class="block text-sm text-gray-600 mb-1">
+                        {{$t('program')}}
+                      </label>
                       <div class="relative">
                         <select
                           v-model="newStudent.program"
                           class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         >
-                          <option value="" disabled>Select Program</option>
+                          <option value="" disabled>{{$t('select_program')}}</option>
                           <option
                             v-for="p in programOptions"
                             :key="p"
@@ -204,15 +204,15 @@
 
                     <!-- Department -->
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
-                        >Department</label
-                      >
+                      <label class="block text-sm text-gray-600 mb-1">
+                        {{$t('department')}}
+                      </label>
                       <div class="relative">
                         <select
                           v-model="newStudent.department"
                           class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         >
-                          <option value="" disabled>Select Department</option>
+                          <option value="" disabled>{{$t('select_department')}}</option>
                           <option
                             v-for="d in departmentOptions"
                             :key="d"
@@ -229,15 +229,15 @@
 
                     <!-- Section -->
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
-                        >Section</label
-                      >
+                      <label class="block text-sm text-gray-600 mb-1">
+                        {{$t('section')}}
+                      </label>
                       <div class="relative">
                         <select
                           v-model="newStudent.section"
                           class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         >
-                          <option value="" disabled>Select Section</option>
+                          <option value="" disabled>{{$t('select_section')}}</option>
                           <option
                             v-for="s in sectionOptions"
                             :key="s"
@@ -263,13 +263,13 @@
               class="px-4 py-2 rounded-lg bg-[#FF4040] text-white border"
               @click="closeAdd"
             >
-              Cancel
+              {{$t('cancel')}}
             </button>
             <button
               class="px-4 py-2 rounded-lg bg-[#235AA6] text-white"
               @click="saveStudent"
             >
-              Save
+              {{$t('save')}}
             </button>
           </div>
         </div>

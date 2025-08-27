@@ -1,11 +1,11 @@
 <template>
-  <div class="p-6 space-y-6">
+  <div :class="['p-6 space-y-6', isKhmer ? 'khmer-text' : 'font-sans']">
     <!-- Header -->
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-3">
         <div class="flex items-center gap-2">
           <Building class="w-6 h-6" />
-          <h1 class="text-2xl font-bold">Building Management</h1>
+          <h1 class="text-2xl font-bold" :class="isKhmer ? 'khmer-text' : ''">{{$t('building_management')}}</h1>
         </div>
       </div>
       
@@ -15,14 +15,14 @@
           class="inline-flex items-center gap-2 px-4 py-2 bg-[#235AA6] text-white rounded-lg hover:bg-[#1E4A78] transition-colors"
         >
           <Plus class="w-4 h-4" />
-          Add Building
+          <span :class="isKhmer ? 'khmer-text' : ''">{{$t('add_building')}}</span>
         </button>
         <button
           @click="openAddLocationModal"
           class="inline-flex items-center gap-2 px-4 py-2 bg-[#235AA6] text-white rounded-lg hover:bg-[#1E4A78] transition-colors"
         >
           <Plus class="w-4 h-4" />
-          Add Location
+          <span :class="isKhmer ? 'khmer-text' : ''">{{$t('add_location')}}</span>
         </button>
       </div>
     </div>
@@ -68,14 +68,14 @@
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Building</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Are you sure you want to delete "{{ building.name }}"? This action cannot be undone.
+                  <AlertDialogTitle :class="isKhmer ? 'khmer-text' : ''">{{$t('delete_building')}}</AlertDialogTitle>
+                  <AlertDialogDescription :class="isKhmer ? 'khmer-text' : ''">
+                    {{$t('delete_building_confirm', { name: building.name })}}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction class="bg-red-600 hover:bg-red-700 text-white" @click="deleteBuilding(building)">Delete</AlertDialogAction>
+                  <AlertDialogCancel :class="isKhmer ? 'khmer-text' : ''">{{$t('cancel')}}</AlertDialogCancel>
+                  <AlertDialogAction :class="['bg-red-600 hover:bg-red-700 text-white', isKhmer ? 'khmer-text' : '']" @click="deleteBuilding(building)">{{$t('delete')}}</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -108,21 +108,21 @@
     <!-- Empty State -->
     <div v-if="!buildings.length && !loading" class="text-center py-12">
       <Building class="w-16 h-16 mx-auto text-gray-400 mb-4" />
-      <h3 class="text-lg font-medium text-gray-900 mb-2">No Buildings Found</h3>
-      <p class="text-gray-500 mb-4">Create your first building to start managing locations.</p>
+  <h3 class="text-lg font-medium text-gray-900 mb-2" :class="isKhmer ? 'khmer-text' : ''">{{$t('no_buildings_found')}}</h3>
+  <p class="text-gray-500 mb-4" :class="isKhmer ? 'khmer-text' : ''">{{$t('create_first_building')}}</p>
       <button
         @click="openAddBuildingModal"
         class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
       >
         <Plus class="w-4 h-4" />
-        Add Building
+  <span :class="isKhmer ? 'khmer-text' : ''">{{$t('add_building')}}</span>
       </button>
     </div>
 
     <!-- Loading State -->
     <div v-if="loading" class="text-center py-12">
       <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-      <p class="text-gray-500">Loading buildings...</p>
+  <p class="text-gray-500" :class="isKhmer ? 'khmer-text' : ''">{{$t('loading_buildings')}}</p>
     </div>
 
     <!-- Modals -->
@@ -131,7 +131,7 @@
       :mode="buildingModalMode"
       :initial="selectedBuilding"
       :submitting="submitting"
-      placeholder="Enter building name"
+  :placeholder="$t('enter_building_name')"
       @submit="handleBuildingSubmit"
     />
 
@@ -154,6 +154,10 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
+// Detect Khmer language for font switching
+const { locale } = useI18n();
+const isKhmer = computed(() => locale.value === 'kh');
 import { Building, Plus, ChevronDown, Pencil, Trash2 } from 'lucide-vue-next';
 import {
   AlertDialog,

@@ -11,7 +11,7 @@
           <!-- Header -->
           <div class="flex items-center justify-between px-6 py-4 border-b">
             <h2 class="text-lg font-semibold">
-              {{ isEdit ? "Edit Location" : "Add Location" }}
+              {{ isEdit ? $t('edit_location') : $t('add_location') }}
             </h2>
             <button class="rounded p-1 hover:bg-gray-100" @click="close" aria-label="Close">
               <X/>
@@ -24,57 +24,57 @@
             <div>
               <div class="mb-3 flex items-center gap-2">
                 <MapPin class="w-4 h-4 text-gray-900"/>
-                <span class="text-sm font-semibold">
-                    Location Information
-                </span>
+        <span class="text-sm font-semibold">
+          {{$t('location_information')}}
+        </span>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">Room Name</label>
+                  <label class="block text-sm font-medium text-gray-700">{{$t('room_name')}}</label>
                   <input
                     v-model.trim="form.name"
                     type="text"
-                    placeholder="E.g., J 604"
+                    :placeholder="$t('room_name_placeholder')"
                     class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <p v-if="errors.name" class="text-sm text-red-600 mt-1">{{ errors.name }}</p>
+                  <p v-if="errors.name" class="text-sm text-red-600 mt-1">{{$t(errors.name)}}</p>
                 </div>
 
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">Floor Number</label>
+                  <label class="block text-sm font-medium text-gray-700">{{$t('floor_number')}}</label>
                   <input
                     v-model.number="form.floor"
                     type="number"
                     min="0"
-                    placeholder="E.g., 6"
+                    :placeholder="$t('floor_number_placeholder')"
                     class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <p v-if="errors.floor" class="text-sm text-red-600 mt-1">{{ errors.floor }}</p>
+                  <p v-if="errors.floor" class="text-sm text-red-600 mt-1">{{$t(errors.floor)}}</p>
                 </div>
 
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">Latitude</label>
+                  <label class="block text-sm font-medium text-gray-700">{{$t('latitude')}}</label>
                   <input
                     v-model.number="form.latitude"
                     type="number"
                     step="any"
-                    placeholder="E.g., 11.57089597"
+                    :placeholder="$t('latitude_placeholder')"
                     class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <p v-if="errors.latitude" class="text-sm text-red-600 mt-1">{{ errors.latitude }}</p>
+                  <p v-if="errors.latitude" class="text-sm text-red-600 mt-1">{{$t(errors.latitude)}}</p>
                 </div>
 
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">Longitude</label>
+                  <label class="block text-sm font-medium text-gray-700">{{$t('longitude')}}</label>
                   <input
                     v-model.number="form.longitude"
                     type="number"
                     step="any"
-                    placeholder="E.g., 104.89855116"
+                    :placeholder="$t('longitude_placeholder')"
                     class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <p v-if="errors.longitude" class="text-sm text-red-600 mt-1">{{ errors.longitude }}</p>
+                  <p v-if="errors.longitude" class="text-sm text-red-600 mt-1">{{$t(errors.longitude)}}</p>
                 </div>
               </div>
             </div>
@@ -83,34 +83,34 @@
             <div>
               <div class="mb-3 flex items-center gap-2">
                  <Building class="w-4 h-4 text-gray-900"/>
-                <span class="text-sm font-semibold">Building Information</span>
+                <span class="text-sm font-semibold">{{$t('building_information')}}</span>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="relative">
-                  <label class="block text-sm font-medium text-gray-700">Select Building</label>
+                  <label class="block text-sm font-medium text-gray-700">{{$t('select_building')}}</label>
                   <div class="mt-1 relative">
                     <select
                       v-model.number="form.building_id"
                       class="w-full appearance-none rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 bg-white pr-8"
                     >
-                      <option disabled value="">Select Building</option>
+                      <option disabled value="">{{$t('select_building')}}</option>
                       <option v-for="b in buildings" :key="b.id" :value="b.id">{{ b.name }}</option>
                     </select>
                     <ChevronDown class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   </div>
-                  <p v-if="errors.building_id" class="text-sm text-red-600 mt-1">{{ errors.building_id }}</p>
+                  <p v-if="errors.building_id" class="text-sm text-red-600 mt-1">{{$t(errors.building_id)}}</p>
                 </div>
 
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">SSID Name</label>
+                  <label class="block text-sm font-medium text-gray-700">{{$t('ssid_name')}}</label>
                   <input
                     v-model.trim="form.wifi_ssid"
                     type="text"
-                    placeholder="E.g., GIC Student"
+                    :placeholder="$t('ssid_name_placeholder')"
                     class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <p v-if="errors.wifi_ssid" class="text-sm text-red-600 mt-1">{{ errors.wifi_ssid }}</p>
+                  <p v-if="errors.wifi_ssid" class="text-sm text-red-600 mt-1">{{$t(errors.wifi_ssid)}}</p>
                 </div>
               </div>
             </div>
@@ -124,7 +124,7 @@
               type="button"
               @click="close"
             >
-              Cancel
+              {{$t('cancel')}}
             </button>
             <button
               class="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
@@ -132,7 +132,7 @@
               :disabled="submitting || !canSubmit"
               @click="handleSubmit"
             >
-              {{ isEdit ? "Save" : "Create" }}
+              {{ isEdit ? $t('save') : $t('create') }}
             </button>
           </div>
         </div>

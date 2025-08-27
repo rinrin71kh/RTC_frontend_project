@@ -3,7 +3,7 @@
     <div v-if="modelValue" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
       <div class="relative">
 
-        <div class="bg-white rounded-lg max-w-4xl w-full shadow-2xl max-h-[80vh] overflow-hidden">
+        <div class="bg-white rounded-lg max-w-6xl w-full shadow-2xl max-h-[80vh] overflow-hidden" style="max-width:1100px;">
           <!-- Header -->
           <div class="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-3 border-b border-gray-200">
             <div class="flex items-end gap-1">
@@ -117,20 +117,20 @@
 
               <!-- Professional Details -->
               <div class="space-y-2 mb-4">
-                <div class="grid grid-cols-2 gap-3">
-                  <div>
+                <div class="flex flex-row gap-3">
+                  <div class="flex-1 min-w-0">
                     <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
                       Department
                     </label>
-                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
+                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800 whitespace-nowrap overflow-hidden text-ellipsis">
                       {{ teacher.department }}
                     </div>
                   </div>
-                  <div>
+                  <div class="flex-1 min-w-0">
                     <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
                       Position
                     </label>
-                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
+                    <div class="bg-gray-100 p-2 rounded text-sm text-gray-800 whitespace-nowrap overflow-hidden text-ellipsis">
                       {{ teacher.position }}
                     </div>
                   </div>

@@ -18,8 +18,8 @@
             class="px-6 py-4 border-b bg-gray-50 flex items-center justify-between"
           >
             <div class="flex items-end gap-2">
-              <div class="text-lg tracking-wider font-bold">STUDENT</div>
-              <span class="text-sm text-[#235AA6]">Edit student</span>
+              <div class="text-lg tracking-wider font-bold">{{$t('student')}}</div>
+              <span class="text-sm text-[#235AA6]">{{$t('edit_student')}}</span>
             </div>
             <button
               class="p-2 rounded-md hover:bg-gray-100"
@@ -44,7 +44,7 @@
                 "
                 @click="topTab = 'general'"
               >
-                General Information
+                {{$t('general_information')}}
               </button>
               <button
                 class="px-4 py-2 text-sm"
@@ -55,7 +55,7 @@
                 "
                 @click="topTab = 'academic'"
               >
-                New Academic Information <span class="text-red-500">*</span>
+                {{$t('new_academic_information')}} <span class="text-red-500">*</span>
               </button>
             </div>
           </div>
@@ -71,7 +71,7 @@
                   @click="basicOpen = !basicOpen"
                 >
                   <Info class="w-4 text-gray-500 mr-1" />
-                  Basic Information
+                  {{$t('basic_information')}}
                   <ChevronDown
                     class="ml-1 w-4 h-4 transition-transform"
                     :class="{ 'rotate-180': basicOpen }"
@@ -108,9 +108,9 @@
                     <!-- Fields -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >ID Card</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('id_card')}}
+                        </label>
                         <input
                           v-model="form.id_card"
                           type="text"
@@ -120,9 +120,9 @@
                       </div>
 
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Name KH <span class="text-red-500">*</span></label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('name_khmer')}} <span class="text-red-500">*</span>
+                        </label>
                         <input
                           v-model="form.khmer_name"
                           type="text"
@@ -131,9 +131,9 @@
                       </div>
 
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Name Latin <span class="text-red-500">*</span></label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('name_latin')}} <span class="text-red-500">*</span>
+                        </label>
                         <input
                           v-model="form.latin_name"
                           type="text"
@@ -142,21 +142,21 @@
                       </div>
 
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Gender <span class="text-red-500">*</span></label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('gender')}} <span class="text-red-500">*</span>
+                        </label>
                         <div class="relative">
                           <select
                             v-model="form.gender"
                             class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
                           >
-                            <option value="" disabled>Select Gender</option>
+                            <option value="" disabled>{{$t('select_gender')}}</option>
                             <option
                               v-for="g in genderOptions"
                               :key="g"
                               :value="g"
                             >
-                              {{ g === "M" ? "Male" : "Female" }}
+                              {{ g === "M" ? $t('male') : $t('female') }}
                             </option>
                           </select>
                           <ChevronDown
@@ -166,10 +166,9 @@
                       </div>
 
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Date of Birth
-                          <span class="text-red-500">*</span></label
-                        >
+                          <label class="block text-sm text-gray-600 mb-1">
+                            {{$t('date_of_birth')}} <span class="text-red-500">*</span>
+                          </label>
                         <input
                           v-model="form.date_of_birth"
                           type="date"
@@ -178,9 +177,9 @@
                       </div>
 
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Place of Birth</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('place_of_birth')}}
+                        </label>
                         <input
                           v-model="form.place_of_birth"
                           type="text"
@@ -195,7 +194,7 @@
                             v-model="form.is_radie"
                             class="rounded border-gray-300"
                           />
-                          <span class="text-sm text-gray-700">Radie</span>
+                          <span class="text-sm text-gray-700">{{$t('radie')}}</span>
                         </label>
                         <label class="inline-flex items-center gap-2">
                           <input
@@ -203,14 +202,14 @@
                             v-model="form.active"
                             class="rounded border-gray-300"
                           />
-                          <span class="text-sm text-gray-700">Active</span>
+                          <span class="text-sm text-gray-700">{{$t('active')}}</span>
                         </label>
                       </div>
 
                       <div class="md:col-span-2">
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Biography</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('biography')}}
+                        </label>
                         <textarea
                           v-model="form.bio"
                           rows="4"
@@ -230,7 +229,7 @@
                   @click="moreOpen = !moreOpen"
                 >
                   <Info class="w-4 text-gray-500 mr-1" />
-                  More Information
+                  {{$t('more_information')}}
                   <ChevronDown
                     class="ml-1 w-4 h-4 transition-transform"
                     :class="{ 'rotate-180': moreOpen }"
@@ -252,7 +251,7 @@
                         "
                         @click="innerTab = tab.key"
                       >
-                        {{ tab.label }}
+                            {{$t(tab.label)}}
                       </button>
                     </div>
                   </div>
@@ -264,15 +263,15 @@
                       class="grid grid-cols-1 md:grid-cols-2 gap-3"
                     >
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Origin *</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('origin')}} *
+                        </label>
                         <div class="relative">
                           <select
                             v-model="form.origin"
                             class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
                           >
-                            <option value="" disabled>Select Province</option>
+                            <option value="" disabled>{{$t('select_province')}}</option>
                             <option
                               v-for="province in provinces"
                               :key="province"
@@ -287,9 +286,9 @@
                         </div>
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Phone Number</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('phone_number')}}
+                        </label>
                         <input
                           v-model="form.phone"
                           type="tel"
@@ -297,9 +296,9 @@
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Email</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('email')}}
+                        </label>
                         <input
                           v-model="form.email"
                           type="email"
@@ -307,9 +306,9 @@
                         />
                       </div>
                       <div class="md:col-span-2">
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Current Address</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('current_address')}}
+                        </label>
                         <input
                           v-model="form.current_address"
                           type="text"
@@ -317,9 +316,9 @@
                         />
                       </div>
                       <div class="md:col-span-2">
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Permanent Address</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('permanent_address')}}
+                        </label>
                         <input
                           v-model="form.permanent_address"
                           type="text"
@@ -334,9 +333,9 @@
                       class="grid grid-cols-1 md:grid-cols-2 gap-3"
                     >
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Father Name</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('father_name')}}
+                        </label>
                         <input
                           v-model="form.father_name"
                           type="text"
@@ -344,9 +343,9 @@
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Father Phone</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('father_phone')}}
+                        </label>
                         <input
                           v-model="form.father_phone"
                           type="tel"
@@ -354,9 +353,9 @@
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Mother Name</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('mother_name')}}
+                        </label>
                         <input
                           v-model="form.mother_name"
                           type="text"
@@ -364,9 +363,9 @@
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Mother Phone</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('mother_phone')}}
+                        </label>
                         <input
                           v-model="form.mother_phone"
                           type="tel"
@@ -374,9 +373,9 @@
                         />
                       </div>
                       <div class="">
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Guardian Name</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('guardian_name')}}
+                        </label>
                         <input
                           v-model="form.guardian_name"
                           type="text"
@@ -384,9 +383,9 @@
                         />
                       </div>
                       <div class="">
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Guardian Phone</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('guardian_phone')}}
+                        </label>
                         <input
                           v-model="form.guardian_phone"
                           type="tel"
@@ -401,9 +400,9 @@
                       class="grid grid-cols-1 md:grid-cols-2 gap-3"
                     >
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >High School</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('high_school')}}
+                        </label>
                         <input
                           v-model="form.high_school"
                           type="text"
@@ -411,9 +410,9 @@
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >MCS No.</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('mcs_no')}}
+                        </label>
                         <input
                           v-model="form.mcs_no"
                           type="text"
@@ -421,9 +420,9 @@
                         />
                       </div>
                       <div class="md:col-span-2">
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Can ID</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('can_id')}}
+                        </label>
                         <input
                           v-model="form.can_id"
                           type="text"
@@ -435,9 +434,9 @@
                     <!-- Bac II Information -->
                     <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Grade</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('grade')}}
+                        </label>
                         <input
                           v-model="form.bac_grade"
                           type="text"
@@ -445,9 +444,9 @@
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >From</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('from')}}
+                        </label>
                         <input
                           v-model="form.bac_from"
                           type="text"
@@ -455,9 +454,9 @@
                         />
                       </div>
                       <div class="md:col-span-2">
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Program</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('program')}}
+                        </label>
                         <input
                           v-model="form.bac_program"
                           type="text"
@@ -475,9 +474,9 @@
               <div class="border rounded-lg p-4">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Academic Year <span class="text-red-500">*</span></label
-                    >
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('academic_year')}} <span class="text-red-500">*</span>
+                    </label>
                     <div class="relative">
                       <select
                         v-model="form.academic_year"
@@ -493,15 +492,15 @@
                     </div>
                   </div>
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Promotion <span class="text-red-500">*</span></label
-                    >
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('promotion')}} <span class="text-red-500">*</span>
+                    </label>
                     <div class="relative">
                       <select
                         v-model="form.promotion"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
                       >
-                        <option value="" disabled>Select Promotion</option>
+                        <option value="" disabled>{{$t('select_promotion')}}</option>
                         <option
                           v-for="p in promotionOptions"
                           :key="p"
@@ -516,15 +515,15 @@
                     </div>
                   </div>
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Program<span class="text-red-500">*</span></label
-                    >
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('program')}}<span class="text-red-500">*</span>
+                    </label>
                     <div class="relative">
                       <select
                         v-model="form.program"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
                       >
-                        <option value="" disabled>Select Program</option>
+                        <option value="" disabled>{{$t('select_program')}}</option>
                         <option v-for="d in programOptions" :key="d" :value="d">
                           {{ d }}
                         </option>
@@ -535,15 +534,15 @@
                     </div>
                   </div>
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Department <span class="text-red-500">*</span></label
-                    >
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('department')}} <span class="text-red-500">*</span>
+                    </label>
                     <div class="relative">
                       <select
                         v-model="form.department"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
                       >
-                        <option value="" disabled>Select Department</option>
+                        <option value="" disabled>{{$t('select_department')}}</option>
                         <option v-for="d in departments" :key="d" :value="d">
                           {{ d }}
                         </option>
@@ -554,8 +553,8 @@
                     </div>
                   </div>
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Section<span class="text-red-500">*</span>
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('section')}}<span class="text-red-500">*</span>
                     </label>
                     <input
                       v-model="form.section"
@@ -564,9 +563,9 @@
                     />
                   </div>
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Group</label
-                    >
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('group')}}
+                    </label>
                     <input
                       v-model="form.group"
                       type="text"
@@ -575,9 +574,9 @@
                   </div>
 
                   <div class="md:col-span-2">
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >History</label
-                    >
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('history')}}
+                    </label>
                     <input
                       v-model="form.history"
                       type="text"
@@ -587,7 +586,7 @@
 
                   <!-- Redouble checkboxes -->
                   <div class="md:col-span-2">
-                    <div class="text-sm text-gray-600 mb-1">Redouble</div>
+                    <div class="text-sm text-gray-600 mb-1">{{$t('redouble')}}</div>
                     <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
                       <label
                         v-for="n in [1, 2, 3, 4, 5]"
@@ -606,9 +605,9 @@
                   </div>
 
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Scholarships</label
-                    >
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('scholarships')}}
+                    </label>
                     <input
                       v-model="form.scholarships"
                       type="text"
@@ -617,15 +616,15 @@
                   </div>
 
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Branch</label
-                    >
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('branch')}}
+                    </label>
                     <div class="relative">
                       <select
                         v-model="form.branch"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
                       >
-                        <option value="" disabled>Select Branch</option>
+                        <option value="" disabled>{{$t('select_branch')}}</option>
                         <option v-for="b in branches" :key="b" :value="b">
                           {{ b }}
                         </option>
@@ -648,7 +647,7 @@
               class="px-4 py-2 rounded-lg border hover:bg-gray-100"
               @click="close"
             >
-              Cancel
+              {{$t('cancel')}}
             </button>
 
             <div class="flex gap-2">
@@ -656,13 +655,13 @@
                 class="px-4 py-2 rounded-lg bg-[#FF7700] text-white"
                 @click="emitPromote"
               >
-                Promote Student
+                {{$t('promote_student')}}
               </button>
               <button
                 class="px-4 py-2 rounded-lg bg-[#235AA6] text-white"
                 @click="emitSave"
               >
-                Update
+                {{$t('update')}}
               </button>
             </div>
           </div>
@@ -714,10 +713,10 @@ const topTab = ref("general"); // 'general' | 'academic'
 const basicOpen = ref(true);
 const moreOpen = ref(true);
 const moreTabs = [
-  { key: "contact", label: "Contact Information" },
-  { key: "parent", label: "Parent Information" },
-  { key: "highschool", label: "High School Information" },
-  { key: "bac2", label: "Bac II Information" },
+  { key: "contact", label: "contact_information" },
+  { key: "parent", label: "parent_information" },
+  { key: "highschool", label: "high_school_information" },
+  { key: "bac2", label: "bac2_information" },
 ];
 const innerTab = ref("contact");
 
