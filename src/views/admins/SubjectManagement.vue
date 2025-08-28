@@ -10,11 +10,16 @@
         >
           <Plus class="w-4 h-4" /> Add Subject
         </button>
+
+        <!-- Export -->
         <button
           @click="exportData"
-          class="inline-flex items-center gap-2 rounded-md bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5"
+          :disabled="exporting || loading"
+          class="inline-flex items-center gap-2 rounded-md bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 disabled:opacity-60"
         >
-          <Download class="w-4 h-4" /> Export
+          <span v-if="exporting" class="inline-block h-4 w-4 border-2 border-white/80 border-t-transparent rounded-full animate-spin"></span>
+          <Download v-else class="w-4 h-4" />
+          <span>{{ exporting ? 'Exporting…' : 'Export' }}</span>
         </button>
       </div>
     </div>
@@ -167,20 +172,20 @@
     <AddSubject v-model="openAdd" @created="onCreated" />
     <ViewSubject v-model="openView" :subject="activeSubject" />
     <EditSubject v-model="openEdit" :subject="activeSubject" @updated="onUpdated" />
-
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, nextTick } from 'vue'
 import axios from 'axios'
 import { Plus, Download, Search, Eye, Edit, Trash2 } from 'lucide-vue-next'
 import AddSubject from '@/components/admins/subject/AddSubject.vue'
 import ViewSubject from '@/components/admins/subject/ViewSubject.vue'
 import EditSubject from '@/components/admins/subject/EditSubject.vue'
-import { nextTick } from 'vue'
+
 /* state */
 const loading = ref(false)
+const exporting = ref(false)
 const subjects = ref([])
 const meta = ref({ current_page: 1, from: 0, to: 0, total: 0, per_page: 10 })
 const selectedIds = ref([])
@@ -196,7 +201,7 @@ const deptMap = ref(new Map())
 const openAdd = ref(false)
 const openView = ref(false)
 const openEdit = ref(false)
-const activeSubject = ref({}) 
+const activeSubject = ref({})
 
 /* depts */
 async function fetchDepartments () {
@@ -246,6 +251,87 @@ async function fetchSubjects (page = 1) {
   } finally { loading.value = false }
 }
 
+/* ---- EXPORT (CSV for Excel) ---- */
+function csvEscape (val) {
+  if (val == null) return ''
+  const str = String(val)
+  if (/[",\n]/.test(str)) return `"${str.replace(/"/g, '""')}"`
+  return str
+}
+function toCSV (rows) {
+  const header = [
+    'Subject Code','Subject Name','Credit','Total Hour','Practice Hour','Department','Description'
+  ]
+  const lines = [header.join(',')]
+  for (const r of rows) {
+    lines.push([
+      csvEscape(r.subject_code || ''),
+      csvEscape(r.subject_name || ''),
+      csvEscape(r.credit ?? 0),
+      csvEscape(r.total_hours ?? 0),
+      csvEscape(r.practice_hours ?? 0),
+      csvEscape(departmentName(r.department_id)),
+      csvEscape(r.description || ''),
+    ].join(','))
+  }
+  // Prepend BOM so Excel reads UTF-8
+  return '\uFEFF' + lines.join('\n')
+}
+
+async function exportData () {
+  if (exporting.value) return
+  exporting.value = true
+  try {
+    // make sure departments map is ready for names
+    if (!departments.value.length) await fetchDepartments()
+
+    // Pull ALL pages that match current search/filters
+    const all = []
+    let page = 1
+    let lastPage = 1
+    do {
+      const params = {
+        page,
+        ...(search.value.trim() ? { search: search.value.trim() } : {}),
+        ...(filters.value.department_id ? { department_id: filters.value.department_id } : {}),
+        ...(filters.value.credit ? { credit: filters.value.credit } : {}),
+        ...(filters.value.total_hours !== '' && filters.value.total_hours != null
+          ? { total_hours: filters.value.total_hours }
+          : {})
+      }
+      const { data } = await axios.get('/api/managements/get_all_subjects', { params })
+      const p = data?.subjects
+      const rows = Array.isArray(p?.data) ? p.data : []
+      all.push(...rows)
+      lastPage = Number(p?.last_page || 1)
+      page += 1
+    } while (page <= lastPage)
+
+    const csv = toCSV(all)
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const ts = new Date()
+      .toISOString()
+      .replace('T', '_')
+      .replace(/:\d{2}\.\d{3}Z$/, '')      // drop seconds/ms
+      .replace(/:/g, '-')                  // windows-safe
+    const filename = `subjects_${ts}.csv`
+
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  } catch (e) {
+    console.error('Export failed', e)
+    alert('Export failed. Please try again.')
+  } finally {
+    exporting.value = false
+  }
+}
+
 /* pagination */
 const totalPages = computed(() => {
   const per = Number(meta.value.per_page || 10)
@@ -280,27 +366,21 @@ function openAddModal () { openAdd.value = true }
 function onCreated () { fetchSubjects(1) }
 
 function viewSubject (s) {
-  activeSubject.value = { ...s }   // ensure it's a plain object
-  nextTick(() => {                 // open after DOM queues the subject change
-    openView.value = true
-  })
+  activeSubject.value = { ...s }
+  nextTick(() => { openView.value = true })
 }
 function editSubject (s) {
   activeSubject.value = { ...s }
   nextTick(() => { openEdit.value = true })
 }
-
-function onUpdated () {
-  fetchSubjects(meta.value.current_page) // refresh list
-}
-// function editSubject (s) { console.log('Edit subject:', s) }
+function onUpdated () { fetchSubjects(meta.value.current_page) }
 function deleteSubject (s) {
   if (confirm(`Delete "${s.subject_name}"?`)) {
     console.log('Delete subject:', s.id)
     fetchSubjects(meta.value.current_page)
   }
 }
-function exportData () { console.log('Export subjects data') }
+function exportDataOld () {} // no-op (kept in case referenced elsewhere)
 
 /* init */
 onMounted(async () => { await fetchDepartments(); fetchSubjects(1) })
