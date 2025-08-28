@@ -3,17 +3,39 @@
   <section class="px-4 sm:px-8 lg:px-13 py-6">
     <div class="flex items-center gap-2 mb-4">
       <Newspaper />
-      <h2 class="text-xl font-semibold">Feedback</h2>
+      <h2
+        :class="[
+          'text-xl font-semibold text-[#235AA6]',
+          locale === 'kh' ? 'khmer-text' : '',
+        ]"
+      >
+        {{ t("feedback") }}
+      </h2>
     </div>
 
-    <div v-if="loading" class="text-sm text-gray-500 border rounded-xl p-6">
-      Loading feedback…
+    <!-- Loading -->
+    <div
+      v-if="loading"
+      :class="[
+        'text-sm text-gray-500 border rounded-xl p-6',
+        locale === 'kh' ? 'khmer-text' : '',
+      ]"
+    >
+      {{ t("loading_feedback") }}
     </div>
 
-    <div v-else-if="items.length === 0" class="text-sm text-gray-500 border rounded-xl p-6">
-      No feedback yet.
+    <!-- Empty -->
+    <div
+      v-else-if="items.length === 0"
+      :class="[
+        'text-sm text-gray-500 border rounded-xl p-6',
+        locale === 'kh' ? 'khmer-text' : '',
+      ]"
+    >
+      {{ t("no_feedback_yet") }}
     </div>
 
+    <!-- Feedback list -->
     <div v-else>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <article
@@ -23,22 +45,36 @@
         >
           <div class="space-y-3">
             <div>
-              <label class="block text-sm text-gray-700 mb-1">From</label>
+              <label
+                :class="[
+                  'block text-sm text-gray-700 mb-1',
+                  locale === 'kh' ? 'khmer-text' : '',
+                ]"
+              >
+                {{ t("from") }}
+              </label>
               <input
-                :value="!fb.email ? 'Anonymous' : fb.email"
+                :value="!fb.email ? t('anonymous') : fb.email"
                 disabled
                 class="w-full px-3 py-2 border bg-white border-gray-300 rounded-md"
-                placeholder="Email"
+                :placeholder="t('email')"
               />
             </div>
             <div>
-              <label class="block text-sm text-gray-700 mb-1">Remark</label>
+              <label
+                :class="[
+                  'block text-sm text-gray-700 mb-1',
+                  locale === 'kh' ? 'khmer-text' : '',
+                ]"
+              >
+                {{ t("remark") }}
+              </label>
               <textarea
                 :value="fb.remark ?? '—'"
                 readonly
                 rows="3"
                 class="w-full px-3 py-2 border bg-white border-gray-300 rounded-md resize-none overflow-auto"
-                placeholder="Remark"
+                :placeholder="t('remark')"
               />
             </div>
             <p v-if="fb.created_at" class="text-[11px] text-gray-500">
@@ -47,11 +83,17 @@
           </div>
         </article>
       </div>
-      <div class="mt-4 flex flex-col sm:flex-row gap-2 items-center justify-between">
+
+      <!-- Footer -->
+      <div
+        class="mt-4 flex flex-col sm:flex-row gap-2 items-center justify-between"
+      >
         <button
           type="button"
           @click="reload"
-          class="text-sm px-3 py-2 rounded-md border bg-white hover:bg-gray-50"
+          :class="[
+            'text-sm px-3 py-2 rounded-md border bg-white hover:bg-gray-50',
+          ]"
         >
           Reload
         </button>
@@ -69,11 +111,14 @@
 </template>
 
 
+
 <script setup>
 import { ref, computed, onMounted, defineExpose } from 'vue'
 import api from '@/stores/apis/axios.js'
 import { Newspaper } from 'lucide-vue-next'
 import Pagination from '@/components/features/Pagination.vue'
+import { useI18n } from 'vue-i18n'
+const { t, locale } = useI18n();
 
 
 const items = ref([])

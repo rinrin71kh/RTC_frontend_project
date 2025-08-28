@@ -321,9 +321,8 @@ watch(rememberMe, (newValue) => {
 const handleForgotPassword = () => {
   // Get current language from route
   const currentLang = route.params.lang || "en";
-  // Navigate to forgot password page (you can implement this later)
-  console.log("Navigate to forgot password page");
-  // router.push(`/${currentLang}/forgot-password`);
+  // Navigate to forgot password page
+  router.push(`/${currentLang}/forgot-password`);
 };
 </script>
 

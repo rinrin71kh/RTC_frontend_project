@@ -4,7 +4,7 @@ import { requireRole } from './guards.js';
 export const teacherRoutes = [
   {
     path: '/:lang(en|fr|kh)/teacher',
-    name: 'TeacherLayout',
+    // name: 'TeacherLayout',
     meta: { requiresAuth: true, role: 'Teacher' },
     beforeEnter: requireRole('Teacher'),
     component: () => import('@/views/teachers/Dashboard.vue'),
