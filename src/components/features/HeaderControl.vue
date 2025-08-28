@@ -1,6 +1,6 @@
 <template>
   <div class="w-full flex justify-between items-center bg-[#235AA6] px-12">
-    <h1 class="text-xl text-white font-bold">
+    <h1 :class="['text-xl text-white font-bold', locale === 'kh' ? 'khmer-text' : '']">
       {{ t(authStore.userRole) }}
     </h1>
     <!-- Right side - Controls -->
@@ -44,7 +44,7 @@
               class="flex items-center justify-center w-full my-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors"
             >
               <LogOut class="w-4 h-4" />
-              {{ t('logout') }}
+              <span :class="locale === 'kh' ? 'khmer-text' : ''">{{ t('logout') }}</span>
             </button>
           </div>
         </div>

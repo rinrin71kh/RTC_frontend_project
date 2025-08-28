@@ -24,7 +24,18 @@ const routes = [
         component: () => import('@/views/Authentication/Login.vue'),
         beforeEnter: redirectIfAuthenticated
     },
-
+    {
+        path: '/:lang(en|fr|kh)/forgot-password',
+        name: 'ForgotPassword',
+        component: () => import('@/views/Authentication/ForgotPassword.vue'),
+        beforeEnter: redirectIfAuthenticated,
+    },
+    {
+        path: '/:lang(en|fr|kh)/otp',
+        name: 'OTP',
+        component: () => import('@/views/Authentication/OTP.vue'),
+        beforeEnter: redirectIfAuthenticated,
+    },
     // Role-specific routes
     ...adminRoutes,
     ...hodRoutes,
@@ -36,7 +47,9 @@ const routes = [
         path: '/:pathMatch(.*)*',
         name: 'NotFound',
         component: () => import('@/views/404.vue')
-    }
+    },
+
+    
 
 ];
 
