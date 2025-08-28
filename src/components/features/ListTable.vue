@@ -1,6 +1,7 @@
 <template>
   <div class="overflow-hidden rounded-xl border border-gray-200 bg-white">
-    <table class="min-w-full divide-y divide-gray-200">
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200">
       <thead class="bg-gray-50">
         <tr class="text-xs uppercase text-gray-500">
           <th v-if="showSelection" class="w-10 px-3 py-3">
@@ -36,91 +37,47 @@
 
       <tbody class="divide-y divide-gray-100 text-sm">
         <tr
-          v-for="row in students"
-          :key="row.id"
+          v-for="(row, index) in data"
+          :key="getRowKey(row, index)"
           class="hover:bg-gray-50 transition-colors"
-          :class="{ 'bg-blue-50': selectedIds.includes(row.id) }"
+          :class="{ 'bg-blue-50': selectedIds.includes(getRowId(row)) }"
         >
           <td v-if="showSelection" class="px-3 py-3">
             <input
               type="checkbox"
-              :value="row.id"
-              :checked="selectedIds.includes(row.id)"
-              @change="handleRowSelect(row.id)"
+              :value="getRowId(row)"
+              :checked="selectedIds.includes(getRowId(row))"
+              @change="handleRowSelect(getRowId(row))"
             />
           </td>
 
-          <!-- ID Column -->
-          <td v-if="isColumnVisible('id')" class="px-3 py-3 text-gray-700">
-            <span class="font-medium text-gray-700">#{{ row.id }}</span>
-          </td>
-
-          <!-- Khmer Fullname Column -->
+          <!-- Dynamic Columns -->
           <td
-            v-if="isColumnVisible('full_name')"
+            v-for="column in visibleColumns"
+            :key="column.key"
             class="px-3 py-3 text-gray-700"
           >
-            {{ row.full_name }}
-          </td>
-
-          <!-- Latin Fullname Column -->
-          <td v-if="isColumnVisible('latin_name')" class="px-3 py-3 text-gray-700">
-            {{ row.latin_name }}
-          </td>
-
-          <!-- Date of Birth Column -->
-          <td v-if="isColumnVisible('date_of_birth')" class="px-3 py-3 text-gray-700">
-            {{ formatDate(row.date_of_birth) }}
-          </td>
-
-          <!-- Gender Column -->
-          <td v-if="isColumnVisible('gender')" class="px-3 py-3 text-gray-700">
-            <span
-              class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium"
-              :class="getGenderBadgeClass(row.gender)"
+            <slot
+              :name="`column-${column.key}`"
+              :row="row"
+              :value="getValue(row, column.key)"
+              :column="column"
+              :index="index"
             >
-              {{ getGenderLabel(row.gender) }}
-            </span>
-          </td>
-
-          <!-- Department Column -->
-          <td
-            v-if="isColumnVisible('department')"
-            class="px-3 py-3 text-gray-700"
-          >
-            <span
-              class="inline-flex items-center px-2 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium"
-            >
-              {{ row.department }}
-            </span>
-          </td>
-
-          <!-- Section Column -->
-          <td v-if="isColumnVisible('section')" class="px-3 py-3 text-gray-700">
-            <span
-              class="inline-flex items-center px-2 py-1 rounded-md bg-green-50 text-green-700 text-xs font-medium"
-            >
-              {{ row.section }}
-            </span>
-          </td>
-
-          <!-- Grade Column -->
-          <td v-if="isColumnVisible('grade')" class="px-3 py-3 text-gray-700">
-            <span class="inline-flex items-center gap-1">
-              <span class="text-xs text-gray-500"
-                >{{ row.gradeCount }} time</span
-              >
-              <span
-                class="rounded-md bg-blue-50 text-blue-600 text-xs px-2 py-0.5"
-              >
-                {{ row.grade }}
+              <!-- Default column rendering -->
+              <span v-if="column.type === 'badge'" 
+                    :class="getBadgeClass(getValue(row, column.key), column.badgeConfig)">
+                {{ formatValue(getValue(row, column.key), column) }}
               </span>
-            </span>
+              <span v-else>
+                {{ formatValue(getValue(row, column.key), column) }}
+              </span>
+            </slot>
           </td>
 
           <!-- Actions Column -->
           <td v-if="showActions" class="px-3 py-3 text-gray-700">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 action-buttons">
               <button
                 v-if="showViewAction"
                 class="inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 px-2.5 py-1.5 transition-colors"
@@ -137,46 +94,63 @@
               >
                 <Pencil class="size-4" />
               </button>
-              <button
-                v-if="showDeleteAction"
-                class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
-                :title="deleteActionTitle"
-                @click="$emit('delete', row)"
-              >
-                <Trash2 class="size-4" />
-              </button>
+              <AlertDialog>
+                <AlertDialogTrigger as-child>
+                  <button
+                    v-if="showDeleteAction"
+                    class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
+                    :title="deleteActionTitle"
+                  >
+                    <Trash2 class="size-4" />
+                  </button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle :class="isKhmer ? 'khmer-text' : ''">{{$t('delete_item')}}</AlertDialogTitle>
+                    <AlertDialogDescription :class="isKhmer ? 'khmer-text' : ''">
+                      {{$t('delete_item_confirm')}}
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel :class="isKhmer ? 'khmer-text' : ''">{{$t('cancel')}}</AlertDialogCancel>
+                    <AlertDialogAction class="bg-red-600 hover:bg-red-700 text-white" :class="isKhmer ? 'khmer-text' : ''" @click="$emit('delete', row)">{{$t('delete')}}</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
 
               <!-- Custom Actions Slot -->
               <slot
                 name="actions"
                 :row="row"
-                :index="students.indexOf(row)"
+                :index="index"
               ></slot>
             </div>
           </td>
         </tr>
 
         <!-- Empty State -->
-        <tr v-if="!students.length">
+        <tr v-if="!data.length && !loading">
           <td
             :colspan="totalColumns"
             class="px-3 py-12 text-center text-gray-500"
           >
             <div class="flex flex-col items-center gap-2">
               <div class="text-gray-400">
-                <svg
-                  class="w-12 h-12"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="1.5"
-                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                  />
-                </svg>
+                <slot name="empty-icon">
+                  <svg
+                    class="w-12 h-12"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="1.5"
+                      d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                    />
+                  </svg>
+                </slot>
               </div>
               <div class="text-lg font-medium text-gray-900">
                 {{ emptyStateTitle }}
@@ -199,23 +173,40 @@
         </tr>
       </tbody>
     </table>
+    </div>
   </div>
 </template>
 
 <script setup>
+import {
+  AlertDialog, AlertDialogTrigger, AlertDialogContent,
+  AlertDialogHeader, AlertDialogTitle, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogCancel, AlertDialogAction
+} from '@/components/ui/alert-dialog'
 import { computed, defineProps, defineEmits } from "vue";
 import { Eye, Pencil, Trash2 } from "lucide-vue-next";
+
+import { useI18n } from 'vue-i18n';
+const { locale } = useI18n();
+
+const isKhmer = computed(() => locale.value === 'kh');
 
 // Props
 const props = defineProps({
   // Data props
-  students: {
+  data: {
     type: Array,
     default: () => [],
   },
   loading: {
     type: Boolean,
     default: false,
+  },
+  
+  // Row identification
+  rowKey: {
+    type: [String, Function],
+    default: 'id'
   },
 
   // Selection props
@@ -231,21 +222,7 @@ const props = defineProps({
   // Column configuration
   columns: {
     type: Array,
-    default: () => [
-      { key: "id", label: "ID", visible: true, sortable: true },
-      {
-        key: "full_name",
-        label: "Khmer Fullname",
-        visible: true,
-        sortable: true,
-      },
-      { key: "latin_name", label: "Latin Fullname", visible: true, sortable: true },
-      { key: "date_of_birth", label: "Date of Birth", visible: true, sortable: true },
-      { key: "gender", label: "Gender", visible: true, sortable: false },
-      { key: "department", label: "Department", visible: true, sortable: true },
-      { key: "section", label: "Section", visible: true, sortable: true },
-      { key: "grade", label: "Grade", visible: true, sortable: true },
-    ],
+    required: true,
   },
 
   // Sorting props
@@ -280,32 +257,31 @@ const props = defineProps({
   // Action titles (for accessibility)
   viewActionTitle: {
     type: String,
-    default: "View student details",
+    default: "View details",
   },
   editActionTitle: {
     type: String,
-    default: "Edit student",
+    default: "Edit item",
   },
   deleteActionTitle: {
     type: String,
-    default: "Delete student",
+    default: "Delete item",
   },
 
   // Empty state customization
   emptyStateTitle: {
     type: String,
-    default: "No students found",
+    default: "No data found",
   },
   emptyStateMessage: {
     type: String,
-    default:
-      "There are no students to display. Try adjusting your filters or add some students.",
+    default: "There is no data to display.",
   },
 
   // Loading message
   loadingMessage: {
     type: String,
-    default: "Loading students...",
+    default: "Loading...",
   },
 });
 
@@ -321,7 +297,7 @@ const emit = defineEmits([
 
 // Computed properties
 const visibleColumns = computed(() => {
-  return props.columns.filter((column) => column.visible);
+  return props.columns.filter((column) => column.visible !== false);
 });
 
 const totalColumns = computed(() => {
@@ -333,22 +309,50 @@ const totalColumns = computed(() => {
 
 const isAllSelected = computed(() => {
   return (
-    props.students.length > 0 &&
-    props.selectedIds.length === props.students.length
+    props.data.length > 0 &&
+    props.selectedIds.length === props.data.length
   );
 });
 
 const isIndeterminate = computed(() => {
   return (
     props.selectedIds.length > 0 &&
-    props.selectedIds.length < props.students.length
+    props.selectedIds.length < props.data.length
   );
 });
 
 // Helper methods
-const isColumnVisible = (columnKey) => {
-  const column = props.columns.find((col) => col.key === columnKey);
-  return column ? column.visible : false;
+const getRowKey = (row, index) => {
+  if (typeof props.rowKey === 'function') {
+    return props.rowKey(row, index);
+  }
+  return row[props.rowKey] || index;
+};
+
+const getRowId = (row) => {
+  if (typeof props.rowKey === 'function') {
+    return props.rowKey(row);
+  }
+  return row[props.rowKey];
+};
+
+const getValue = (row, key) => {
+  return key.split('.').reduce((obj, k) => obj?.[k], row);
+};
+
+const formatValue = (value, column) => {
+  if (value === null || value === undefined) return 'N/A';
+  
+  switch (column.type) {
+    case 'date':
+      return formatDate(value);
+    case 'currency':
+      return formatCurrency(value);
+    case 'number':
+      return formatNumber(value);
+    default:
+      return value;
+  }
 };
 
 const formatDate = (dateString) => {
@@ -360,24 +364,27 @@ const formatDate = (dateString) => {
   }
 };
 
-const getGenderLabel = (gender) => {
-  const labels = {
-    M: "Male",
-    F: "Female",
-    male: "Male",
-    female: "Female",
-  };
-  return labels[gender] || gender || "N/A";
+const formatCurrency = (amount) => {
+  if (isNaN(amount)) return amount;
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD'
+  }).format(amount);
 };
 
-const getGenderBadgeClass = (gender) => {
-  const classes = {
-    M: "bg-blue-100 text-blue-800",
-    F: "bg-pink-100 text-pink-800",
-    male: "bg-blue-100 text-blue-800",
-    female: "bg-pink-100 text-pink-800",
-  };
-  return classes[gender] || "bg-gray-100 text-gray-800";
+const formatNumber = (number) => {
+  if (isNaN(number)) return number;
+  return new Intl.NumberFormat().format(number);
+};
+
+const getBadgeClass = (value, badgeConfig = {}) => {
+  const baseClasses = "inline-flex items-center px-2 py-1 rounded-full text-xs font-medium";
+  
+  if (badgeConfig.classes && badgeConfig.classes[value]) {
+    return `${baseClasses} ${badgeConfig.classes[value]}`;
+  }
+  
+  return `${baseClasses} bg-gray-100 text-gray-800`;
 };
 
 // Event handlers
@@ -387,13 +394,13 @@ const handleSelectAll = () => {
   } else {
     emit(
       "selectAll",
-      props.students.map((student) => student.id)
+      props.data.map((item) => getRowId(item))
     );
   }
 };
 
-const handleRowSelect = (studentId) => {
-  emit("select", studentId);
+const handleRowSelect = (itemId) => {
+  emit("select", itemId);
 };
 
 const handleSort = (field) => {
@@ -410,10 +417,12 @@ const handleSort = (field) => {
 
 // Expose methods for parent component
 defineExpose({
-  isColumnVisible,
+  getValue,
+  formatValue,
   formatDate,
-  getGenderLabel,
-  getGenderBadgeClass,
+  formatCurrency,
+  formatNumber,
+  getBadgeClass,
 });
 </script>
 
@@ -450,6 +459,47 @@ input[type="checkbox"]:indeterminate {
   .py-3 {
     padding-top: 0.5rem;
     padding-bottom: 0.5rem;
+  }
+}
+
+/* Enhanced responsive styles for horizontal scroll */
+.overflow-x-auto {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e0 #f7fafc;
+}
+
+.overflow-x-auto::-webkit-scrollbar {
+  height: 8px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-track {
+  background: #f7fafc;
+  border-radius: 4px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-thumb {
+  background: #cbd5e0;
+  border-radius: 4px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-thumb:hover {
+  background: #a0aec0;
+}
+
+/* Ensure minimum width for table on mobile */
+@media (max-width: 640px) {
+  table {
+    min-width: 600px; /* Ensures horizontal scroll on very small screens */
+  }
+  
+  /* Compact action buttons on mobile */
+  .action-buttons button {
+    padding: 0.375rem 0.5rem;
+  }
+  
+  .action-buttons .size-4 {
+    width: 1rem;
+    height: 1rem;
   }
 }
 

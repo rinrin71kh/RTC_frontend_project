@@ -13,7 +13,6 @@
                     <div>
                         <label for="email" class="block text-sm font-medium text-gray-700 mb-1">
                             Email Address
-                            <span class="text-gray-400 font-normal">( Optional )</span>
                         </label>
                         <input
                             id="email"
@@ -42,7 +41,7 @@
                     <!-- Submit Button -->
                     <button
                         type="submit"
-                        class="w-full sm:w-fit bg-[#235AA6] text-white py-3 px-6 rounded-md font-bold hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
+                        class="w-full sm:w-fit bg-[#235AA6] text-white py-3 px-6 rounded-md font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
                     >
                         Submit Here !
                     </button>
@@ -61,6 +60,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import api from '@/stores/apis/axios.js'
 
 // Form data reactive object
 const formData = ref({
@@ -68,21 +68,35 @@ const formData = ref({
     remark: ''
 })
 
+const submitting = ref(false)
+
 // Submit form function
-const submitForm = () => {
+const submitForm = async () => {
     if (!formData.value.remark.trim()) {
         alert('Please enter a remark before submitting.')
         return
     }
-    
-    // Here you can add your form submission logic
-    console.log('Form submitted:', formData.value)
-    
-    // Show success message
-    alert('Thank you for your feedback! We will get back to you soon.')
-    
-    // Reset form
-    formData.value.email = ''
-    formData.value.remark = ''
+    submitting.value = true
+    try {
+        // POST to backend
+        const res = await api.post('/feedbacks/submit_feedback', {
+            email: formData.value.email,
+            remark: formData.value.remark
+        })
+        // Success: show message
+        alert('Thank you for your feedback! We will get back to you soon.')
+        // Optionally emit event for parent to reload/append
+        // this.$emit('feedback-submitted', res.data)
+        // Reset form
+        formData.value.email = ''
+        formData.value.remark = ''
+    } catch (e) {
+        // Error: show message
+        let msg = e?.response?.data?.message || 'Failed to submit feedback. Please try again.'
+        alert(msg)
+        console.error('Feedback submit error:', e)
+    } finally {
+        submitting.value = false
+    }
 }
 </script>

@@ -1,15 +1,13 @@
 <template>
-  <div class="flex flex-col gap-4 py-5">
+  <div :class="['flex flex-col gap-4 py-5', locale === 'kh' ? 'khmer-text' : '']">
     <!-- Top bar -->
-    <div
-      class="flex flex-col md:flex-row md:items-center md:justify-between px-5"
-    >
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between px-5">
       <!-- Search -->
       <div class="relative max-w-md w-full">
         <input
           v-model="search"
           type="text"
-          placeholder="Search"
+          :placeholder="t('search')"
           class="w-full rounded-xl border border-gray-300 pl-10 pr-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
         />
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
@@ -18,23 +16,51 @@
       </div>
 
       <!-- Button -->
-      <div class="flex gap-3">
-        <button
-          @click="openAdd"
-          class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition"
-        >
-          <Plus />
-          Add Student
-        </button>
+      <div class="flex flex-col md:flex-row md:items-center gap-3">
+        <!-- Selected count indicator -->
+        <div v-if="selectedIds.length > 0" class="text-sm text-gray-600 font-medium">
+          {{ selectedIds.length }} {{ t('student') }}<span v-if="selectedIds.length > 1">s</span> {{ t('selected') }}
+        </div>
 
-        <!-- Export -->
-        <button
-          @click="exportCsv"
-          class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 transition"
-        >
-          <Download />
-          Export
-        </button>
+        <div class="flex gap-3">
+          <!--Add student to new group-->
+          <button
+            @click="openAddToNewGroup"
+            :disabled="selectedIds.length === 0"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
+          >
+            <Plus />
+            {{ t('add_new_group') }}
+          </button>
+
+          <!--Add student to existing group-->
+          <button
+            @click="openAddToExistingGroup"
+            :disabled="selectedIds.length === 0"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
+          >
+            <Plus />
+            {{ t('add_existing_group') }}
+          </button>
+
+          <!--Add student-->
+          <button
+            @click="openAdd"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition"
+          >
+            <Plus />
+            {{ t('add_student') }}
+          </button>
+
+          <!-- Export -->
+          <button
+            @click="exportCsv"
+            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-[#FF7700] text-white px-4 py-2.5 transition"
+          >
+            <Download />
+            {{ t('export') }}
+          </button>
+        </div>
       </div>
     </div>
 
@@ -53,6 +79,7 @@
       :sort-direction="currentSortDirection"
       :columns="tableColumns"
       :loading="loading"
+      :show-selection="true"
       @view="view"
       @edit="edit"
       @delete="remove"
@@ -67,7 +94,7 @@
       v-model:page-size="pageSize"
       :total-items="filteredRows.length"
       :page-size-options="[10, 25, 50, 100]"
-      item-label="students"
+      :item-label="t('students')"
       @page-change="handlePageChange"
       @page-size-change="handlePageSizeChange"
     />
@@ -96,19 +123,44 @@
 
     <!-- View Student Modal -->
     <ViewStudentModal v-model="showViewModal" :student="viewStudent" />
+
+    <!-- Add Students to Existing Group Modal -->
+    <AddToExistGroup
+      :is-open="showAddToExistingGroupModal"
+      :students="selectedStudents"
+      @close="closeAddToExistingGroupModal"
+      @add-students="handleAddStudentsToExistingGroup"
+    />
+
+    <!-- Add Students to New Group Modal -->
+    <AddToNewGroup
+      :is-open="showAddToNewGroupModal"
+      :students="selectedStudents"
+      @close="closeAddToNewGroupModal"
+      @create-group="handleCreateNewGroupWithStudents"
+    />
   </div>
 </template>
+
 
 <script setup>
 import { Download, Plus, Search } from "lucide-vue-next";
 import { ref, computed, watch, onMounted } from "vue";
-import AddStudentModal from "@/components/admins/AddStudentModal.vue";
-import EditStudentModal from "@/components/admins/EditStudentModal.vue";
-import ViewStudentModal from "@/components/admins/ViewStudentModal.vue";
-import StudentFilterRole from "@/components/admins/StudentFilterRole.vue";
-import StudentTable from "@/components/admins/StudentTable.vue";
+import { useI18n } from "vue-i18n";
+import AddStudentModal from "@/components/admins/StudentManagement/AddStudentModal.vue";
+import EditStudentModal from "@/components/admins/StudentManagement/EditStudentModal.vue";
+import ViewStudentModal from "@/components/admins/StudentManagement/ViewStudentModal.vue";
+import StudentFilterRole from "@/components/admins/StudentManagement/StudentFilterRole.vue";
+import StudentTable from "@/components/admins/StudentManagement/StudentTable.vue";
 import Pagination from "@/components/features/Pagination.vue";
+import AddToExistGroup from "@/components/admins/GroupManagement/AddToExistGroup.vue";
+import AddToNewGroup from "@/components/admins/GroupManagement/AddToNewGroup.vue";
 import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
+import { GroupCRUD } from "@/stores/apis/GroupCRUD.js";
+import { showNotification } from "@/lib/notifications.js";
+import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
+
+const { t, locale } = useI18n();
 
 /** ------- Load student data from API ------- */
 const rows = ref([]);
@@ -148,6 +200,12 @@ const selectedStudent = ref(null);
 const showViewModal = ref(false);
 const viewStudent = ref(null);
 
+// Add to Existing Group Modal state
+const showAddToExistingGroupModal = ref(false);
+
+// Add to New Group Modal state
+const showAddToNewGroupModal = ref(false);
+
 const openAdd = () => {
   showAddModal.value = true;
 };
@@ -156,18 +214,34 @@ const closeAddModal = () => {
   showAddModal.value = false;
 };
 
+// Add to Existing Group Modal methods
+const openAddToExistingGroup = () => {
+  showAddToExistingGroupModal.value = true;
+};
+
+const closeAddToExistingGroupModal = () => {
+  showAddToExistingGroupModal.value = false;
+};
+
+// Add to New Group Modal methods
+const openAddToNewGroup = () => {
+  showAddToNewGroupModal.value = true;
+};
+
+const closeAddToNewGroupModal = () => {
+  showAddToNewGroupModal.value = false;
+};
+
 const handleAddSave = async (studentData) => {
   try {
-    const result = await StudentCRUD.createStudent(studentData);
-    if (result.success) {
-      // Add to local data at the beginning of the array
-      rows.value.unshift(result.data);
-      console.log("Student created successfully");
-    } else {
-      console.error("Failed to create student:", result.error);
-    }
+    // The modal already created the student via the composable
+    // Just add to local data and show success message
+    rows.value.unshift(studentData);
+    console.log("Student added to local data successfully");
+    showNotification("Student created successfully!", 'success');
   } catch (error) {
-    console.error("Error creating student:", error);
+    console.error("Error adding student to local data:", error);
+    showNotification("Error adding student to list", 'error');
   }
   closeAddModal();
 };
@@ -209,7 +283,6 @@ const handlePromoteStudent = async (promotionData) => {
     const result = await StudentCRUD.patchStudent(promotionData.id, {
       academic_year: promotionData.academic_year,
       promotion: promotionData.promotion,
-      grade: promotionData.grade,
     });
     if (result.success) {
       // Update local data
@@ -278,12 +351,11 @@ const closeViewModal = () => {
 
 // Filter handling
 const filters = ref({
-  academic_year: "2024-2025",
+  academic_year: "All",
   department: "All",
   section: "All",
   origin: "All",
   gender: "All",
-  grade: "All",
   promotion: "All",
   shift: "All",
   score_range: "All",
@@ -319,10 +391,9 @@ const filterDefs = [
   {
     key: "origin",
     label: "Origin",
-    options: ["All", "Local", "International"],
+    options: ["All", ...provincesData.map((province) => province.name).sort()],
   },
   { key: "gender", label: "Gender", options: ["All", "M", "F"] },
-  { key: "grade", label: "Grade", options: ["All", "A", "B", "C", "D", "F"] },
   {
     key: "promotion",
     label: "Promotion",
@@ -349,11 +420,15 @@ const tableColumns = ref([
   { key: "id", label: "ID", visible: true, sortable: true },
   { key: "full_name", label: "Khmer Fullname", visible: true, sortable: true },
   { key: "latin_name", label: "Latin Fullname", visible: true, sortable: true },
-  { key: "date_of_birth", label: "Date of Birth", visible: true, sortable: true },
+  {
+    key: "date_of_birth",
+    label: "Date of Birth",
+    visible: true,
+    sortable: true,
+  },
   { key: "gender", label: "Gender", visible: true, sortable: false },
   { key: "department", label: "Department", visible: true, sortable: true },
   { key: "section", label: "Section", visible: true, sortable: true },
-  { key: "grade", label: "Grade", visible: true, sortable: true },
 ]);
 
 // Sorting state
@@ -414,12 +489,27 @@ const filteredRows = computed(() => {
     );
   }
 
+  // Apply all filters
+  if (filters.value.academic_year !== "All")
+    list = list.filter((r) => r.academic_year === filters.value.academic_year);
+  if (filters.value.department !== "All")
+    list = list.filter((r) => r.department === filters.value.department);
   if (filters.value.section !== "All")
     list = list.filter((r) => r.section === filters.value.section);
+  if (filters.value.origin !== "All")
+    list = list.filter(
+      (r) =>
+        r.origin === filters.value.origin ||
+        r.place_of_birth === filters.value.origin ||
+        (r.current_address &&
+          r.current_address.includes(filters.value.origin)) ||
+        (r.permanent_address &&
+          r.permanent_address.includes(filters.value.origin))
+    );
   if (filters.value.gender !== "All")
     list = list.filter((r) => r.gender === filters.value.gender);
-  if (filters.value.grade !== "All")
-    list = list.filter((r) => r.grade === filters.value.grade);
+  if (filters.value.promotion !== "All")
+    list = list.filter((r) => r.promotion === filters.value.promotion);
 
   return list;
 });
@@ -435,6 +525,11 @@ const pagedRows = computed(() => {
 
 watch([filteredRows, pageSize], () => {
   page.value = 1;
+});
+
+// Selected students computed property
+const selectedStudents = computed(() => {
+  return rows.value.filter(student => selectedIds.value.includes(student.id));
 });
 
 // Pagination event handlers
@@ -470,6 +565,68 @@ const remove = async (row) => {
     console.error("Error deleting student:", error);
   }
 };
+
+// Group Management Event Handlers
+const handleAddStudentsToExistingGroup = async (data) => {
+  try {
+    console.log("Adding students to existing group:", data);
+    
+    // Extract student IDs from the students array
+    const studentIds = data.students.map(student => student.id);
+    const groupId = data.group.id;
+    
+    // Call the GroupCRUD API to add students to the group
+    const result = await GroupCRUD.addStudentsToGroup(groupId, studentIds);
+    
+    if (result.success) {
+      console.log("Students added to group successfully");
+      
+      // Update local student data to reflect the group assignment
+      await loadStudents(); // Reload students to get updated group information
+      
+      // Clear selection after successful operation
+      selectedIds.value = [];
+      
+      // Show success message
+      showNotification(result.message || `Students added to "${data.group.name}" successfully!`, 'success');
+    } else {
+      console.error("Failed to add students to group:", result.error);
+      showNotification(result.message || "Failed to add students to group. Please try again.", 'error');
+    }
+  } catch (error) {
+    console.error("Error handling add students to group:", error);
+    showNotification("An error occurred while adding students to the group. Please try again.", 'error');
+  }
+};
+
+const handleCreateNewGroupWithStudents = async (groupData) => {
+  try {
+    console.log("Creating new group with students:", groupData);
+    
+    // Create the group with students using the GroupCRUD API
+    const result = await GroupCRUD.createGroupWithStudents(groupData);
+    
+    if (result.success) {
+      console.log("New group created successfully:", result.data);
+      
+      // Update local student data to reflect the group assignment
+      await loadStudents(); // Reload students to get updated group information
+      
+      // Clear selection after successful operation
+      selectedIds.value = [];
+      
+      // Show success message (you can implement a toast notification here)
+      showNotification(`Group "${groupData.name}" created successfully with ${groupData.students.length} students!`, 'success');
+    } else {
+      console.error("Failed to create group:", result.error);
+      showNotification("Failed to create group. Please try again.", 'error');
+    }
+  } catch (error) {
+    console.error("Error creating new group:", error);
+    showNotification("An error occurred while creating the group. Please try again.", 'error');
+  }
+};
+
 function exportCsv() {
   const header = [
     "ID",
@@ -479,8 +636,6 @@ function exportCsv() {
     "Gender",
     "Department",
     "Section",
-    "Grade Count",
-    "Grade",
   ];
   const body = filteredRows.value.map((r) => [
     r.id,
@@ -490,8 +645,6 @@ function exportCsv() {
     r.gender,
     r.department,
     r.section,
-    r.grade_count,
-    r.grade,
   ]);
   const csv = [header, ...body]
     .map((r) => r.map((x) => `"${String(x).replaceAll('"', '""')}"`).join(","))
