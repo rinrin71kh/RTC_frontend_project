@@ -4,7 +4,7 @@ import { requireRole } from './guards.js';
 export const adminRoutes = [
   {
     path: '/:lang(en|fr|kh)/admin',
-    name: 'AdminLayout',
+    // name: 'AdminLayout',
     meta: { requiresAuth: true, role: 'Admin' },
     beforeEnter: requireRole('Admin'),
     component: () => import('@/views/admins/Dashboard.vue'),
@@ -40,6 +40,26 @@ export const adminRoutes = [
         component: () => import('@/views/admins/ProgramManagement.vue'),
       },
       {
+        path: 'departments',
+        name: 'AdminDepartmentManagement',
+        component: () => import('@/views/admins/DepartmentManagement.vue'),
+      },
+      {
+        path: 'subjects',
+        name: 'AdminSubjectManagement',
+        component: () => import('@/views/admins/SubjectManagement.vue'),
+      },
+      {
+        path: 'groups',
+        name: 'AdminGroupManagement',
+        component: () => import('@/views/admins/GroupManagement.vue'),
+      },
+      {
+        path: 'location',
+        name: 'AdminLocationManagement',
+        component: () => import('@/views/admins/LocationManagement.vue'),
+      },
+      {
         path: 'timetable',
         name: 'AdminTimeTable',
         component: () => import('@/views/admins/TimeTable.vue'),
@@ -48,6 +68,11 @@ export const adminRoutes = [
         path: 'leave-requests',
         name: 'AdminLeaveRequestManagement',
         component: () => import('@/views/admins/LeaveRequestManagement.vue'),
+      },
+      {
+        path: 'feedback',
+        name: 'AdminFeedbackManagement',
+        component: () => import('@/views/admins/Feedback.vue'),
       },
       // Catch-all route for invalid admin paths
       {

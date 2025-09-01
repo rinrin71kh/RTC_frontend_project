@@ -11,6 +11,9 @@
   },
   "dependencies": {
     "@primeuix/themes": "^1.2.3",
+    "@syncfusion/ej2-base": "^30.2.6",
+    "@syncfusion/ej2-data": "^30.2.4",
+    "@syncfusion/ej2-vue-schedule": "^30.2.7",
     "@tailwindcss/vite": "^4.1.11",
     "@tanstack/vue-table": "^8.21.3",
     "@vueuse/core": "^13.6.0",
@@ -20,6 +23,7 @@
     "dropzone": "^6.0.0-beta.2",
     "flowbite": "^3.1.2",
     "flowbite-vue": "^0.2.1",
+    "html2canvas": "^1.4.1",
     "js-cookie": "^2.2.1",
     "json-server": "^1.0.0-beta.3",
     "lucide-vue-next": "^0.536.0",

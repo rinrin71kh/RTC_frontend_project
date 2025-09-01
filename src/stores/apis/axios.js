@@ -1,9 +1,10 @@
 import axios from 'axios';
 
-// Use proxy for development, direct URL for production
-const API_BASE_URL = import.meta.env.DEV 
-  ? '/api'  // Use proxy in development
-  : 'https://ccunlms.com/api_smis_hospital/api'; // Direct URL in production
+
+// Use VITE_API_BASE_URL from .env, fallback to previous logic
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV
+  ? '/api'
+  : 'https://ccunlms.com/api_smis_hospital/api');
 
 console.log('🌐 API Base URL:', API_BASE_URL);
 console.log('🌐 Environment:', import.meta.env.DEV ? 'Development (using proxy)' : 'Production');
@@ -22,7 +23,7 @@ api.interceptors.request.use(
     console.log(`🚀 API Request: ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`);
     
     // Skip Authorization header for login endpoints
-    const skipAuthEndpoints = ['/auth/login', '/auth/register'];
+    const skipAuthEndpoints = ['/auth/login'];
     const token = localStorage.getItem('auth_token');
     
     if (token && !skipAuthEndpoints.some((endpoint) => config.url.includes(endpoint))) {

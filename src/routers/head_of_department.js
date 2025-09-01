@@ -4,7 +4,7 @@ import { requireRole } from './guards.js';
 export const hodRoutes = [
   {
     path: '/:lang(en|fr|kh)/hod',
-    name: 'HodLayout',
+    // name: 'HodLayout',
     meta: { requiresAuth: true, role: 'Head_Department' },
     beforeEnter: requireRole('Head_Department'),
     component: () => import('@/views/head-of-departments/Dashboard.vue'),
