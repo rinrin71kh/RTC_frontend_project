@@ -4,8 +4,9 @@
     <div class="mb-4">
       <select
         v-model="selectedYear"
-        class="border p-2 rounded-[10px] w-30 text-center"
-      >
+        class="border border-gray-700 p-2 rounded-[10px] w-40 text-center"
+      > 
+        <option disabled value="">Academic Year</option>
         <option v-for="year in years" :key="year" :value="year">
           {{ year }}
         </option>
@@ -14,7 +15,7 @@
 
     <!-- Semester 1 -->
      <h2 class="font-bold mb-2">Semester 1</h2>
-    <div v-if="data[selectedYear]" class="mb-6 bg-white p-4 rounded-lg shadow-lg text-center">
+    <div v-if="data[selectedYear]" class="mb-6 bg-white rounded-xl shadow-lg text-center overflow-hidden">
       <table class="min-w-full border-collapse text-center table-fixed">
         <thead>
           <tr class="bg-gray-200 border-b">
@@ -41,7 +42,7 @@
 
     <!-- Semester 2 -->
     <h2 class="font-bold mb-2">Semester 2</h2>
-    <div v-if="data[selectedYear]" class="bg-white p-4 rounded-lg shadow-lg text-center">
+    <div v-if="data[selectedYear]" class="bg-white rounded-lg shadow-lg text-center overflow-hidden">
       <table class="min-w-full border-collapse text-center table-fixed">
         <thead>
           <tr class="bg-gray-200 border-b ">
@@ -94,13 +95,11 @@ const data = {
       { subject: "Calculus III", credit: 2, absence: 0, score: 10 },
       { subject: "Electricity", credit: 3, absence: 2, score: 10 },
       { subject: "Linear Algebra", credit: 2, absence: 4, score: 10 },
-      { subject: "Mechanic II", credit: 3, absence: 3, score: 10 },
     ],
     semester2: [
       { subject: "Calculus III", credit: 2, absence: 0, score: 10 },
       { subject: "Electricity", credit: 3, absence: 2, score: 10 },
       { subject: "Linear Algebra", credit: 2, absence: 4, score: 10 },
-      { subject: "Mechanic II", credit: 3, absence: 3, score: 10 },
     ],
   },
   Year3: {

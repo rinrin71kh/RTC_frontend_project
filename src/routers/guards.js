@@ -131,3 +131,4 @@ export const redirectIfAuthenticated = (to, from, next) => {
     next()
   }
 }
+

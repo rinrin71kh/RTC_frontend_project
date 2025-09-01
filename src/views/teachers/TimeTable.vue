@@ -116,7 +116,7 @@ type DaySchedule = { [time: string]: Slot | undefined }
 type WeekSchedule = { [day: string]: DaySchedule }
 type Schedule = { [week: string]: WeekSchedule }
 
-const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
+const days = ['Monday', 'Tuesday', 'Wedenesday', 'Thursday', 'Friday']
 const timesMorning = ['7:00-8:00', '8:00-9:00', '9:00-10:00', '10:00-11:00']
 const timesAfternoon = ['13:00-14:00','14:00-15:00','15:00-16:00','16:00-17:00']
 

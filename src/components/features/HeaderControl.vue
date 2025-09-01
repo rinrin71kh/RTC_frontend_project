@@ -88,8 +88,8 @@ const hideDropdown = () => {
 }
 
 const viewProfile = () => {
-  let profileRoute = '/profile';
-  if (authStore.userRole === 'student') profileRoute = '/student/StudentProfile';
+  let profileRoute = '/en/student/Student-Profile';
+  if (authStore.userRole === 'student') profileRoute = '/en/student/Student-Profile';
   else if (authStore.userRole === 'teacher') profileRoute = '/teacher/profile';
   else if (authStore.userRole === 'hod') profileRoute = '/hod/profile';
   // Add more roles as needed
