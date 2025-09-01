@@ -36,7 +36,12 @@
               class="flex items-center gap-3 w-full px-4 py-3 text-white"
             >
               <img src="/logo.png" alt="Profile" class="w-15 rounded-full" />
-              <span>{{ t('profile') }}</span>
+              <span>
+              <template v-if="authStore.userRole === 'student'">Student Profile</template>
+              <template v-else-if="authStore.userRole === 'teacher'">Teacher Profile</template>
+              <template v-else-if="authStore.userRole === 'hod'">Head of Department Profile</template>
+              <template v-else>Profile</template>
+            </span>
             </button>
 
             <button
@@ -88,8 +93,13 @@ const hideDropdown = () => {
 };
 
 const viewProfile = () => {
-  // Handle profile view
-  console.log("View profile clicked");
+  let profileRoute = '/en/student/Student-Profile';
+  if (authStore.userRole === 'student') profileRoute = '/en/student/Student-Profile';
+  else if (authStore.userRole === 'teacher') profileRoute = '/teacher/profile';
+  else if (authStore.userRole === 'hod') profileRoute = '/hod/profile';
+  // Add more roles as needed
+
+  router.push(profileRoute);
   isDropdownOpen.value = false;
 };
 
