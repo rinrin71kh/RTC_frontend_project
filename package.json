@@ -10,6 +10,10 @@
     "serve-db": "json-server src/db/db.json --port 3000"
   },
   "dependencies": {
+    "@fullcalendar/core": "^6.1.19",
+    "@fullcalendar/interaction": "^6.1.19",
+    "@fullcalendar/timegrid": "^6.1.19",
+    "@fullcalendar/vue3": "^6.1.19",
     "@primeuix/themes": "^1.2.3",
     "@syncfusion/ej2-base": "^30.2.6",
     "@syncfusion/ej2-data": "^30.2.4",

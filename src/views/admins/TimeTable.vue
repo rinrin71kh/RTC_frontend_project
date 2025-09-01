@@ -84,8 +84,8 @@
 import { computed, ref } from 'vue'
 
 const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
-const timesMorning   = ['7:00','8:00','9:00','10:00']
-const timesAfternoon = ['13:00','14:00','15:00','16:00']
+const timesMorning   = ['7:00','8:00','9:00','10:00','11:00']
+const timesAfternoon = ['13:00','14:00','15:00','16:00','17:00']
 
 type Slot = { subject: string; teacher?: string; room?: string }
 type WeekSchedule = Record<string, Record<string, Slot | undefined>>
