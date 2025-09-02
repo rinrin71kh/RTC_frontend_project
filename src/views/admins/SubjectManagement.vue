@@ -107,7 +107,7 @@
               <td class="px-4 py-3 text-sm">{{ s.credit ?? 0 }}</td>
               <td class="px-4 py-3 text-sm">{{ s.total_hours ?? 0 }}</td>
               <td class="px-4 py-3 text-sm">{{ s.practice_hours ?? 0 }}</td>
-              <td class="px-4 py-3 text-sm">{{ departmentName(s.department_id) }}</td>
+              <td class="px-4 py-3 text-sm">{{ departmentNameFromSubject(s) }}</td>
               <td class="px-4 py-3">
                 <div class="flex items-center gap-2">
                   <button @click="viewSubject(s)" class="text-blue-600 hover:text-blue-800 p-1 rounded hover:bg-blue-50" title="View">
@@ -174,28 +174,29 @@
     <EditSubject v-model="openEdit" :subject="activeSubject" @updated="onUpdated" />
   </div>
 </template>
-
 <script setup>
 import { ref, onMounted, computed, nextTick } from 'vue'
-import axios from 'axios'
 import { Plus, Download, Search, Eye, Edit, Trash2 } from 'lucide-vue-next'
 import AddSubject from '@/components/admins/subject/AddSubject.vue'
 import ViewSubject from '@/components/admins/subject/ViewSubject.vue'
 import EditSubject from '@/components/admins/subject/EditSubject.vue'
+import SubjectCRUD from '@/stores/apis/SubjectCRUD.js'
 
 /* state */
 const loading = ref(false)
 const exporting = ref(false)
 const subjects = ref([])
-const meta = ref({ current_page: 1, from: 0, to: 0, total: 0, per_page: 10 })
+const meta = ref({ current_page: 1, from: 0, to: 0, total: 0, per_page: 10, last_page: 1 })
 const selectedIds = ref([])
 const search = ref('')
 const filters = ref({ department_id: '', credit: '', total_hours: '' })
 
-/* departments */
+/* departments & sub-departments */
 const loadingDepartments = ref(false)
 const departments = ref([])
+const subDepartments = ref([])
 const deptMap = ref(new Map())
+const subDeptMap = ref(new Map())
 
 /* modals */
 const openAdd = ref(false)
@@ -203,21 +204,47 @@ const openView = ref(false)
 const openEdit = ref(false)
 const activeSubject = ref({})
 
-/* depts */
+/* load depts + sub-depts */
 async function fetchDepartments () {
   loadingDepartments.value = true
   try {
-    const res = await axios.get('/api/managements/get_all_department')
-    departments.value = Array.isArray(res?.data?.all_department) ? res.data.all_department : []
-    deptMap.value = new Map(departments.value.map(d => [String(d.id), d]))
+    const [resDept, resSub] = await Promise.all([
+      SubjectCRUD.getAllDepartments(),
+      SubjectCRUD.getAllSubDepartments()
+    ])
+
+    if (resDept?.success) {
+      departments.value = Array.isArray(resDept.data) ? resDept.data : []
+      deptMap.value = new Map(departments.value.map(d => [String(d.id), d]))
+    } else {
+      departments.value = []
+      deptMap.value = new Map()
+      console.error(resDept?.message)
+    }
+
+    if (resSub?.success) {
+      subDepartments.value = Array.isArray(resSub.data) ? resSub.data : []
+      subDeptMap.value = new Map(subDepartments.value.map(sd => [String(sd.id), sd]))
+    } else {
+      subDepartments.value = []
+      subDeptMap.value = new Map()
+      console.error(resSub?.message)
+    }
   } finally {
     loadingDepartments.value = false
   }
 }
-function departmentName (id) {
-  if (!id && id !== 0) return '-'
-  const d = deptMap.value.get(String(id))
-  return d?.name ?? '-'
+
+function departmentNameFromSubject (s) {
+  // prefer s.department_id if present; else derive from sub-department
+  const derivedDepId = subDeptMap.value.get(String(s.sub_department_id || ''))?.department_id
+  const depId = s.department_id ?? derivedDepId
+  if (depId == null) return '-'
+  return deptMap.value.get(String(depId))?.name ?? '-'
+}
+function subDepartmentName (subId) {
+  if (subId == null) return '-'
+  return subDeptMap.value.get(String(subId))?.name ?? '-'
 }
 
 /* data */
@@ -231,99 +258,57 @@ async function fetchSubjects (page = 1) {
       ...(filters.value.credit ? { credit: filters.value.credit } : {}),
       ...(filters.value.total_hours !== '' && filters.value.total_hours != null
         ? { total_hours: filters.value.total_hours }
-        : {})
+        : {}),
     }
-    const { data } = await axios.get('/api/managements/get_all_subjects', { params })
-    const p = data?.subjects
-    subjects.value = Array.isArray(p?.data) ? p.data : []
-    meta.value = {
-      current_page: p?.current_page ?? 1,
-      from: p?.from ?? 0,
-      to: p?.to ?? 0,
-      total: p?.total ?? 0,
-      per_page: p?.per_page ?? 10
+    const res = await SubjectCRUD.getSubjects(params)
+    if (res.success) {
+      const rows = Array.isArray(res.data) ? res.data : []
+      // normalize for safe access in template
+      subjects.value = rows.map(r => ({
+        ...r,
+        sub_department_id: r.sub_department_id ?? r.subDepartment?.id ?? r.sub_dept_id ?? null,
+        department_id: r.department_id ?? r.department?.id ?? null,
+        // you can also expose derived names if you want:
+        // sub_department_name: subDepartmentName(r.sub_department_id ?? r.subDepartment?.id ?? r.sub_dept_id),
+      }))
+      const m = res.meta || {}
+      meta.value = {
+        current_page: m.current_page ?? 1,
+        from: m.from ?? 0,
+        to: m.to ?? 0,
+        total: m.total ?? 0,
+        per_page: m.per_page ?? 10,
+        last_page: m.last_page ?? 1,
+      }
+      selectedIds.value = []
+    } else {
+      console.error(res.message)
+      subjects.value = []
+      meta.value = { current_page: 1, from: 0, to: 0, total: 0, per_page: 10, last_page: 1 }
     }
-    selectedIds.value = []
   } catch (e) {
     console.error('Failed to load subjects', e)
     subjects.value = []
-    meta.value = { current_page: 1, from: 0, to: 0, total: 0, per_page: 10 }
-  } finally { loading.value = false }
+    meta.value = { current_page: 1, from: 0, to: 0, total: 0, per_page: 10, last_page: 1 }
+  } finally {
+    loading.value = false
+  }
 }
 
 /* ---- EXPORT (CSV for Excel) ---- */
-function csvEscape (val) {
-  if (val == null) return ''
-  const str = String(val)
-  if (/[",\n]/.test(str)) return `"${str.replace(/"/g, '""')}"`
-  return str
-}
-function toCSV (rows) {
-  const header = [
-    'Subject Code','Subject Name','Credit','Total Hour','Practice Hour','Department','Description'
-  ]
-  const lines = [header.join(',')]
-  for (const r of rows) {
-    lines.push([
-      csvEscape(r.subject_code || ''),
-      csvEscape(r.subject_name || ''),
-      csvEscape(r.credit ?? 0),
-      csvEscape(r.total_hours ?? 0),
-      csvEscape(r.practice_hours ?? 0),
-      csvEscape(departmentName(r.department_id)),
-      csvEscape(r.description || ''),
-    ].join(','))
-  }
-  // Prepend BOM so Excel reads UTF-8
-  return '\uFEFF' + lines.join('\n')
-}
-
 async function exportData () {
   if (exporting.value) return
   exporting.value = true
   try {
-    // make sure departments map is ready for names
-    if (!departments.value.length) await fetchDepartments()
-
-    // Pull ALL pages that match current search/filters
-    const all = []
-    let page = 1
-    let lastPage = 1
-    do {
-      const params = {
-        page,
-        ...(search.value.trim() ? { search: search.value.trim() } : {}),
-        ...(filters.value.department_id ? { department_id: filters.value.department_id } : {}),
-        ...(filters.value.credit ? { credit: filters.value.credit } : {}),
-        ...(filters.value.total_hours !== '' && filters.value.total_hours != null
-          ? { total_hours: filters.value.total_hours }
-          : {})
-      }
-      const { data } = await axios.get('/api/managements/get_all_subjects', { params })
-      const p = data?.subjects
-      const rows = Array.isArray(p?.data) ? p.data : []
-      all.push(...rows)
-      lastPage = Number(p?.last_page || 1)
-      page += 1
-    } while (page <= lastPage)
-
-    const csv = toCSV(all)
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const ts = new Date()
-      .toISOString()
-      .replace('T', '_')
-      .replace(/:\d{2}\.\d{3}Z$/, '')      // drop seconds/ms
-      .replace(/:/g, '-')                  // windows-safe
-    const filename = `subjects_${ts}.csv`
-
-    const a = document.createElement('a')
-    a.href = url
-    a.download = filename
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
+    const res = await SubjectCRUD.exportSubjectsCSV({
+      ...(search.value.trim() ? { search: search.value.trim() } : {}),
+      ...(filters.value.department_id ? { department_id: filters.value.department_id } : {}),
+      ...(filters.value.credit ? { credit: filters.value.credit } : {}),
+      ...(filters.value.total_hours !== '' && filters.value.total_hours != null
+        ? { total_hours: filters.value.total_hours }
+        : {}),
+    })
+    if (!res.success) alert(res.message || 'Export failed. Please try again.')
   } catch (e) {
     console.error('Export failed', e)
     alert('Export failed. Please try again.')
@@ -359,29 +344,26 @@ const visiblePages = computed(() => {
 })
 
 /* actions */
-function toggleSelectAll (e) { selectedIds.value = e.target.checked ? subjects.value.map(s => s.id) : [] }
+function toggleSelectAll (e) {
+  selectedIds.value = e.target.checked ? subjects.value.map(s => s.id) : []
+}
 let debounceTimer
 function debouncedFetch () { clearTimeout(debounceTimer); debounceTimer = setTimeout(() => fetchSubjects(1), 400) }
 function openAddModal () { openAdd.value = true }
 function onCreated () { fetchSubjects(1) }
 
-function viewSubject (s) {
-  activeSubject.value = { ...s }
-  nextTick(() => { openView.value = true })
+function viewSubject (s) { activeSubject.value = { ...s }; nextTick(() => { openView.value = true }) }
+function editSubject (s) { activeSubject.value = { ...s }; nextTick(() => { openEdit.value = true }) }
+async function deleteSubject (s) {
+  if (!confirm(`Delete "${s.subject_name}"?`)) return
+  const res = await SubjectCRUD.deleteSubject(s.id)
+  if (!res.success) alert(res.message || 'Failed to delete subject')
+  fetchSubjects(meta.value.current_page)
 }
-function editSubject (s) {
-  activeSubject.value = { ...s }
-  nextTick(() => { openEdit.value = true })
-}
-function onUpdated () { fetchSubjects(meta.value.current_page) }
-function deleteSubject (s) {
-  if (confirm(`Delete "${s.subject_name}"?`)) {
-    console.log('Delete subject:', s.id)
-    fetchSubjects(meta.value.current_page)
-  }
-}
-function exportDataOld () {} // no-op (kept in case referenced elsewhere)
 
 /* init */
-onMounted(async () => { await fetchDepartments(); fetchSubjects(1) })
+onMounted(async () => {
+  await fetchDepartments()
+  fetchSubjects(1)
+})
 </script>
