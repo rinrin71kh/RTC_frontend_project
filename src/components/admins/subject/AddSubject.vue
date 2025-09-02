@@ -19,7 +19,7 @@
             </button>
           </div>
 
-          <!-- Body (scrollable) -->
+          <!-- Body -->
           <div class="px-6 py-5 space-y-6 max-h-[70vh] overflow-y-auto">
             <!-- Subject Info -->
             <div>
@@ -66,34 +66,39 @@
                   <p v-if="errors.credit" class="text-xs text-red-600">{{ errors.credit }}</p>
                 </div>
 
-                <!-- Department (custom scrollable dropdown, static options) -->
+                <!-- Sub-Department (grouped by Department) -->
                 <div class="flex flex-col gap-1 relative">
-                  <label class="text-sm">Select Department</label>
+                  <label class="text-sm">Select Sub-Department</label>
                   <button
                     type="button"
-                    @click="deptOpen = !deptOpen"
+                    @click="subDeptOpen = !subDeptOpen"
                     class="w-full text-left rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500 bg-white flex items-center justify-between"
                   >
-                    <span class="truncate">{{ selectedDeptLabel || 'Enter Department' }}</span>
+                    <span class="truncate">{{ selectedSubDeptLabel || 'Choose Sub-Department' }}</span>
                     <ChevronDown class="w-4 h-4 text-gray-500" />
                   </button>
                   <p v-if="errors.sub_department_id" class="text-xs text-red-600">{{ errors.sub_department_id }}</p>
 
                   <!-- Popover -->
                   <div
-                    v-if="deptOpen"
+                    v-if="subDeptOpen"
                     class="absolute z-20 mt-1 w-full rounded-lg border bg-white shadow-md"
                   >
                     <div class="max-h-60 overflow-y-auto">
-                      <button
-                        v-for="d in departments"
-                        :key="d.id"
-                        type="button"
-                        @click="selectDept(d)"
-                        class="w-full text-left px-3 py-2 hover:bg-gray-100"
-                      >
-                        {{ d.name }}
-                      </button>
+                      <template v-for="d in departments" :key="`group-${d.id}`">
+                        <div class="px-3 py-1 text-xs font-medium text-gray-500 bg-gray-50 sticky top-0">
+                          {{ d.name }}
+                        </div>
+                        <button
+                          v-for="sd in groupedSubDepts.get(String(d.id)) || []"
+                          :key="sd.id"
+                          type="button"
+                          @click="selectSubDept(sd)"
+                          class="w-full text-left px-3 py-2 hover:bg-gray-100"
+                        >
+                          {{ sd.name }}
+                        </button>
+                      </template>
                     </div>
                   </div>
                 </div>
@@ -150,7 +155,7 @@
               </div>
             </div>
 
-            <!-- Gradebook (static for now) -->
+            <!-- Gradebook (editable) -->
             <div>
               <div class="flex items-center gap-2 mb-3">
                 <Info class="w-4 h-4" />
@@ -163,36 +168,62 @@
                     <tr>
                       <th class="text-left text-sm font-medium text-gray-600 px-4 py-3">Name</th>
                       <th class="text-left text-sm font-medium text-gray-600 px-4 py-3">Percentage</th>
-                      <th class="text-left text-sm font-medium text-gray-600 px-4 py-3">Action</th>
+                      <th class="text-left text-sm font-medium text-gray-600 px-4 py-3 w-28">Action</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y">
                     <tr v-for="(g, i) in gradebooks" :key="i" class="hover:bg-gray-50">
-                      <td class="px-4 py-3 text-sm text-blue-700 underline cursor-default">{{ g.name }}</td>
-                      <td class="px-4 py-3 text-sm">{{ g.percent }}</td>
-                      <td class="px-4 py-3">
+                      <td class="px-4 py-2">
+                        <input
+                          v-model.trim="g.name"
+                          type="text"
+                          class="w-full rounded-md border px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500"
+                          placeholder="e.g., Assignment"
+                        />
+                      </td>
+                      <td class="px-4 py-2">
+                        <input
+                          v-model.number="g.percent"
+                          type="number" min="0" max="100" step="1"
+                          class="w-28 rounded-md border px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </td>
+                      <td class="px-4 py-2">
                         <div class="flex items-center gap-2">
-                          <button class="text-red-600 p-1 rounded hover:bg-red-50" disabled title="Remove (static)">
+                          <button
+                            type="button"
+                            class="text-red-600 p-1 rounded hover:bg-red-50"
+                            @click="removeGradebook(i)"
+                            title="Remove"
+                          >
                             <Trash2 class="w-4 h-4" />
-                          </button>
-                          <button class="text-blue-600 p-1 rounded hover:bg-blue-50" disabled title="Edit (static)">
-                            <Pencil class="w-4 h-4" />
                           </button>
                         </div>
                       </td>
                     </tr>
                   </tbody>
+                  <tfoot class="bg-gray-50">
+                    <tr>
+                      <td class="px-4 py-2 text-sm text-gray-600">Total</td>
+                      <td class="px-4 py-2 text-sm font-medium" :class="totalPercent === 100 ? 'text-green-700' : 'text-red-600'">
+                        {{ totalPercent }}%
+                      </td>
+                      <td class="px-4 py-2"></td>
+                    </tr>
+                  </tfoot>
                 </table>
               </div>
 
-              <button
-                type="button"
-                class="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 disabled:opacity-60"
-                disabled
-                title="Static for now"
-              >
-                <Plus class="w-4 h-4" /> Add Gradebook
-              </button>
+              <div class="mt-3 flex items-center gap-2">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5"
+                  @click="addGradebook()"
+                >
+                  <Plus class="w-4 h-4" /> Add Grade Item
+                </button>
+                <p v-if="errors.gradebooks" class="text-sm text-red-600">{{ errors.gradebooks }}</p>
+              </div>
             </div>
           </div>
 
@@ -221,39 +252,36 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue'
-import axios from 'axios'
-import { X, Info, Plus, Pencil, Trash2, ChevronDown } from 'lucide-vue-next'
+import { ref, watch, onMounted, computed } from 'vue'
+import { X, Info, Plus, Trash2, ChevronDown } from 'lucide-vue-next'
+import SubjectCRUD, { getDefaultGradebooks } from '@/stores/apis/SubjectCRUD.js'
 
-/** Props & emits */
 const props = defineProps({ modelValue: { type: Boolean, default: false } })
 const emit = defineEmits(['update:modelValue', 'close', 'created'])
 
-/** Local state */
 const submitting = ref(false)
 
-/* -------- Figma: static department list + scrollable dropdown -------- */
-const departments = ref([
-  { id: 1, name: 'Information Technology' },
-  { id: 2, name: 'Business Administration' },
-  { id: 3, name: 'Arts & Humanities' },
-  { id: 4, name: 'Engineering' },
-  { id: 5, name: 'Mathematics' },
-  { id: 6, name: 'Physics' },
-  { id: 7, name: 'Chemistry' },
-  { id: 8, name: 'Biology' },
-  { id: 9, name: 'Economics' },
-  { id: 10, name: 'Education' },
-  { id: 11, name: 'Architecture' },
-  { id: 12, name: 'Law' },
-])
-const deptOpen = ref(false)
-const selectedDeptLabel = ref('')
+/* Departments & Sub-Departments */
+const departments = ref([])
+const subDepartments = ref([])
 
-function selectDept(d) {
-  form.value.sub_department_id = d.id
-  selectedDeptLabel.value = d.name
-  deptOpen.value = false
+const subDeptOpen = ref(false)
+const selectedSubDeptLabel = ref('')
+
+const groupedSubDepts = computed(() => {
+  const m = new Map()
+  for (const sd of subDepartments.value) {
+    const k = String(sd.department_id)
+    if (!m.has(k)) m.set(k, [])
+    m.get(k).push(sd)
+  }
+  return m
+})
+
+function selectSubDept(sd) {
+  form.value.sub_department_id = sd.id
+  selectedSubDeptLabel.value = sd.name
+  subDeptOpen.value = false
 }
 
 /** Form */
@@ -274,16 +302,17 @@ const errors = ref({})
 const creditOptions = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6]
 const hourOptions = [0, 15, 30, 45, 60, 75, 90]
 
-/** Static gradebooks to render (not sent yet) */
-const gradebooks = ref([
-  { name: 'Attendance', percent: '10%' },
-  { name: 'Midterm', percent: '10%' },
-  { name: 'Final', percent: 'ABA' }
-])
+/** Gradebooks (editable) - start with defaults */
+const gradebooks = ref(getDefaultGradebooks())
+function addGradebook () { gradebooks.value.push({ name: 'New Item', percent: 0 }) }
+function removeGradebook (idx) { gradebooks.value.splice(idx, 1) }
+const totalPercent = computed(() =>
+  gradebooks.value.reduce((sum, g) => sum + (Number(g.percent) || 0), 0)
+)
 
 /** Methods */
 function onClose () {
-  deptOpen.value = false
+  subDeptOpen.value = false
   emit('update:modelValue', false)
   emit('close')
 }
@@ -295,8 +324,13 @@ function validate () {
   if (form.value.credit === '' || form.value.credit === null) e.credit = 'Credit is required'
   if (form.value.total_hours === '' || form.value.total_hours === null) e.total_hours = 'Total hour is required'
   if (form.value.practice_hours === '' || form.value.practice_hours === null) e.practice_hours = 'Practice hour is required'
-  if (!form.value.sub_department_id) e.sub_department_id = 'Department is required'
+  if (!form.value.sub_department_id) e.sub_department_id = 'Sub-Department is required'
   if (!form.value.program_id) e.program_id = 'Program ID is required'
+
+  if (!gradebooks.value.length) e.gradebooks = 'Add at least one grade item'
+  if (gradebooks.value.some(g => !g.name?.trim())) e.gradebooks = 'Grade item name cannot be empty'
+  if (totalPercent.value !== 100) e.gradebooks = 'Total percentage must equal 100%'
+
   errors.value = e
   return Object.keys(e).length === 0
 }
@@ -313,34 +347,47 @@ async function submit () {
       practice_hours: Number(form.value.practice_hours),
       credit: Number(form.value.credit),
       description: form.value.description || null,
-      program_id: Number(form.value.program_id)
+      program_id: Number(form.value.program_id),
+      gradebooks: gradebooks.value.map(g => ({ name: g.name.trim(), percent: Number(g.percent) || 0 })),
     }
-    await axios.post('/api/managements/create_subject', payload)
+    const res = await SubjectCRUD.createSubject(payload)
+    if (!res.success) {
+      const backendErrors = res?.data?.errors || res?.errors
+      if (backendErrors && typeof backendErrors === 'object') {
+        errors.value = Object.fromEntries(
+          Object.entries(backendErrors).map(([k, v]) => [k, Array.isArray(v) ? v.join(', ') : String(v)])
+        )
+      }
+      throw new Error(res.message || 'Create subject failed')
+    }
+
     emit('created')
     onClose()
     Object.assign(form.value, {
       subject_name: '', sub_department_id: '', subject_code: '',
       total_hours: '', practice_hours: '', credit: '', description: '', program_id: ''
     })
-    selectedDeptLabel.value = ''
+    selectedSubDeptLabel.value = ''
+    gradebooks.value = getDefaultGradebooks()
   } catch (err) {
-    const backendErrors = err?.response?.data?.errors
-    if (backendErrors && typeof backendErrors === 'object') {
-      errors.value = Object.fromEntries(
-        Object.entries(backendErrors).map(([k, v]) => [k, Array.isArray(v) ? v.join(', ') : String(v)])
-      )
-    }
     console.error('Create subject failed', err)
+    if (!Object.keys(errors.value).length) errors.value = { submit: err?.message || 'Failed to create subject' }
   } finally {
     submitting.value = false
   }
 }
 
 /** lifecycle */
-watch(() => props.modelValue, (open) => {
-  if (!open) deptOpen.value = false
+watch(() => props.modelValue, (open) => { if (!open) subDeptOpen.value = false })
+
+onMounted(async () => {
+  const [dres, sdres] = await Promise.all([
+    SubjectCRUD.getAllDepartments(),
+    SubjectCRUD.getAllSubDepartments(),
+  ])
+  departments.value = dres.success ? dres.data : []
+  subDepartments.value = sdres.success ? sdres.data : []
 })
-onMounted(() => {})
 </script>
 
 <style scoped>
