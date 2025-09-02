@@ -4,7 +4,7 @@ import { requireRole } from './guards.js';
 export const studentRoutes = [
   {
     path: '/:lang(en|fr|kh)/student',
-    name: 'StudentLayout',
+    // name: 'StudentLayout',
     meta: { requiresAuth: true, role: 'Student' },
     beforeEnter: requireRole('Student'),
     component: () => import('@/views/students/Dashboard.vue'),
@@ -29,7 +29,15 @@ export const studentRoutes = [
         path: 'leave-request',
         name: 'StudentLeaveRequest',
         component: () => import('@/views/students/LeaveRequest.vue'),
+        meta: { title: 'Leave Request' }
       },
+      {
+        path: 'student-profile',
+        name: 'StudentProfile',
+        component: () => import('@/views/students/StudentProfile.vue'),
+        meta: { title: 'Student Profile' }
+      },
+      
       // Catch-all route for invalid student paths
       {
         path: ':pathMatch(.*)*',
@@ -38,3 +46,5 @@ export const studentRoutes = [
     ]
   }
 ];
+
+

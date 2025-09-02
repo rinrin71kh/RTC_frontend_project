@@ -16,10 +16,10 @@ import Filter from '@/components/features/Filter.vue';
 
 // Props
 const props = defineProps({
-  // Available floors for filtering
+  // Available floors for filtering (required, must be provided by parent)
   floors: {
     type: Array,
-    default: () => ['1', '2', '3', 'ABA', 'Ground']
+    required: true
   },
   // Initial filter values
   initialFilters: {

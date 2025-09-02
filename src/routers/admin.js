@@ -4,7 +4,7 @@ import { requireRole } from './guards.js';
 export const adminRoutes = [
   {
     path: '/:lang(en|fr|kh)/admin',
-    name: 'AdminLayout',
+    // name: 'AdminLayout',
     meta: { requiresAuth: true, role: 'Admin' },
     beforeEnter: requireRole('Admin'),
     component: () => import('@/views/admins/Dashboard.vue'),
