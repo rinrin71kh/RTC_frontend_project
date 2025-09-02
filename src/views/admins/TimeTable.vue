@@ -1,126 +1,126 @@
-<template>
-  <div class="p-4">
-    <!-- Header -->
-    <div class="flex items-center justify-between mb-3">
-      <h2 class="text-3xl font-bold flex items-center gap-2">
-        <span class="i-lucide-clock"></span>
-        Time Table
-      </h2>
-
-      <!-- Week selector -->
-      <div class="relative">
-        <select
-          v-model="selectedWeek"
-          class="appearance-none border rounded-lg px-4 py-2 pr-9 font-semibold"
-        >
-          <option v-for="w in weeks" :key="w" :value="w">{{ w }}</option>
-        </select>
-        <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">▾</span>
-      </div>
-    </div>
-
-    <!-- Morning table (7:00–11:00) -->
-    <table class="w-full table-fixed border-collapse mb-8">
-      <thead>
-        <tr class="bg-gray-200 text-gray-700">
-          <th class="border border-gray-300 w-28 py-3 text-left px-3">Time</th>
-          <th v-for="d in days" :key="d" class="border border-gray-300 py-3 font-semibold text-center">
-            {{ d }}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="t in timesMorning" :key="t" class="align-top">
-          <td class="border border-gray-300 px-3 py-6 text-gray-700 font-medium w-28 text-center">
-            {{ t }}
-          </td>
-          <td v-for="d in days" :key="d + t" class="border border-gray-300 px-3 py-4">
-            <div v-if="slot(d, t)">
-              <div class="text-center font-semibold">{{ slot(d, t)!.subject }}</div>
-              <div class="mt-2 text-xs flex items-center text-gray-700">
-                <span v-if="slot(d, t)!.teacher">Name: {{ slot(d, t)!.teacher }}</span>
-                <span v-if="slot(d, t)!.room" class="text-red-500 ml-auto">{{ slot(d, t)!.room }}</span>
-              </div>
-
-            </div>
-            <div v-else class="h-16"></div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <!-- Afternoon table (13:00–17:00) -->
-    <table class="w-full table-fixed border-collapse">
-      <thead>
-        <tr class="bg-gray-200 text-gray-700">
-          <th class="border border-gray-300 w-28 py-3 text-left px-3">Time</th>
-          <th v-for="d in days" :key="d" class="border border-gray-300 py-3 font-semibold text-center">
-            {{ d }}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="t in timesAfternoon" :key="t" class="align-top">
-          <td class="border border-gray-300 px-3 py-6 text-gray-700 font-medium w-28 text-center">
-            {{ t }}
-          </td>
-          <td v-for="d in days" :key="d + t" class="border border-gray-300 px-3 py-4">
-            <div v-if="slot(d, t)">
-              <div class="text-center font-semibold">{{ slot(d, t)!.subject }}</div>
-               <div class="mt-2 text-xs flex items-center text-gray-700">
-                <span v-if="slot(d, t)!.teacher">Name: {{ slot(d, t)!.teacher }}</span>
-                <span v-if="slot(d, t)!.room" class="text-red-500 ml-auto">{{ slot(d, t)!.room }}</span>
-              </div>
-            </div>
-            <div v-else class="h-16"></div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
+import VueCal from 'vue-cal'
+import 'vue-cal/dist/vuecal.css'   // v4 stylesheet
 
-const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
-const timesMorning   = ['7:00','8:00','9:00','10:00','11:00']
-const timesAfternoon = ['13:00','14:00','15:00','16:00','17:00']
+const timeFrom = 7 * 60   // 07:00
+const timeTo   = 17 * 60  // 17:00
+const snapTo   = 15
 
-type Slot = { subject: string; teacher?: string; room?: string }
-type WeekSchedule = Record<string, Record<string, Slot | undefined>>
-type Schedule = Record<string, WeekSchedule>
+// Anchor demo data to current Monday
+function startOfWeekMonday(base = new Date()) {
+  const d = new Date(base)
+  const day = d.getDay() // 0=Sun..6=Sat
+  d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day))
+  d.setHours(0, 0, 0, 0)
+  return d
+}
+function at(monday: Date, dayOffset: number, hour: number, minute = 0) {
+  const d = new Date(monday)
+  d.setDate(d.getDate() + dayOffset)
+  d.setHours(hour, minute, 0, 0)
+  return d
+}
+const monday = startOfWeekMonday()
 
-// helper to fill a whole week with static data
-function makeWeek(subject: string, room: string, teacherAtMonday7?: string): WeekSchedule {
-  const wk: WeekSchedule = {}
-  for (const d of days) {
-    wk[d] = {}
-    for (const t of timesMorning)   wk[d][t] = { subject, room }
-    for (const t of timesAfternoon) wk[d][t] = { subject, room }
-  }
-  if (teacherAtMonday7) {
-    wk['Monday']['7:00'] = { subject, room, teacher: teacherAtMonday7 }
-  }
-  return wk
+type CalEvent = {
+  id?: string | number
+  title: string
+  start: Date
+  end: Date
+  room?: string
+  teacher?: string
+  class?: string
 }
 
-const schedule = ref<Schedule>({
-  'Week 1': makeWeek('Maths', 'A201', 'Teacher'),
-  'Week 2': makeWeek('Physics', 'B105', 'Mr. Lee'),
-})
+const events = ref<CalEvent[]>([
+  { id: 'e1', title: 'Maths',       start: at(monday, 0,  7, 30), end: at(monday, 0,  9,  0), room: 'A201', teacher: 'Ms. Chan',  class: 'event-blue' },
+  { id: 'e2', title: 'Physics Lab', start: at(monday, 0,  8, 30), end: at(monday, 0, 10,  0), room: 'B105', teacher: 'Mr. Lee',   class: 'event-green' },
+  { id: 'e3', title: 'Chemistry',   start: at(monday, 2, 13,  0), end: at(monday, 2, 15,  0), room: 'C301', teacher: 'Dr. Sok',   class: 'event-purple' },
+])
 
-const weeks = Object.keys(schedule.value)
-const selectedWeek = ref(weeks[0])
+// v4 emits the event object directly (NOT { event })
+function onEventCreate(ev: CalEvent) {
+  if (!ev.id) ev.id = Math.random().toString(36).slice(2)
+  if (!ev.title) ev.title = 'New event'
+  if (!events.value.includes(ev)) events.value.push(ev)
+}
+function onEventChange(_ev: CalEvent) {
+  // vue-cal mutates in place; persist if needed
+}
+function onEventDelete(ev: CalEvent) {
+  events.value = events.value.filter(e => e !== ev)
+}
 
-const weekData = computed<WeekSchedule>(() => schedule.value[selectedWeek.value] || {})
-
-function slot(day: string, time: string): Slot | undefined {
-  return weekData.value?.[day]?.[time]
+// Read dialog
+const showDialog = ref(false)
+const activeEvent = ref<CalEvent | null>(null)
+function onEventClick(ev: CalEvent) {
+  activeEvent.value = ev
+  showDialog.value  = true
+}
+function onEventDblClick(ev: CalEvent) {
+  events.value = events.value.filter(e => e !== ev)
 }
 </script>
 
+<template>
+  <div class="p-4">
+    <h2 class="text-3xl font-bold mb-3">Time Table</h2>
+
+    <!-- IMPORTANT: no inline comments inside this opening tag -->
+    <vue-cal
+      class="vuecal--full-height-delete"
+      default-view="week"
+      :disable-views="['years','year','month','day']"
+      hide-view-selector
+      :views-bar="false"
+      :time-from="timeFrom"
+      :time-to="timeTo"
+      :snap-to-time="snapTo"
+      :events="events"
+      :editable-events="true"
+      @event-create="onEventCreate"
+      @event-change="onEventChange"
+      @event-delete="onEventDelete"
+      :on-event-click="onEventClick"
+      :on-event-dblclick="onEventDblClick"
+    >
+      <template #event="{ event }">
+        <div class="p-1.5 text-xs leading-tight">
+          <div class="font-semibold text-sm truncate">{{ event.title }}</div>
+          <div class="opacity-80">
+            {{ new Date(event.start).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }) }} –
+            {{ new Date(event.end).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }) }}
+          </div>
+          <div v-if="event.room" class="opacity-80">· {{ event.room }}</div>
+          <div v-if="event.teacher" class="opacity-80">Teacher: {{ event.teacher }}</div>
+        </div>
+      </template>
+    </vue-cal>
+
+    <!-- Read dialog -->
+    <div v-if="showDialog && activeEvent" class="fixed inset-0 bg-black/30 flex items-center justify-center" @click="showDialog=false">
+      <div class="bg-white rounded-lg p-4 w-[320px]" @click.stop>
+        <div class="text-lg font-semibold mb-2">{{ activeEvent.title }}</div>
+        <div class="text-sm text-gray-600">
+          {{ new Date(activeEvent.start).toLocaleString() }} —
+          {{ new Date(activeEvent.end).toLocaleString() }}
+        </div>
+        <div v-if="activeEvent.room" class="mt-1 text-sm">Room: {{ activeEvent.room }}</div>
+        <div v-if="activeEvent.teacher" class="text-sm">Teacher: {{ activeEvent.teacher }}</div>
+        <div class="mt-4 flex justify-end gap-2">
+          <button class="px-3 py-1 border rounded" @click="showDialog=false">Close</button>
+          <button class="px-3 py-1 border rounded text-red-600" @click="onEventDblClick(activeEvent)">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
 <style scoped>
-/* thin borders like your screenshot */
-table, th, td { border: 1px solid #cfcfcf; }
+:deep(.vuecal__event.event-blue)   { background: #eff6ff; border: 1px solid #bfdbfe; }
+:deep(.vuecal__event.event-green)  { background: #ecfdf5; border: 1px solid #bbf7d0; }
+:deep(.vuecal__event.event-purple) { background: #f5f3ff; border: 1px solid #ddd6fe; }
+:deep(.vuecal) { height: 560px; border-radius: 10px; }
 </style>
