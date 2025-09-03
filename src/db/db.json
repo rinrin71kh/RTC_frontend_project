@@ -968,11 +968,11 @@
       "gradebooks": [
         {
           "name": "Attendance",
-          "percent": 15
+          "percent": 10
         },
         {
           "name": "Midterm",
-          "percent": 35
+          "percent": 40
         },
         {
           "name": "Final",
@@ -985,7 +985,7 @@
       "totalHours": 90,
       "practiceHours": 15,
       "programId": 1001,
-      "updated_at": "2025-09-03T16:11:14.804Z",
+      "updated_at": "2025-09-03T16:28:48.747Z",
       "id": "201"
     },
     {

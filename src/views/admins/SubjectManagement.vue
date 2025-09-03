@@ -315,7 +315,7 @@
 
     <!-- MODALS -->
     <AddSubject v-model="openAdd" @created="onCreated" />
-    <ViewSubject v-model="openView" :subject="activeSubject" />
+    <ViewSubject v-model="openView" :subject="activeSubject" @edit="onEditFromView" />
     <EditSubject v-model="openEdit" :subject="activeSubject" @updated="onUpdated" />
   </div>
 </template>
@@ -618,4 +618,11 @@ onMounted(async () => {
 function onUpdated () {
   fetchSubjects(meta.value.current_page)
 }
+function onEditFromView (s) {
+  // s is the subject emitted from the View modal (already the active one)
+  activeSubject.value = { ...(s || activeSubject.value) }
+  openView.value = false
+  nextTick(() => { openEdit.value = true })
+}
+
 </script>

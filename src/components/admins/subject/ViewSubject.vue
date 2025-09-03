@@ -1,15 +1,13 @@
+<!-- /src/components/admins/subject/ViewSubject.vue -->
 <template>
   <Teleport to="body">
-    <!-- Keep the subtree mounted; just hide/show -->
     <div
       v-show="modelValue"
       class="fixed inset-0 z-[100] flex items-start justify-center"
       @keydown.esc="close"
     >
-      <!-- Backdrop (NOT self-closing) -->
       <div class="absolute inset-0 bg-black/40" @click="close"></div>
 
-      <!-- Dialog -->
       <div class="relative mt-6 w-[min(980px,95vw)] rounded-2xl bg-white shadow-xl overflow-hidden">
         <!-- Header -->
         <div class="flex items-center justify-between px-6 py-4 border-b">
@@ -19,7 +17,7 @@
           </button>
         </div>
 
-        <!-- Body (scrollable) -->
+        <!-- Body -->
         <div class="px-6 py-5 space-y-6 max-h-[70vh] overflow-y-auto">
           <div>
             <div class="flex items-center gap-2 mb-3">
@@ -28,61 +26,62 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Code -->
               <div class="flex flex-col gap-1">
                 <label class="text-sm">Subject Code</label>
                 <input disabled v-model="view.subject_code"
-                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700 focus:ring-2 focus:ring-blue-500" />
+                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700" />
               </div>
 
+              <!-- Name -->
               <div class="flex flex-col gap-1">
                 <label class="text-sm">Subject Name</label>
                 <input disabled v-model="view.subject_name"
-                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700 focus:ring-2 focus:ring-blue-500" />
+                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700" />
               </div>
 
+              <!-- Credit -->
               <div class="flex flex-col gap-1">
                 <label class="text-sm">Subject Credit</label>
-                <select disabled v-model="view.credit"
-                  class="w-full rounded-lg border px-3 py-2.5 pr-10 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700 focus:ring-2 focus:ring-blue-500">
-                  <option value="" disabled>Select Credit</option>
-                  <option v-for="c in creditOptions" :key="c" :value="c">{{ c }}</option>
-                </select>
+                <input disabled :value="formatCredit(view.credit)"
+                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700" />
               </div>
 
+              <!-- Department (resolved from sub-dept) -->
               <div class="flex flex-col gap-1">
                 <label class="text-sm">Department</label>
                 <div class="w-full rounded-lg border px-3 py-2.5 bg-gray-50 text-gray-700 flex items-center justify-between">
-                  <span class="truncate">{{ deptLabel(view.sub_department_id) || 'Enter Department' }}</span>
+                  <span class="truncate">
+                    {{ departmentLabelFromSub(view.sub_department_id) || '-' }}
+                  </span>
                   <ChevronDown class="w-4 h-4 text-gray-500" />
                 </div>
               </div>
 
+              <!-- Total Time -->
               <div class="flex flex-col gap-1">
-                <label class="text-sm">Total Hour</label>
-                <select disabled v-model="view.total_hours"
-                  class="w-full rounded-lg border px-3 py-2.5 pr-10 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700 focus:ring-2 focus:ring-blue-500">
-                  <option value="" disabled>Select Duration</option>
-                  <option v-for="h in hourOptions" :key="'t-'+h" :value="h">{{ h }}</option>
-                </select>
+                <label class="text-sm">Total Time</label>
+                <input disabled :value="formatMinuteish(view.total_hours)"
+                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700" />
               </div>
 
+              <!-- Practice Time -->
               <div class="flex flex-col gap-1">
-                <label class="text-sm">Practice Hour</label>
-                <select disabled v-model="view.practice_hours"
-                  class="w-full rounded-lg border px-3 py-2.5 pr-10 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700 focus:ring-2 focus:ring-blue-500">
-                  <option value="" disabled>Enter Duration</option>
-                  <option v-for="h in hourOptions" :key="'p-'+h" :value="h">{{ h }}</option>
-                </select>
+                <label class="text-sm">Practice Time</label>
+                <input disabled :value="formatMinuteish(view.practice_hours)"
+                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700" />
               </div>
 
+              <!-- Description -->
               <div class="md:col-span-2 flex flex-col gap-1">
                 <label class="text-sm">Description</label>
                 <textarea disabled v-model="view.description" rows="3"
-                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700 focus:ring-2 focus:ring-blue-500 resize-y"></textarea>
+                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700 resize-y"></textarea>
               </div>
             </div>
           </div>
 
+          <!-- Gradebook -->
           <div>
             <div class="flex items-center gap-2 mb-3">
               <Info class="w-4 h-4" />
@@ -100,7 +99,7 @@
                 <tbody class="divide-y">
                   <tr v-for="(g, i) in gradebooks" :key="i" class="hover:bg-gray-50">
                     <td class="px-4 py-3 text-sm text-blue-700 underline">{{ g.name }}</td>
-                    <td class="px-4 py-3 text-sm">{{ g.percent }}</td>
+                    <td class="px-4 py-3 text-sm">{{ g.percent }}%</td>
                   </tr>
                 </tbody>
               </table>
@@ -109,8 +108,13 @@
         </div>
 
         <!-- Footer -->
-        <div class="px-6 py-4 border-t flex items-center justify-end bg-gray-50">
-          <button class="rounded-md bg-red-500 hover:bg-red-600 text-white px-4 py-2.5" @click="close">Close</button>
+        <div class="px-6 py-4 border-t flex items-center justify-end gap-2 bg-gray-50">
+          <button class="rounded-md bg-[#235AA6] hover:bg-[#1e4a94] text-white px-4 py-2.5" @click="edit">
+            Edit
+          </button>
+          <button class="rounded-md bg-red-500 hover:bg-red-600 text-white px-4 py-2.5" @click="close">
+            Close
+          </button>
         </div>
       </div>
     </div>
@@ -118,47 +122,87 @@
 </template>
 
 <script setup>
-import { ref, watch, computed } from 'vue'
+import { ref, watch, computed, onMounted } from 'vue'
 import { X, Info, ChevronDown } from 'lucide-vue-next'
+import SubjectCRUD from '@/stores/apis/SubjectCRUD.js'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
   subject: { type: Object, default: () => ({}) }
 })
-const emit = defineEmits(['update:modelValue', 'close'])
+const emit = defineEmits(['update:modelValue', 'close', 'edit'])
 
-function deepClone (v) {
-  try { return JSON.parse(JSON.stringify(v ?? {})) }
-  catch { return { ...(v || {}) } }
+/* deep clone */
+const clone = (v) => { try { return JSON.parse(JSON.stringify(v ?? {})) } catch { return { ...(v || {}) } } }
+
+/* normalize incoming for consistent keys */
+function normalize(s) {
+  return {
+    id: s.id,
+    subject_code: s.subject_code ?? s.subjectCode ?? s.code ?? s.course_code ?? '',
+    subject_name: s.subject_name ?? s.subjectName ?? s.name ?? s.title ?? s.subject ?? '',
+    credit: Number(s.credit ?? 0),
+    sub_department_id: s.sub_department_id ?? s.subDepartmentId ?? s.subDepartment?.id ?? '',
+    total_hours: Number(s.total_hours ?? s.total_hour ?? s.totalTime ?? s.totalHours ?? 0),
+    practice_hours: Number(s.practice_hours ?? s.practice_hour ?? s.practiceTime ?? s.practiceHours ?? 0),
+    description: s.description ?? s.desc ?? '',
+  }
 }
 
-const view = ref(deepClone(props.subject))
-watch(() => props.subject, (v) => { view.value = deepClone(v) }, { immediate: true })
-watch(() => props.modelValue, (open) => { if (!open) view.value = deepClone(props.subject) })
+const view = ref(normalize(props.subject))
+watch(() => props.subject, (v) => { view.value = normalize(v) }, { immediate: true })
+watch(() => props.modelValue, (open) => { if (!open) view.value = normalize(props.subject) })
 
-const creditOptions = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6]
-const hourOptions   = [0, 15, 30, 45, 60, 75, 90]
-const departments = [
-  { id: 1, name: 'Information Technology' },
-  { id: 2, name: 'Business Administration' },
-  { id: 3, name: 'Arts & Humanities' },
-  { id: 4, name: 'Engineering' },
-  { id: 5, name: 'Mathematics' },
-  { id: 6, name: 'Physics' }
-]
-const deptMap = computed(() => new Map(departments.map(d => [String(d.id), d])))
-const deptLabel = id => deptMap.value.get(String(id))?.name || '-'
+/* fetch departments & sub-departments to resolve label */
+const departments = ref([])
+const subDepartments = ref([])
+const deptMap = ref(new Map())
+const subDeptMap = ref(new Map())
 
-function close () {
-  emit('update:modelValue', false)
-  emit('close')
+onMounted(async () => {
+  const [dres, sdres] = await Promise.all([
+    SubjectCRUD.getAllDepartments(),
+    SubjectCRUD.getAllSubDepartments()
+  ])
+  departments.value = dres?.success && Array.isArray(dres.data) ? dres.data : []
+  subDepartments.value = sdres?.success && Array.isArray(sdres.data) ? sdres.data : []
+  deptMap.value = new Map(departments.value.map(d => [String(d.id), d]))
+  subDeptMap.value = new Map(subDepartments.value.map(sd => [String(sd.id), sd]))
+})
+
+/* label helpers */
+function departmentLabelFromSub (subDeptId) {
+  if (!subDeptId) return ''
+  const sd = subDeptMap.value.get(String(subDeptId))
+  const depId = sd?.department_id ?? sd?.departmentId
+  return depId ? (deptMap.value.get(String(depId))?.name ?? '') : ''
 }
 
-const gradebooks = ref([
-  { name: 'Attendance', percent: '10%' },
-  { name: 'Midterm',    percent: '40%' },
-  { name: 'Final',      percent: '50%' }
-])
+/* display helpers */
+const formatCredit = n => {
+  const num = Number(n ?? 0)
+  return Number.isInteger(num) ? num.toFixed(2) : String(num).replace(/\.?0+$/, '')
+}
+const formatMinuteish = (m) => {
+  const v = Number(m || 0)
+  const h = Math.floor(v/60), min = v%60
+  if (!v) return '0'
+  if (h && min) return `${h}h${min}mn`
+  if (h) return `${h}h`
+  return `${min}mn`
+}
+
+/* gradebooks view */
+const gradebooks = computed(() => {
+  const gb = props.subject?.gradebooks ?? props.subject?.gradeBooks ?? props.subject?.grade_items ?? props.subject?.gradeItems
+  return Array.isArray(gb) && gb.length
+    ? gb.map(g => ({ name: g.name ?? g.title ?? '-', percent: Number(g.percent ?? g.percentage ?? 0) }))
+    : []
+})
+
+/* controls */
+function close () { emit('update:modelValue', false); emit('close') }
+function edit () { emit('edit', clone(view.value)) }
 </script>
 
 <style scoped>
