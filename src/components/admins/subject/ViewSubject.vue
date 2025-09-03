@@ -143,6 +143,7 @@ function normalize(s) {
     subject_name: s.subject_name ?? s.subjectName ?? s.name ?? s.title ?? s.subject ?? '',
     credit: Number(s.credit ?? 0),
     sub_department_id: s.sub_department_id ?? s.subDepartmentId ?? s.subDepartment?.id ?? '',
+    program_id: s.program_id ?? s.programId ?? s.program?.id ?? '',
     total_hours: Number(s.total_hours ?? s.total_hour ?? s.totalTime ?? s.totalHours ?? 0),
     practice_hours: Number(s.practice_hours ?? s.practice_hour ?? s.practiceTime ?? s.practiceHours ?? 0),
     description: s.description ?? s.desc ?? '',

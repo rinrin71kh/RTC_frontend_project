@@ -964,7 +964,7 @@
       "practice_hours": 15,
       "credit": 2,
       "description": "Market segmentation, 4Ps, strategy.",
-      "program_id": 1001,
+      "program_id": 1002,
       "gradebooks": [
         {
           "name": "Attendance",
@@ -984,38 +984,41 @@
       "subjectCode": "BA110",
       "totalHours": 90,
       "practiceHours": 15,
-      "programId": 1001,
-      "updated_at": "2025-09-03T16:28:48.747Z",
+      "programId": 1002,
+      "updated_at": "2025-09-03T16:54:59.877Z",
       "id": "201"
     },
     {
-      "id": "202",
-      "subjectCode": "FIN210",
-      "subjectName": "Corporate Finance",
+      "subject_name": "Corporate Finance2",
+      "sub_department_id": 22,
+      "subject_code": "FIN2101",
+      "total_hours": 60,
+      "practice_hours": 0,
       "credit": 3,
-      "totalHours": 60,
-      "practiceHours": 0,
-      "subDepartmentId": 22,
       "description": "Time value of money, CAPM, capital structure.",
+      "program_id": 1001,
       "gradebooks": [
         {
           "name": "Attendance",
           "percent": 10
         },
         {
-          "name": "Assignment",
-          "percent": 20
-        },
-        {
           "name": "Midterm",
-          "percent": 20
+          "percent": 40
         },
         {
           "name": "Final",
           "percent": 50
         }
       ],
-      "active": true
+      "subjectName": "Corporate Finance2",
+      "subDepartmentId": 22,
+      "subjectCode": "FIN2101",
+      "totalHours": 60,
+      "practiceHours": 0,
+      "programId": 1001,
+      "updated_at": "2025-09-03T16:47:33.419Z",
+      "id": "202"
     },
     {
       "id": "301",
@@ -1074,84 +1077,6 @@
         }
       ],
       "active": true
-    },
-    {
-      "id": "8a15",
-      "gradebooks": [
-        {
-          "name": "Attendance",
-          "percent": 10
-        },
-        {
-          "name": "Assignment",
-          "percent": 20
-        },
-        {
-          "name": "Homework",
-          "percent": 10
-        },
-        {
-          "name": "Midterm",
-          "percent": 20
-        },
-        {
-          "name": "Final Exam",
-          "percent": 40
-        }
-      ],
-      "subject_name": "sdfdf",
-      "sub_department_id": 21,
-      "subject_code": "BA111",
-      "total_hours": 1140,
-      "practice_hours": 600,
-      "credit": 1.5,
-      "description": null,
-      "program_id": 1002,
-      "subjectName": "sdfdf",
-      "subDepartmentId": 21,
-      "subjectCode": "BA111",
-      "totalHours": 1140,
-      "practiceHours": 600,
-      "programId": 1002
-    },
-    {
-      "id": "211f",
-      "gradebooks": [
-        {
-          "name": "Attendance",
-          "percent": 10
-        },
-        {
-          "name": "Assignment",
-          "percent": 20
-        },
-        {
-          "name": "Homework",
-          "percent": 10
-        },
-        {
-          "name": "Midterm",
-          "percent": 20
-        },
-        {
-          "name": "Final Exam",
-          "percent": 40
-        }
-      ],
-      "subject_name": "ELectronic",
-      "sub_department_id": 21,
-      "subject_code": "BA112",
-      "total_hours": 60,
-      "practice_hours": 120,
-      "credit": 1.5,
-      "description": "ffffffff",
-      "program_id": 1001,
-      "subjectName": "ELectronic",
-      "subDepartmentId": 21,
-      "subjectCode": "BA112",
-      "totalHours": 60,
-      "practiceHours": 120,
-      "programId": 1001
     }
   ],
   "programs": [
