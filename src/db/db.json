@@ -840,20 +840,19 @@
       "updated_at": "2024-08-19T00:00:00.000Z"
     }
   ],
-
   "departments": [
     {
-      "id": 1,
+      "id": "1",
       "code": "ITC",
       "name": "Information Technology",
       "description": "ITC Department",
-      "headId": "HOD001",            
+      "headId": "HOD001",
       "active": true,
       "created_at": "2024-09-01T00:00:00.000Z",
       "updated_at": "2024-12-10T00:00:00.000Z"
     },
     {
-      "id": 2,
+      "id": "2",
       "code": "BA",
       "name": "Business Administration",
       "description": "Business Department",
@@ -861,7 +860,7 @@
       "active": true
     },
     {
-      "id": 3,
+      "id": "3",
       "code": "ENG",
       "name": "Engineering",
       "description": "Engineering Department",
@@ -869,7 +868,7 @@
       "active": true
     },
     {
-      "id": 4,
+      "id": "4",
       "code": "MATH",
       "name": "Mathematics",
       "description": "Mathematics Department",
@@ -877,97 +876,120 @@
       "active": true
     }
   ],
-
   "subDepartments": [
-    { "id": 11, "code": "SE",  "name": "Software Engineering",   "departmentId": 1, "active": true },
-    { "id": 12, "code": "NS",  "name": "Network & Security",     "departmentId": 1, "active": true },
-    { "id": 13, "code": "DS",  "name": "Data Science",           "departmentId": 1, "active": true },
-
-    { "id": 21, "code": "MKT", "name": "Marketing",              "departmentId": 2, "active": true },
-    { "id": 22, "code": "FIN", "name": "Finance",                "departmentId": 2, "active": true },
-    { "id": 23, "code": "HRM", "name": "HR Management",          "departmentId": 2, "active": true },
-
-    { "id": 31, "code": "CIV", "name": "Civil",                  "departmentId": 3, "active": true },
-    { "id": 32, "code": "ME",  "name": "Mechanical",             "departmentId": 3, "active": true },
-    { "id": 33, "code": "EE",  "name": "Electrical",             "departmentId": 3, "active": true },
-
-    { "id": 41, "code": "PURE","name": "Pure Math",              "departmentId": 4, "active": true },
-    { "id": 42, "code": "APPL","name": "Applied Math",           "departmentId": 4, "active": true }
+    {
+      "id": "11",
+      "code": "SE",
+      "name": "Software Engineering",
+      "departmentId": 1,
+      "active": true
+    },
+    {
+      "id": "12",
+      "code": "NS",
+      "name": "Network & Security",
+      "departmentId": 1,
+      "active": true
+    },
+    {
+      "id": "13",
+      "code": "DS",
+      "name": "Data Science",
+      "departmentId": 1,
+      "active": true
+    },
+    {
+      "id": "21",
+      "code": "MKT",
+      "name": "Marketing",
+      "departmentId": 2,
+      "active": true
+    },
+    {
+      "id": "22",
+      "code": "FIN",
+      "name": "Finance",
+      "departmentId": 2,
+      "active": true
+    },
+    {
+      "id": "23",
+      "code": "HRM",
+      "name": "HR Management",
+      "departmentId": 2,
+      "active": true
+    },
+    {
+      "id": "31",
+      "code": "CIV",
+      "name": "Civil",
+      "departmentId": 3,
+      "active": true
+    },
+    {
+      "id": "32",
+      "code": "ME",
+      "name": "Mechanical",
+      "departmentId": 3,
+      "active": true
+    },
+    {
+      "id": "33",
+      "code": "EE",
+      "name": "Electrical",
+      "departmentId": 3,
+      "active": true
+    },
+    {
+      "id": "41",
+      "code": "PURE",
+      "name": "Pure Math",
+      "departmentId": 4,
+      "active": true
+    },
+    {
+      "id": "42",
+      "code": "APPL",
+      "name": "Applied Math",
+      "departmentId": 4,
+      "active": true
+    }
   ],
-
   "subjects": [
     {
-      "id": 101,
-      "subjectCode": "IT101",
-      "subjectName": "Intro to Programming",
-      "credit": 3,
-      "totalHours": 60,
-      "practiceHours": 30,
-      "subDepartmentId": 11,
-      "description": "Variables, control flow, functions (JS).",
-      "gradebooks": [
-        { "name": "Attendance", "percent": 10 },
-        { "name": "Assignment", "percent": 20 },
-        { "name": "Homework",   "percent": 10 },
-        { "name": "Midterm",    "percent": 20 },
-        { "name": "Final Exam", "percent": 40 }
-      ],
-      "active": true
-    },
-    {
-      "id": 102,
-      "subjectCode": "IT201",
-      "subjectName": "Database Systems",
-      "credit": 4,
-      "totalHours": 75,
-      "practiceHours": 30,
-      "subDepartmentId": 11,
-      "description": "Relational model, SQL, normalization.",
-      "gradebooks": [
-        { "name": "Attendance", "percent": 10 },
-        { "name": "Assignment", "percent": 20 },
-        { "name": "Homework",   "percent": 10 },
-        { "name": "Midterm",    "percent": 20 },
-        { "name": "Final Exam", "percent": 40 }
-      ],
-      "active": true
-    },
-    {
-      "id": 103,
-      "subjectCode": "IT140",
-      "subjectName": "Web Design",
-      "credit": 1,
-      "totalHours": 32,
-      "practiceHours": 0,
-      "subDepartmentId": 11,
-      "description": "Intro HTML/CSS/UI basics.",
-      "gradebooks": [
-        { "name": "Attendance", "percent": 10 },
-        { "name": "Midterm",    "percent": 40 },
-        { "name": "Final",      "percent": 50 }
-      ],
-      "active": true
-    },
-
-    {
-      "id": 201,
-      "subjectCode": "BA110",
-      "subjectName": "Principles of Marketing",
+      "subject_name": "Principles of Marketing123",
+      "sub_department_id": 21,
+      "subject_code": "BA110",
+      "total_hours": 90,
+      "practice_hours": 15,
       "credit": 2,
-      "totalHours": 60,
-      "practiceHours": 15,
-      "subDepartmentId": 21,
       "description": "Market segmentation, 4Ps, strategy.",
+      "program_id": 1001,
       "gradebooks": [
-        { "name": "Attendance", "percent": 10 },
-        { "name": "Assignment", "percent": 20 },
-        { "name": "Midterm",    "percent": 20 },
-        { "name": "Final",      "percent": 50 }
+        {
+          "name": "Attendance",
+          "percent": 15
+        },
+        {
+          "name": "Midterm",
+          "percent": 35
+        },
+        {
+          "name": "Final",
+          "percent": 50
+        }
       ],
-      "active": true
+      "subjectName": "Principles of Marketing123",
+      "subDepartmentId": 21,
+      "subjectCode": "BA110",
+      "totalHours": 90,
+      "practiceHours": 15,
+      "programId": 1001,
+      "updated_at": "2025-09-03T16:11:14.804Z",
+      "id": "201"
     },
     {
-      "id": 202,
+      "id": "202",
       "subjectCode": "FIN210",
       "subjectName": "Corporate Finance",
       "credit": 3,
@@ -976,16 +998,27 @@
       "subDepartmentId": 22,
       "description": "Time value of money, CAPM, capital structure.",
       "gradebooks": [
-        { "name": "Attendance", "percent": 10 },
-        { "name": "Assignment", "percent": 20 },
-        { "name": "Midterm",    "percent": 20 },
-        { "name": "Final",      "percent": 50 }
+        {
+          "name": "Attendance",
+          "percent": 10
+        },
+        {
+          "name": "Assignment",
+          "percent": 20
+        },
+        {
+          "name": "Midterm",
+          "percent": 20
+        },
+        {
+          "name": "Final",
+          "percent": 50
+        }
       ],
       "active": true
     },
-
     {
-      "id": 301,
+      "id": "301",
       "subjectCode": "ENG120",
       "subjectName": "Statics",
       "credit": 3,
@@ -994,15 +1027,27 @@
       "subDepartmentId": 31,
       "description": "Forces, moments, equilibrium.",
       "gradebooks": [
-        { "name": "Attendance", "percent": 10 },
-        { "name": "Assignment", "percent": 20 },
-        { "name": "Midterm",    "percent": 20 },
-        { "name": "Final",      "percent": 50 }
+        {
+          "name": "Attendance",
+          "percent": 10
+        },
+        {
+          "name": "Assignment",
+          "percent": 20
+        },
+        {
+          "name": "Midterm",
+          "percent": 20
+        },
+        {
+          "name": "Final",
+          "percent": 50
+        }
       ],
       "active": true
     },
     {
-      "id": 401,
+      "id": "401",
       "subjectCode": "MATH101",
       "subjectName": "Calculus I",
       "credit": 4,
@@ -1011,17 +1056,107 @@
       "subDepartmentId": 41,
       "description": "Limits, derivatives, applications.",
       "gradebooks": [
-        { "name": "Attendance", "percent": 10 },
-        { "name": "Assignment", "percent": 20 },
-        { "name": "Midterm",    "percent": 20 },
-        { "name": "Final",      "percent": 50 }
+        {
+          "name": "Attendance",
+          "percent": 10
+        },
+        {
+          "name": "Assignment",
+          "percent": 20
+        },
+        {
+          "name": "Midterm",
+          "percent": 20
+        },
+        {
+          "name": "Final",
+          "percent": 50
+        }
       ],
       "active": true
+    },
+    {
+      "id": "8a15",
+      "gradebooks": [
+        {
+          "name": "Attendance",
+          "percent": 10
+        },
+        {
+          "name": "Assignment",
+          "percent": 20
+        },
+        {
+          "name": "Homework",
+          "percent": 10
+        },
+        {
+          "name": "Midterm",
+          "percent": 20
+        },
+        {
+          "name": "Final Exam",
+          "percent": 40
+        }
+      ],
+      "subject_name": "sdfdf",
+      "sub_department_id": 21,
+      "subject_code": "BA111",
+      "total_hours": 1140,
+      "practice_hours": 600,
+      "credit": 1.5,
+      "description": null,
+      "program_id": 1002,
+      "subjectName": "sdfdf",
+      "subDepartmentId": 21,
+      "subjectCode": "BA111",
+      "totalHours": 1140,
+      "practiceHours": 600,
+      "programId": 1002
+    },
+    {
+      "id": "211f",
+      "gradebooks": [
+        {
+          "name": "Attendance",
+          "percent": 10
+        },
+        {
+          "name": "Assignment",
+          "percent": 20
+        },
+        {
+          "name": "Homework",
+          "percent": 10
+        },
+        {
+          "name": "Midterm",
+          "percent": 20
+        },
+        {
+          "name": "Final Exam",
+          "percent": 40
+        }
+      ],
+      "subject_name": "ELectronic",
+      "sub_department_id": 21,
+      "subject_code": "BA112",
+      "total_hours": 60,
+      "practice_hours": 120,
+      "credit": 1.5,
+      "description": "ffffffff",
+      "program_id": 1001,
+      "subjectName": "ELectronic",
+      "subDepartmentId": 21,
+      "subjectCode": "BA112",
+      "totalHours": 60,
+      "practiceHours": 120,
+      "programId": 1001
     }
   ],
   "programs": [
     {
-      "id": 1001,
+      "id": "1001",
       "code": "BSE",
       "name": "BSc in Software Engineering",
       "degree": "Bachelor",
@@ -1032,7 +1167,7 @@
       "updated_at": "2024-12-10T00:00:00.000Z"
     },
     {
-      "id": 1002,
+      "id": "1002",
       "code": "BBM",
       "name": "BBA in Marketing",
       "degree": "Bachelor",
@@ -1041,21 +1176,71 @@
       "departmentId": 2
     }
   ],
-
   "programSubDepartments": [
-    { "id": 1, "programId": 1001, "subDepartmentId": 11 },   
-    { "id": 2, "programId": 1001, "subDepartmentId": 13 }, 
-    { "id": 3, "programId": 1002, "subDepartmentId": 21 }    
+    {
+      "id": "1",
+      "programId": 1001,
+      "subDepartmentId": 11
+    },
+    {
+      "id": "2",
+      "programId": 1001,
+      "subDepartmentId": 13
+    },
+    {
+      "id": "3",
+      "programId": 1002,
+      "subDepartmentId": 21
+    }
   ],
-
   "programSubjects": [
-
-    { "id": 1,  "programId": 1001, "subDepartmentId": 11, "subjectId": 101, "semester": 1, "order": 1 },  
-    { "id": 2,  "programId": 1001, "subDepartmentId": 11, "subjectId": 103, "semester": 1, "order": 2 }, 
-    { "id": 3,  "programId": 1001, "subDepartmentId": 11, "subjectId": 102, "semester": 2, "order": 1 },  
-    { "id": 4,  "programId": 1001, "subDepartmentId": 13, "subjectId": 401, "semester": 2, "order": 2 }, 
-
-    { "id": 5,  "programId": 1002, "subDepartmentId": 21, "subjectId": 201, "semester": 1, "order": 1 },  
-    { "id": 6,  "programId": 1002, "subDepartmentId": 22, "subjectId": 202, "semester": 2, "order": 1 }   
+    {
+      "id": "1",
+      "programId": 1001,
+      "subDepartmentId": 11,
+      "subjectId": 101,
+      "semester": 1,
+      "order": 1
+    },
+    {
+      "id": "2",
+      "programId": 1001,
+      "subDepartmentId": 11,
+      "subjectId": 103,
+      "semester": 1,
+      "order": 2
+    },
+    {
+      "id": "3",
+      "programId": 1001,
+      "subDepartmentId": 11,
+      "subjectId": 102,
+      "semester": 2,
+      "order": 1
+    },
+    {
+      "id": "4",
+      "programId": 1001,
+      "subDepartmentId": 13,
+      "subjectId": 401,
+      "semester": 2,
+      "order": 2
+    },
+    {
+      "id": "5",
+      "programId": 1002,
+      "subDepartmentId": 21,
+      "subjectId": 201,
+      "semester": 1,
+      "order": 1
+    },
+    {
+      "id": "6",
+      "programId": 1002,
+      "subDepartmentId": 22,
+      "subjectId": 202,
+      "semester": 2,
+      "order": 1
+    }
   ]
 }
