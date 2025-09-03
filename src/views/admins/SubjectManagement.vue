@@ -63,7 +63,7 @@
             class="rounded-lg border border-gray-300 px-3 py-2.5 pr-10 outline-none focus:ring-2 focus:ring-blue-500 bg-white"
           >
             <option value="">Credit</option>
-            <option v-for="n in [1,2,3,4,5,6]" :key="n" :value="n"> {{ formatCredit(n) }}</option>
+            <option v-for="n in [1,2,3,4,5,6]" :key="n" :value="n">{{ formatCredit(n) }}</option>
           </select>
         </div>
 
@@ -91,27 +91,16 @@
           <div v-if="filterTimeMode==='h'" class="flex items-center gap-2">
             <input
               v-model.number="filterHoursDecimal"
-              @keydown.enter.prevent="applyTotalTime()"
               type="number" min="0" step="0.25"
               placeholder="e.g., 1.5"
               class="w-40 rounded-lg border border-gray-300 px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <button
-              class="rounded-lg border border-gray-300 px-3 py-2.5 bg-white hover:bg-gray-50"
-              @click="applyTotalTime"
-            >Apply</button>
-            <button
-              class="rounded-lg border border-gray-300 px-3 py-2.5 bg-white hover:bg-gray-50"
-              @click="clearTotalTime"
-              :disabled="filters.total_hours === '' || filters.total_hours == null"
-            >Clear</button>
           </div>
 
           <!-- H:M:S -->
           <div v-else class="flex items-center gap-2">
             <input
               v-model.number="fH"
-              @keydown.enter.prevent="applyTotalTime()"
               type="number" min="0"
               placeholder="h"
               class="w-20 rounded-lg border border-gray-300 px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
@@ -119,7 +108,6 @@
             <span>:</span>
             <input
               v-model.number="fM"
-              @keydown.enter.prevent="applyTotalTime()"
               type="number" min="0" max="59"
               placeholder="m"
               class="w-20 rounded-lg border border-gray-300 px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
@@ -127,20 +115,10 @@
             <span>:</span>
             <input
               v-model.number="fS"
-              @keydown.enter.prevent="applyTotalTime()"
               type="number" min="0" max="59"
               placeholder="s"
               class="w-20 rounded-lg border border-gray-300 px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <button
-              class="rounded-lg border border-gray-300 px-3 py-2.5 bg-white hover:bg-gray-50"
-              @click="applyTotalTime"
-            >Apply</button>
-            <button
-              class="rounded-lg border border-gray-300 px-3 py-2.5 bg-white hover:bg-gray-50"
-              @click="clearTotalTime"
-              :disabled="filters.total_hours === '' || filters.total_hours == null"
-            >Clear</button>
           </div>
 
           <p v-if="filters.total_hours !== '' && filters.total_hours != null" class="mt-1 text-xs text-gray-500">
@@ -153,6 +131,17 @@
       <div v-if="hasActiveFilters" class="flex flex-wrap items-center gap-2">
         <span class="text-sm text-gray-600">Filters:</span>
 
+        <!-- Search chip -->
+        <button
+          v-if="search && search.trim()"
+          class="inline-flex items-center gap-1 rounded-full bg-blue-50 text-blue-700 px-3 py-1 text-xs"
+          @click="clearFilter('search')"
+        >
+          Search: “{{ search }}”
+          <X class="w-3 h-3" />
+        </button>
+
+        <!-- Department -->
         <button
           v-if="filters.department_id"
           class="inline-flex items-center gap-1 rounded-full bg-blue-50 text-blue-700 px-3 py-1 text-xs"
@@ -162,6 +151,7 @@
           <X class="w-3 h-3" />
         </button>
 
+        <!-- Credit -->
         <button
           v-if="filters.credit !== '' && filters.credit != null"
           class="inline-flex items-center gap-1 rounded-full bg-blue-50 text-blue-700 px-3 py-1 text-xs"
@@ -171,6 +161,7 @@
           <X class="w-3 h-3" />
         </button>
 
+        <!-- Total time -->
         <button
           v-if="filters.total_hours !== '' && filters.total_hours != null"
           class="inline-flex items-center gap-1 rounded-full bg-blue-50 text-blue-700 px-3 py-1 text-xs"
@@ -321,7 +312,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed, nextTick } from 'vue'
+import { ref, onMounted, computed, nextTick, watch } from 'vue'
 import { Plus, Download, Search, Eye, Edit, Trash2, X } from 'lucide-vue-next'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel,
@@ -373,7 +364,7 @@ const openView = ref(false)
 const openEdit = ref(false)
 const activeSubject = ref({})
 
-/* formatting helpers (unchanged) */
+/* formatting helpers */
 function formatCredit (n) {
   const num = Number(n ?? 0)
   if (!Number.isFinite(num)) return '0.00'
@@ -425,6 +416,16 @@ function departmentNameFromSubject (s) {
 function departmentName (id) {
   return deptMap.value.get(String(id))?.name ?? id
 }
+
+/* active chips visibility */
+const hasActiveFilters = computed(() =>
+  !!(
+    (search.value && search.value.trim()) ||
+    filters.value.department_id ||
+    (filters.value.credit !== '' && filters.value.credit != null) ||
+    (filters.value.total_hours !== '' && filters.value.total_hours != null)
+  )
+)
 
 /* data */
 async function fetchSubjects (page = 1) {
@@ -480,11 +481,26 @@ async function fetchSubjects (page = 1) {
       }
     })
 
+    // client-side search fallback (code/name/desc/department)
+    let list = normalized
+    const q = (search.value || '').trim().toLowerCase()
+    if (q) {
+      list = list.filter(r => {
+        const hay = [
+          r.__code,
+          r.__name,
+          r.description,
+          departmentNameFromSubject(r)
+        ].map(x => String(x || '').toLowerCase()).join(' ')
+        return hay.includes(q)
+      })
+    }
+
     if (hasDeptFilter) {
       const start = (page - 1) * pageSize.value
       const end = start + pageSize.value
-      subjects.value = normalized.slice(start, end)
-      const total = normalized.length
+      subjects.value = list.slice(start, end)
+      const total = list.length
       meta.value = {
         current_page: page,
         from: total ? start + 1 : 0,
@@ -494,15 +510,15 @@ async function fetchSubjects (page = 1) {
         last_page: Math.max(1, Math.ceil(total / pageSize.value)),
       }
     } else {
-      subjects.value = normalized
+      subjects.value = list
       const m = res.meta || {}
       meta.value = {
         current_page: m.current_page ?? page,
         from: m.from ?? ((page - 1) * pageSize.value + 1),
-        to: m.to ?? ((page - 1) * pageSize.value + normalized.length),
-        total: m.total ?? normalized.length,
+        to: m.to ?? ((page - 1) * pageSize.value + list.length),
+        total: m.total ?? list.length,
         per_page: m.per_page ?? pageSize.value,
-        last_page: m.last_page ?? Math.max(1, Math.ceil((m.total ?? normalized.length) / (m.per_page ?? pageSize.value))),
+        last_page: m.last_page ?? Math.max(1, Math.ceil((m.total ?? list.length) / (m.per_page ?? pageSize.value))),
       }
     }
 
@@ -566,44 +582,49 @@ function toggleSelectAll (e) {
   selectedIds.value = e.target.checked ? subjects.value.map(s => s.id) : []
 }
 let debounceTimer
-function debouncedFetch () { clearTimeout(debounceTimer); debounceTimer = setTimeout(() => fetchSubjects(1), 350) }
+function debouncedFetch () { clearTimeout(debounceTimer); debounceTimer = setTimeout(() => fetchSubjects(1), 300) }
 function openAddModal () { openAdd.value = true }
 function onCreated () { fetchSubjects(1) }
 function viewSubject (s) { activeSubject.value = { ...s }; nextTick(() => { openView.value = true }) }
 function editSubject (s) { activeSubject.value = { ...s }; nextTick(() => { openEdit.value = true }) }
 
-/* ----- Total time filter handlers ----- */
-function applyTotalTime () {
-  let minutes = ''
-  if (filterTimeMode.value === 'h') {
-    const h = Number(filterHoursDecimal.value)
-    if (Number.isFinite(h) && h >= 0) minutes = Math.round(h * 60)
-  } else {
-    const H = Math.max(0, Number(fH.value) || 0)
-    let M = Math.max(0, Number(fM.value) || 0)
-    let S = Math.max(0, Number(fS.value) || 0)
-    if (M > 59) M = 59
-    if (S > 59) S = 59
-    minutes = H * 60 + M + Math.floor(S / 60)
-  }
-  filters.value.total_hours = minutes === '' ? '' : minutes
-  fetchSubjects(1)
+/* ----- Total time auto-apply ----- */
+let timeDebounce
+function applyTotalTimeAuto () {
+  clearTimeout(timeDebounce)
+  timeDebounce = setTimeout(() => {
+    let minutes = ''
+    if (filterTimeMode.value === 'h') {
+      const h = Number(filterHoursDecimal.value)
+      if (Number.isFinite(h) && h >= 0) minutes = Math.round(h * 60)
+    } else {
+      const H = Math.max(0, Number(fH.value) || 0)
+      let M = Math.max(0, Number(fM.value) || 0)
+      let S = Math.max(0, Number(fS.value) || 0)
+      if (M > 59) M = 59
+      if (S > 59) S = 59
+      minutes = H * 60 + M + Math.floor(S / 60)
+    }
+    filters.value.total_hours = minutes === '' ? '' : minutes
+    fetchSubjects(1)
+  }, 250)
 }
-function clearTotalTime () {
-  filters.value.total_hours = ''
-  filterHoursDecimal.value = ''
-  fH.value = ''; fM.value = ''; fS.value = ''
-  fetchSubjects(1)
-}
+watch([filterHoursDecimal, fH, fM, fS, filterTimeMode], applyTotalTimeAuto)
 
 /* filter chips */
 function clearFilter (key) {
+  if (key === 'search') { search.value = ''; debouncedFetch(); return }
   if (key === 'department_id') filters.value.department_id = ''
   if (key === 'credit') filters.value.credit = ''
-  if (key === 'total_hours') clearTotalTime()
-  else fetchSubjects(1)
+  if (key === 'total_hours') {
+    filters.value.total_hours = ''
+    filterHoursDecimal.value = ''
+    fH.value = ''; fM.value = ''; fS.value = ''
+  }
+  fetchSubjects(1)
 }
 function clearAllFilters () {
+  search.value = ''
   filters.value = { department_id: '', credit: '', total_hours: '' }
   filterHoursDecimal.value = ''
   fH.value = ''; fM.value = ''; fS.value = ''
@@ -619,10 +640,8 @@ function onUpdated () {
   fetchSubjects(meta.value.current_page)
 }
 function onEditFromView (s) {
-  // s is the subject emitted from the View modal (already the active one)
   activeSubject.value = { ...(s || activeSubject.value) }
   openView.value = false
   nextTick(() => { openEdit.value = true })
 }
-
 </script>
