@@ -7,12 +7,12 @@
 
       <!-- Dialog -->
       <div class="absolute inset-0 flex items-center justify-center p-4" @click.stop>
-        <div role="dialog" aria-modal="true" class="w-full max-w-6xl rounded-2xl bg-white shadow-xl overflow-hidden">
+        <div role="dialog" aria-modal="true" class="w-full max-w-6xl rounded-2xl bg-white shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
           <!-- Header -->
           <div class="px-6 py-4 border-b bg-gray-50 flex items-center justify-between">
             <div class="flex items-end text-sm text-gray-600 gap-1">
-              <span class="font-bold text-lg text-gray-900">STUDENT</span>
-              <span class="text-sm">View student</span>
+              <span :class="['font-bold text-lg text-gray-900', locale === 'kh' ? 'khmer-text' : '']">{{ t('student') }}</span>
+              <span :class="['text-sm', locale === 'kh' ? 'khmer-text' : '']">{{ t('view_student') }}</span>
             </div>
             <button class="p-2 rounded-md hover:bg-gray-100" @click="close" aria-label="Close">
               <X class="w-5 h-5" />
@@ -20,57 +20,63 @@
           </div>
 
           <!-- Body -->
-          <div class="p-6 space-y-5">
+          <div class="p-6 space-y-5 overflow-y-auto flex-1 min-h-0">
             <!-- Profile row -->
             <div class="rounded-2xl bg-gray-100 p-5">
               <div class="grid grid-cols-1 lg:grid-cols-[140px_1fr_1fr] gap-6 items-start">
                 <!-- Photo + name -->
                 <div class="flex lg:block items-center gap-4">
                   <div class="w-[120px] h-[140px] rounded-md overflow-hidden border bg-white">
-                    <img :src="student.photo_url || placeholder" class="w-full h-full object-cover" alt="Photo" />
+                    <img v-if="student.photo_url" :src="student.photo_url" class="w-full h-full object-cover" alt="Photo" />
                   </div>
                 </div>
 
                 <!-- Personal Information -->
                 <div class="bg-white rounded-xl p-4 shadow-sm">
                   <div class="flex items-center gap-2 text-sm font-semibold mb-3">
-                    <User2 class="w-4 h-4" /> Personal Information
+                    <User2 class="w-4 h-4" /> <span :class="[locale === 'kh' ? 'khmer-text' : '']">{{ t('personal_information') }}</span>
                   </div>
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                      <div class="text-[11px] tracking-wide text-gray-500 mb-1">FULL NAME</div>
+                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('latin_name') }}</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
-                        {{ student.full_name || '—' }}
+                        {{ student.latin_name || '—' }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] tracking-wide text-gray-500 mb-1">DATE OF BIRTH</div>
+                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('khmer_name') }}</div>
+                      <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800 khmer-text">
+                        {{ student.khmer_name || '—' }}
+                      </div>
+                    </div>
+                    <div>
+                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('date_of_birth') }}</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
                         {{ fmtDate(student.date_of_birth) || '—' }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] tracking-wide text-gray-500 mb-1">GENDER</div>
+                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('gender') }}</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
                         {{ student.gender || '—' }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] tracking-wide text-gray-500 mb-1">ADDRESS</div>
+                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('address') }}</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
                         {{ student.address || '—' }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] tracking-wide text-gray-500 mb-1">EMAIL ADDRESS</div>
+                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('email_address') }}</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
                         {{ student.email || '—' }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] tracking-wide text-gray-500 mb-1">Phone Number</div>
+                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('phone_number') }}</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
-                        {{ student.phone || '—' }}
+                        {{ student.phone_number || '—' }}
                       </div>
                     </div>
                   </div>
@@ -79,43 +85,43 @@
                 <!-- Academic Information -->
                 <div class="bg-white rounded-xl p-4 shadow-sm">
                   <div class="flex items-center gap-2 text-sm font-semibold mb-3">
-                    <GraduationCap class="w-4 h-4" /> Academic Information
+                    <GraduationCap class="w-4 h-4" /> <span :class="[locale === 'kh' ? 'khmer-text' : '']">{{ t('academic_information') }}</span>
                   </div>
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                      <div class="text-[11px] tracking-wide text-gray-500 mb-1">ID</div>
+                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('id_card') }}</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
                         {{ student.id_card || '—' }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] tracking-wide text-gray-500 mb-1">DEGREE</div>
+                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('program') }}</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
-                        {{ student.degree || '—' }}
+                        {{ getProgramName(student.program_id) }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] tracking-wide text-gray-500 mb-1">Grade</div>
+                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('grade') }}</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
                         {{ student.grade || '—' }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] tracking-wide text-gray-500 mb-1">DEPARTMENT</div>
+                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('department') }}</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
-                        {{ student.department || '—' }}
+                        {{ getDepartmentName(student.department_id) }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] tracking-wide text-gray-500 mb-1">Promotion</div>
+                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('promotion') }}</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
                         {{ student.promotion || '—' }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] tracking-wide text-gray-500 mb-1">Sub‑DEPARTMENT</div>
+                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('section') }}</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
-                        {{ student.sub_department || '—' }}
+                        {{ getSectionName(student.sub_department_id) }}
                       </div>
                     </div>
                   </div>
@@ -127,16 +133,15 @@
             <div class="rounded-2xl bg-gray-100 p-5">
               <div class="flex items-center justify-between mb-3">
                 <div class="flex items-center gap-2 text-sm font-semibold">
-                  <Clock class="w-4 h-4" />
-                  Academic History
+                  <Clock class="w-4 h-4" /> <span :class="[locale === 'kh' ? 'khmer-text' : '']">{{ t('academic_history') }}</span>
                 </div>
 
                 <div
                   v-if="activeYear && yearData"
                   class="px-3 py-1.5 rounded-full bg-blue-600 text-white text-sm font-semibold"
-                  title="Year GPA"
+                  :title="t('year_gpa')"
                 >
-                  Year GPA: {{ (yearData.gpaYear || 0).toFixed(2) }}
+                  {{ t('year_gpa') }}: {{ (yearData.gpaYear || 0).toFixed(2) }}
                 </div>
               </div>
 
@@ -148,9 +153,9 @@
                   class="text-left rounded-xl bg-white shadow-sm px-4 py-3 border hover:shadow-md transition"
                   @click="openYear(y)"
                 >
-                  <div class="text-sm font-semibold">{{ y }}</div>
+                  <div :class="['text-sm font-semibold', locale === 'kh' ? 'khmer-text' : '']">{{ y }}</div>
                   <div class="text-xs text-gray-500 mt-1">
-                    Year GPA:
+                    {{ t('year_gpa') }}:
                     <span class="font-medium text-gray-700">
                       {{ (history[y]?.gpaYear || 0).toFixed(2) }}
                     </span>
@@ -185,10 +190,10 @@
                       <table class="min-w-full text-sm">
                         <thead>
                           <tr class="text-gray-500 text-xs uppercase bg-white">
-                            <th class="px-4 py-2 text-left">Subject</th>
-                            <th class="px-4 py-2 text-left">Credit</th>
-                            <th class="px-4 py-2 text-left">Absence</th>
-                            <th class="px-4 py-2 text-left">Score</th>
+                            <th class="px-4 py-2 text-left">{{ t('subject') }}</th>
+                            <th class="px-4 py-2 text-left">{{ t('credit') }}</th>
+                            <th class="px-4 py-2 text-left">{{ t('absence') }}</th>
+                            <th class="px-4 py-2 text-left">{{ t('score') }}</th>
                           </tr>
                         </thead>
                         <tbody class="divide-y">
@@ -199,7 +204,7 @@
                             <td class="px-4 py-2">{{ r.score }}</td>
                           </tr>
                           <tr v-if="!(yearData.sem1 && yearData.sem1.length)">
-                            <td class="px-4 py-6 text-center text-gray-500" colspan="4">No subjects</td>
+                            <td class="px-4 py-6 text-center text-gray-500" colspan="4">{{ t('no_subjects') }}</td>
                           </tr>
                         </tbody>
                       </table>
@@ -217,10 +222,10 @@
                       <table class="min-w-full text-sm">
                         <thead>
                           <tr class="text-gray-500 text-xs uppercase bg-white">
-                            <th class="px-4 py-2 text-left">Subject</th>
-                            <th class="px-4 py-2 text-left">Credit</th>
-                            <th class="px-4 py-2 text-left">Absence</th>
-                            <th class="px-4 py-2 text-left">Score</th>
+                            <th class="px-4 py-2 text-left">{{ t('subject') }}</th>
+                            <th class="px-4 py-2 text-left">{{ t('credit') }}</th>
+                            <th class="px-4 py-2 text-left">{{ t('absence') }}</th>
+                            <th class="px-4 py-2 text-left">{{ t('score') }}</th>
                           </tr>
                         </thead>
                         <tbody class="divide-y">
@@ -231,7 +236,7 @@
                             <td class="px-4 py-2">{{ r.score }}</td>
                           </tr>
                           <tr v-if="!(yearData.sem2 && yearData.sem2.length)">
-                            <td class="px-4 py-6 text-center text-gray-500" colspan="4">No subjects</td>
+                            <td class="px-4 py-6 text-center text-gray-500" colspan="4">{{ t('no_subjects') }}</td>
                           </tr>
                         </tbody>
                       </table>
@@ -243,8 +248,8 @@
           </div>
 
           <!-- Footer -->
-          <div class="px-6 py-4 border-t bg-gray-50 flex justify-end">
-            <button class="px-4 py-2 rounded-lg border hover:bg-gray-100" @click="close">Close</button>
+          <div class="px-6 py-4 border-t bg-gray-50 flex justify-end shrink-0">
+            <button :class="['px-4 py-2 rounded-lg border hover:bg-gray-100', locale === 'kh' ? 'khmer-text' : '']" @click="close">{{ t('close') }}</button>
           </div>
         </div>
       </div>
@@ -253,8 +258,116 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { X, ChevronLeft, Clock, User2, GraduationCap } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
+import { formatDateForDisplay } from '@/lib/dateUtils.js'
+// Import composables for departments, programs, and sections
+import { useDepartment } from "@/stores/global/useDepartment.js";
+import { useProgram } from "@/stores/global/useProgram.js";
+import { useSection } from "@/stores/global/useSection.js";
+
+const { t, locale } = useI18n()
+
+// Use composables for departments, programs, and sections
+const {
+  departments,
+  getAllDepartments,
+  departmentLoading
+} = useDepartment();
+
+const {
+  programs,
+  getAllPrograms,
+  programLoading
+} = useProgram();
+
+const {
+  sections: subDepartments,
+  getAllSections,
+  loading: sectionLoading
+} = useSection();
+
+// Fetch all required data
+onMounted(async () => {
+  try {
+    console.log('ViewStudentModal: Loading departments, programs, and sections...');
+    
+    // Load data with individual error handling
+    const results = await Promise.allSettled([
+      getAllDepartments().catch(err => {
+        console.error('Failed to load departments:', err);
+        return { success: false, error: err };
+      }),
+      getAllPrograms().catch(err => {
+        console.error('Failed to load programs:', err);
+        return { success: false, error: err };
+      }),
+      getAllSections().catch(err => {
+        console.error('Failed to load sections:', err);
+        return { success: false, error: err };
+      })
+    ]);
+    
+    console.log('ViewStudentModal: Data loading results:', results);
+    console.log('ViewStudentModal: Final data state:', {
+      departments: departments?.value,
+      programs: programs?.value,
+      sections: subDepartments?.value
+    });
+  } catch (error) {
+    console.error('ViewStudentModal: Failed to fetch data:', error);
+  }
+})
+
+// Lookup functions
+const getDepartmentName = (id) => {
+  try {
+    if (!id) return 'N/A';
+    if (departmentLoading?.value) return 'Loading...';
+    const deptList = departments?.value || [];
+    if (!Array.isArray(deptList)) return 'N/A';
+    const dept = deptList.find(d => d && d.id === id);
+    const result = dept ? (dept.department_name || dept.name) : 'N/A';
+    console.log('Looking up department:', { id, dept, result });
+    return result;
+  } catch (error) {
+    console.error('Error in getDepartmentName:', error);
+    return 'N/A';
+  }
+}
+
+const getProgramName = (id) => {
+  try {
+    if (!id) return 'N/A';
+    if (programLoading?.value) return 'Loading...';
+    const progList = programs?.value || [];
+    if (!Array.isArray(progList)) return 'N/A';
+    const program = progList.find(p => p && p.id === id);
+    const result = program ? (program.program_name || program.name) : 'N/A';
+    console.log('Looking up program:', { id, program, result });
+    return result;
+  } catch (error) {
+    console.error('Error in getProgramName:', error);
+    return 'N/A';
+  }
+}
+
+const getSectionName = (id) => {
+  try {
+    if (!id) return 'N/A';
+    if (sectionLoading?.value) return 'Loading...';
+    const sectionList = subDepartments?.value || [];
+    if (!Array.isArray(sectionList)) return 'N/A';
+    const section = sectionList.find(s => s && s.id === id);
+    const result = section ? (section.name || section.sub_department_name) : 'N/A';
+    console.log('Looking up section:', { id, section, result });
+    return result;
+  } catch (error) {
+    console.error('Error in getSectionName:', error);
+    return 'N/A';
+  }
+}
 
 /* Props / Emits */
 const props = defineProps({
@@ -270,6 +383,11 @@ const modelValue = computed({
 const student = computed(() => props.student || {})
 const close = () => (modelValue.value = false)
 
+// Debug student data when it changes
+watch(() => props.student, (newStudent) => {
+  console.log('ViewStudentModal: Student data received:', newStudent);
+}, { immediate: true });
+
 /* Academic history */
 const history = computed(() => (student.value.academic_history || {}))
 const years = computed(() => Object.keys(history.value).sort((a, b) => a.localeCompare(b)))
@@ -280,15 +398,10 @@ const openYear = (y) => (activeYear.value = y)
 watch(() => student.value, () => { activeYear.value = '' })
 
 /* Utilities */
+/* Utilities */
 const fmtDate = (d) => {
-  if (!d) return ''
-  try {
-    const dt = typeof d === 'string' ? new Date(d) : d
-    return dt.toLocaleDateString()
-  } catch { return d }
+  return formatDateForDisplay(d) || ''
 }
-const placeholder =
-  'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=300&auto=format&fit=crop'
 </script>
 
 <style scoped>

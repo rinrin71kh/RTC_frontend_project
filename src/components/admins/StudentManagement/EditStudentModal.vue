@@ -121,7 +121,7 @@
 
                       <div>
                         <label class="block text-sm text-gray-600 mb-1">
-                          {{$t('name_khmer')}} <span class="text-red-500">*</span>
+                          {{$t('khmer_name')}} <span class="text-red-500">*</span>
                         </label>
                         <input
                           v-model="form.khmer_name"
@@ -156,7 +156,7 @@
                               :key="g"
                               :value="g"
                             >
-                              {{ g === "M" ? $t('male') : $t('female') }}
+                              {{ g }}
                             </option>
                           </select>
                           <ChevronDown
@@ -290,7 +290,7 @@
                           {{$t('phone_number')}}
                         </label>
                         <input
-                          v-model="form.phone"
+                          v-model="form.phone_number"
                           type="tel"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -520,12 +520,15 @@
                     </label>
                     <div class="relative">
                       <select
-                        v-model="form.program"
+                        v-model="form.program_id"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
+                        :disabled="programLoading"
                       >
-                        <option value="" disabled>{{$t('select_program')}}</option>
-                        <option v-for="d in programOptions" :key="d" :value="d">
-                          {{ d }}
+                        <option value="" disabled>
+                          {{ programLoading ? 'Loading programs...' : $t('select_program') }}
+                        </option>
+                        <option v-for="program in programsList" :key="program.id" :value="program.id">
+                          {{ program.program_name || program.name }}
                         </option>
                       </select>
                       <ChevronDown
@@ -539,12 +542,15 @@
                     </label>
                     <div class="relative">
                       <select
-                        v-model="form.department"
+                        v-model="form.department_id"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
+                        :disabled="departmentLoading"
                       >
-                        <option value="" disabled>{{$t('select_department')}}</option>
-                        <option v-for="d in departments" :key="d" :value="d">
-                          {{ d }}
+                        <option value="" disabled>
+                          {{ departmentLoading ? 'Loading departments...' : $t('select_department') }}
+                        </option>
+                        <option v-for="dept in departmentsList" :key="dept.id" :value="dept.id">
+                          {{ dept.department_name || dept.name }}
                         </option>
                       </select>
                       <ChevronDown
@@ -556,11 +562,23 @@
                     <label class="block text-sm text-gray-600 mb-1">
                       {{$t('section')}}<span class="text-red-500">*</span>
                     </label>
-                    <input
-                      v-model="form.section"
-                      type="text"
-                      class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                    />
+                    <div class="relative">
+                      <select
+                        v-model="form.sub_department_id"
+                        class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
+                        :disabled="sectionLoading"
+                      >
+                        <option value="" disabled>
+                          {{ sectionLoading ? 'Loading sections...' : $t('select_section') }}
+                        </option>
+                        <option v-for="section in sectionsList" :key="section.id" :value="section.id">
+                          {{ section.name }}
+                        </option>
+                      </select>
+                      <ChevronDown
+                        class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+                      />
+                    </div>
                   </div>
                   <div>
                     <label class="block text-sm text-gray-600 mb-1">
@@ -676,6 +694,12 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { X, ChevronDown, Info } from "lucide-vue-next";
 // Import provinces data
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
+// Import composables for departments, programs, and sections
+import { useDepartment } from "@/stores/global/useDepartment.js";
+import { useProgram } from "@/stores/global/useProgram.js";
+import { useSection } from "@/stores/global/useSection.js";
+// Import date utilities
+import { convertToApiDateFormat, isValidPastDate, formatDateForInput } from "@/lib/dateUtils.js";
 
 /** Props / Emits */
 const props = defineProps({
@@ -696,11 +720,7 @@ const props = defineProps({
       "Certificate",
     ],
   }, // Added programOptions
-  degreeOptions: {
-    type: Array,
-    default: () => ["Bachelor", "Associate", "Master"],
-  },
-  departments: { type: Array, default: () => ["ITC", "Business", "Arts"] },
+  departments: { type: Array, default: () => [] }, // Remove default values, will use composables
   branches: { type: Array, default: () => ["Battambang", "Phnom Penh"] },
 });
 const emit = defineEmits(["update:modelValue", "save", "promote"]);
@@ -721,7 +741,7 @@ const moreTabs = [
 const innerTab = ref("contact");
 
 /** Selects */
-const genderOptions = ["M", "F"];
+const genderOptions = ["Male", "Female"];
 
 // Sort provinces alphabetically for better UX
 const provinces = computed(() => {
@@ -746,7 +766,7 @@ const blank = () => ({
   active: true,
   bio: "",
   origin: "",
-  phone: "",
+  phone_number: "",
   email: "",
   current_address: "",
   permanent_address: "",
@@ -764,10 +784,9 @@ const blank = () => ({
   bac_program: "",
   academic_year: props.academicYears.at(-1) ?? "",
   promotion: "",
-  program: "", // Added program field for Academic Information tab
-  degree: "",
-  department: "",
-  section: "",
+  program_id: "", // Changed from program to program_id for API consistency
+  department_id: "", // Changed from department to department_id for API consistency
+  sub_department_id: "", // Changed from section to sub_department_id for API consistency
   group: "",
   history: "",
   redoubles: [],
@@ -779,6 +798,97 @@ const blank = () => ({
 
 const form = ref(blank());
 
+// Use composables for departments, programs, and sections
+const {
+  departments,
+  getDepartment,
+  getAllDepartments,
+  departmentLoading
+} = useDepartment();
+
+const {
+  programs,
+  getProgram,
+  getAllPrograms,
+  programLoading
+} = useProgram();
+
+const {
+  sections: subDepartments,
+  getSectionById: getSection,
+  getAllSections,
+  loading: sectionLoading
+} = useSection();
+
+// Watch for data loading and log when available
+watch(departments, (newDepts) => {
+  console.log('Departments updated:', newDepts);
+}, { immediate: true });
+
+watch(programs, (newPrograms) => {
+  console.log('Programs updated:', newPrograms);
+}, { immediate: true });
+
+watch(subDepartments, (newSections) => {
+  console.log('Sections updated:', newSections);
+}, { immediate: true });
+
+// Computed properties for loading states and data availability
+const isDataLoading = computed(() => {
+  return departmentLoading.value || programLoading.value || sectionLoading.value;
+});
+
+const hasDataLoaded = computed(() => {
+  return departments.value.length > 0 && programs.value.length > 0 && subDepartments.value.length > 0;
+});
+
+// Ensure data is reactive and available
+const departmentsList = computed(() => {
+  console.log('Computing departments list:', departments.value);
+  return Array.isArray(departments.value) ? departments.value : [];
+});
+
+const programsList = computed(() => {
+  console.log('Computing programs list:', programs.value);
+  return Array.isArray(programs.value) ? programs.value : [];
+});
+
+const sectionsList = computed(() => {
+  console.log('Computing sections list:', subDepartments.value);
+  return Array.isArray(subDepartments.value) ? subDepartments.value : [];
+});
+
+// Load all data when component mounts
+onMounted(async () => {
+  try {
+    console.log('Loading departments, programs, and sections...');
+    
+    const results = await Promise.allSettled([
+      getAllDepartments().catch(err => {
+        console.error('Failed to load departments:', err);
+        return { success: false, error: err };
+      }),
+      getAllPrograms().catch(err => {
+        console.error('Failed to load programs:', err);
+        return { success: false, error: err };
+      }),
+      getAllSections().catch(err => {
+        console.error('Failed to load sections:', err);
+        return { success: false, error: err };
+      })
+    ]);
+    
+    console.log('Data loading results:', results);
+    console.log('Final data state:', {
+      departments: departments?.value,
+      programs: programs?.value,
+      subDepartments: subDepartments?.value
+    });
+  } catch (error) {
+    console.error('Failed to load data:', error);
+  }
+});
+
 /** hydrate form when opening / when student changes */
 watch(
   () => [props.modelValue, props.student],
@@ -787,6 +897,16 @@ watch(
     // deep clone props.student into form, with defaults
     const base = blank();
     const data = JSON.parse(JSON.stringify(props.student || {}));
+    
+    console.log('Received student data:', data);
+    
+    // Format date_of_birth for HTML date input (yyyy-MM-dd format)
+    if (data.date_of_birth) {
+      data.date_of_birth = formatDateForInput(data.date_of_birth);
+    }
+    
+    console.log('Processed student data:', data);
+    
     form.value = { ...base, ...data };
   },
   { immediate: true, deep: true }
@@ -794,15 +914,53 @@ watch(
 
 /** Save / Promote */
 const emitSave = () => {
-  // Ensure all name fields are properly synchronized
+  // Create a new formData object
   const formData = { ...form.value };
 
-  // Update full_name to match khmer_name (since table displays full_name)
-  if (formData.khmer_name) {
-    formData.full_name = formData.khmer_name;
+  // Ensure required fields are set with proper fallbacks
+  formData.name = formData.latin_name || formData.khmer_name || 'Unknown Student'; // backend requires name field
+  formData.latin_name = formData.latin_name || '';
+  formData.khmer_name = formData.khmer_name || '';
+  formData.gender = formData.gender || '';
+  formData.email = formData.email || '';
+  formData.phone_number = formData.phone_number || '';
+  formData.department_id = formData.department_id || '';
+  formData.sub_department_id = formData.sub_department_id || '';
+  formData.program_id = formData.program_id || '';
+  formData.academic_year = formData.academic_year || '';
+
+  // Ensure we have an id field (either id or id_card)
+  formData.id = formData.id || props.modelValue?.id;
+  
+  // Add default values for fields that might be required by backend
+  formData.role_key = formData.role_key || 'Student';
+  formData.id_prefix = formData.id_prefix || 'e';
+
+  // Format date of birth if present
+  if (formData.date_of_birth) {
+    const formattedDate = convertToApiDateFormat(formData.date_of_birth);
+    
+    if (!formattedDate) {
+      alert('Invalid date format. Please use dd/mm/yyyy format');
+      return;
+    }
+    
+    // Validate the date is not in the future
+    if (!isValidPastDate(formattedDate)) {
+      alert('Date of birth cannot be in the future');
+      return;
+    }
+    
+    formData.date_of_birth = formattedDate;
   }
 
-  // Update first_name/last_name from latin_name if provided
+  // Handle file upload
+  if (form.value.file) {
+    formData.file = form.value.file;
+    // Keep the photo_url for preview only
+  }
+
+  // If we have latin_name, split it into first and last name
   if (formData.latin_name) {
     const nameParts = formData.latin_name.trim().split(" ");
     if (nameParts.length >= 2) {
@@ -810,6 +968,35 @@ const emitSave = () => {
       formData.first_name = nameParts.slice(1).join(" ");
     }
   }
+
+  // Validate required fields - check both existence and non-empty values
+  const requiredFields = [
+    'name',
+    'latin_name',
+    'khmer_name',
+    'gender',
+    'email',
+    'phone_number',
+    'department_id',
+    'sub_department_id',
+    'program_id',
+    'academic_year'
+  ];
+
+  const missingFields = requiredFields.filter(field => !formData[field] || formData[field].toString().trim() === '');
+  if (missingFields.length > 0) {
+    alert(`Please fill in all required fields: ${missingFields.join(', ')}`);
+    return;
+  }
+
+  // Additional validation for name field specifically
+  if (!formData.name || formData.name.trim() === '') {
+    alert('Name field is required and cannot be empty');
+    return;
+  }
+
+  // Log the data being sent
+  console.log('Sending update data:', formData);
 
   emit("save", formData);
 };
@@ -823,10 +1010,54 @@ const emitPromote = () =>
 /** Image preview */
 const onPhotoChange = (e) => {
   const file = e.target.files?.[0];
-  if (!file) return;
+  if (!file) {
+    // User canceled file selection
+    e.target.value = '';
+    return;
+  }
+  
+  // Validate file type using a more specific check
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+  if (!allowedTypes.includes(file.type)) {
+    alert('Please select a valid image file (JPEG, PNG, GIF, or WebP)');
+    e.target.value = ''; // Clear the file input
+    return;
+  }
+  
+  // Validate file size (max 2MB)
+  const maxSize = 2 * 1024 * 1024; // 2MB in bytes
+  if (file.size > maxSize) {
+    alert('Image size should be less than 2MB');
+    e.target.value = ''; // Clear the file input
+    return;
+  }
+
+  // Store the file for form submission
   form.value.file = file;
+  
+  // Create preview
   const reader = new FileReader();
-  reader.onload = () => (form.value.photo_url = reader.result);
+  reader.onload = () => {
+    // Create an image element to verify the file is actually an image
+    const img = new Image();
+    img.onload = () => {
+      // Store the preview URL
+      form.value.photo_url = reader.result;
+    };
+    img.onerror = () => {
+      alert('The selected file is not a valid image');
+      e.target.value = '';
+      form.value.file = null;
+      form.value.photo_url = '';
+    };
+    img.src = reader.result;
+  };
+  reader.onerror = () => {
+    alert('Error reading file');
+    e.target.value = '';
+    form.value.file = null;
+    form.value.photo_url = '';
+  };
   reader.readAsDataURL(file);
 };
 

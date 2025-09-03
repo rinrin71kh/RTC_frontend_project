@@ -42,7 +42,7 @@ export const GroupCRUD = {
    */
   async getGroupById(groupId) {
     try {
-      const response = await api.get(`/groups/${groupId}`)
+      const response = await api.get(`groups/get_group_by_id/${groupId}`)
       return {
         success: true,
         data: response.data,
@@ -66,13 +66,26 @@ export const GroupCRUD = {
    */
   async createGroup(groupData) {
     try {
-      const response = await api.post(GROUPS_ENDPOINT, groupData)
+      console.log('Creating group with data:', groupData);
+      
+      // Clean up undefined values
+      const cleanedData = { ...groupData };
+      Object.keys(cleanedData).forEach(key => {
+        if (cleanedData[key] === undefined || cleanedData[key] === null || cleanedData[key] === '') {
+          delete cleanedData[key];
+        }
+      });
+      
+      console.log('Cleaned group data:', cleanedData);
+      const response = await api.post('/groups/create_group', cleanedData)
+      console.log('Group creation response:', response.data);
       return {
         success: true,
         data: response.data,
         message: 'Group created successfully'
       }
     } catch (error) {
+      console.error('Group creation error:', error.response?.data || error.message);
       return {
         success: false,
         data: null,
@@ -90,31 +103,72 @@ export const GroupCRUD = {
    */
   async createGroupWithStudents(groupData) {
     try {
+      console.log('Creating group with students:', groupData);
+      
       // Extract student IDs from students array
       const studentIds = groupData.students ? groupData.students.map(student => student.id) : []
       
-      // Prepare group data
+      // Prepare group data for creation
       const groupToCreate = {
         name: groupData.name,
         program: groupData.program,
         department: groupData.department,
         section: groupData.section,
-        shift: groupData.shift,
+        semester: groupData.semester,
         description: groupData.description || '',
-        academic_year: groupData.academic_year || '2024-2025',
-        student_ids: studentIds
+        academic_year: groupData.academic_year || new Date().getFullYear() + '-' + (new Date().getFullYear() + 1),
+        
+        // Include IDs for backend
+        department_id: groupData.department_id,
+        section_id: groupData.section_id || groupData.sub_department_id, // Try both field names
+        program_id: groupData.program_id,
+        
+        // Remove any undefined or null values
       }
 
-      // Create the group
-      const result = await GroupCRUD.createGroup(groupToCreate)
+      // Clean up undefined values
+      Object.keys(groupToCreate).forEach(key => {
+        if (groupToCreate[key] === undefined || groupToCreate[key] === null || groupToCreate[key] === '') {
+          delete groupToCreate[key];
+        }
+      });
+
+      console.log('Prepared group data:', groupToCreate);
+
+      // Create the group first
+      const response = await api.post('/groups/create_group', groupToCreate)
       
-      if (result.success) {
-        // Update students to add group reference
-        await GroupCRUD.updateStudentsGroup(studentIds, result.data.id)
+      if (response.data && studentIds.length > 0) {
+        // If group was created successfully and we have students, assign them
+        const groupId = response.data.id || response.data.group?.id || response.data.data?.id;
+        console.log('Group created with ID:', groupId, 'Now assigning students:', studentIds);
+        
+        if (groupId) {
+          try {
+            // Use the assign_multiple_users endpoint to add students
+            await api.post(`/groups/assign_multiple_users`, {
+              group_id: groupId,
+              id: studentIds
+            });
+            console.log('Students assigned successfully');
+          } catch (assignError) {
+            console.warn('Group created but failed to assign students:', assignError);
+            // Don't fail the whole operation if group was created
+          }
+        } else {
+          console.warn('Group created but no ID found in response, cannot assign students');
+        }
       }
 
-      return result
+      return {
+        success: true,
+        data: response.data,
+        message: studentIds.length > 0 
+          ? `Group created successfully with ${studentIds.length} students` 
+          : 'Group created successfully'
+      }
     } catch (error) {
+      console.error('Failed to create group with students:', error);
       return {
         success: false,
         data: null,
@@ -150,6 +204,35 @@ export const GroupCRUD = {
   },
 
   /**
+   * ASSIGN MULTIPLE USERS TO GROUP
+   * Uses the assign_multiple_users endpoint to add students to a group
+   * @param {string} groupId - The group's ID
+   * @param {Array<string>} userIds - Array of user/student IDs to assign
+   * @returns {Promise<Object>} Assignment result
+   */
+  async assignMultipleUsers(groupId, userIds) {
+    try {
+      const response = await api.post('/groups/assign_students', {
+        group_id: groupId,
+        id: userIds
+      });
+      
+      return {
+        success: true,
+        data: response.data,
+        message: `Successfully assigned ${userIds.length} students to group`
+      }
+    } catch (error) {
+      return {
+        success: false,
+        data: null,
+        error: error.response?.data || error.message,
+        message: `Failed to assign students to group: ${groupId}`
+      }
+    }
+  },
+
+  /**
    * ADD STUDENTS TO GROUP
    * Adds students to an existing group
    * @param {string} groupId - The group's ID
@@ -158,12 +241,8 @@ export const GroupCRUD = {
    */
   async addStudentsToGroup(groupId, studentIds) {
     try {
-      const response = await api.patch(`/groups/assign_multiple_users/add_students/${groupId}`, { student_ids: studentIds })
-      return {
-        success: true,
-        data: response.data,
-        message: 'Students added to group successfully'
-      }
+      // Use the new assignMultipleUsers function
+      return await this.assignMultipleUsers(groupId, studentIds);
     } catch (error) {
       return {
         success: false,
@@ -292,6 +371,7 @@ export const {
   createGroup,
   createGroupWithStudents,
   updateGroup,
+  assignMultipleUsers,
   addStudentsToGroup,
   removeStudentsFromGroup,
   deleteGroup,

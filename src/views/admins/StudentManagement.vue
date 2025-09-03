@@ -66,7 +66,7 @@
 
     <!-- Filters -->
     <StudentFilterRole
-      :filter-defs="filterDefs"
+      ref="filterComponent"
       @update:filters="handleFiltersUpdate"
       @clear-filters="handleClearFilters"
     />
@@ -103,7 +103,6 @@
     <AddStudentModal
       :showAdd="showAddModal"
       :rows="rows"
-      :filterDefs="filterDefs"
       @close="closeAddModal"
       @save="handleAddSave"
     />
@@ -158,13 +157,34 @@ import AddToNewGroup from "@/components/admins/GroupManagement/AddToNewGroup.vue
 import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
 import { GroupCRUD } from "@/stores/apis/GroupCRUD.js";
 import { showNotification } from "@/lib/notifications.js";
-import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
 
 const { t, locale } = useI18n();
 
 /** ------- Load student data from API ------- */
 const rows = ref([]);
 const loading = ref(false);
+
+// Filter component reference
+const filterComponent = ref(null);
+
+// Helper functions to get IDs from names for filtering
+const getDepartmentIdByName = (departmentName) => {
+  if (!filterComponent.value?.departments) return null;
+  const dept = filterComponent.value.departments.find(d => d.department_name === departmentName);
+  return dept ? dept.id : null;
+};
+
+const getSectionIdByName = (sectionName) => {
+  if (!filterComponent.value?.sections) return null;
+  const section = filterComponent.value.sections.find(s => (s.sub_department_name || s.name) === sectionName);
+  return section ? section.id : null;
+};
+
+const getProgramIdByName = (programName) => {
+  if (!filterComponent.value?.programs) return null;
+  const program = filterComponent.value.programs.find(p => (p.program_name || p.name) === programName);
+  return program ? program.id : null;
+};
 
 onMounted(async () => {
   await loadStudents();
@@ -258,6 +278,7 @@ const closeEditModal = () => {
 
 const handleEditSave = async (updatedStudent) => {
   try {
+    // Add better error handling and user feedback
     const result = await StudentCRUD.updateStudent(
       updatedStudent.id,
       updatedStudent
@@ -268,14 +289,21 @@ const handleEditSave = async (updatedStudent) => {
       if (index !== -1) {
         rows.value[index] = result.data;
       }
-      console.log("Student updated successfully");
+      showNotification("Student updated successfully!", 'success');
+      closeEditModal();
     } else {
+      // Show error notification with specific error message
+      const errorMessage = result.error?.message || 'Failed to update student. Please check all required fields.';
+      showNotification(errorMessage, 'error');
       console.error("Failed to update student:", result.error);
+      // Don't close modal on error so user can fix the issues
     }
   } catch (error) {
+    const errorMessage = error.response?.data?.message || 'An error occurred while updating the student.';
+    showNotification(errorMessage, 'error');
     console.error("Error updating student:", error);
+    // Don't close modal on error
   }
-  closeEditModal();
 };
 
 const handlePromoteStudent = async (promotionData) => {
@@ -290,11 +318,13 @@ const handlePromoteStudent = async (promotionData) => {
       if (index !== -1) {
         rows.value[index] = result.data;
       }
-      console.log("Student promoted successfully");
+      showNotification("Student promoted successfully!", 'success');
     } else {
+      showNotification("Failed to promote student: " + (result.error?.message || 'Unknown error'), 'error');
       console.error("Failed to promote student:", result.error);
     }
   } catch (error) {
+    showNotification("Error promoting student: " + (error.response?.data?.message || 'Unknown error'), 'error');
     console.error("Error promoting student:", error);
   }
   closeEditModal();
@@ -370,55 +400,13 @@ const handleClearFilters = () => {
   search.value = "";
 };
 
-// 1) Define filterDefs first
-const filterDefs = [
-  {
-    key: "academic_year",
-    label: "Academic Year",
-    options: ["All", "2022-2023", "2023-2024", "2024-2025"],
-  },
-  {
-    key: "program",
-    label: "Program",
-    options: ["All", "Bachelor", "Associate", "Master"],
-  },
-  {
-    key: "department",
-    label: "Department",
-    options: ["All", "ITC", "Business", "Arts"],
-  },
-  { key: "section", label: "Section", options: ["All", "RTC", "RTA", "RTB"] },
-  {
-    key: "origin",
-    label: "Origin",
-    options: ["All", ...provincesData.map((province) => province.name).sort()],
-  },
-  { key: "gender", label: "Gender", options: ["All", "M", "F"] },
-  {
-    key: "promotion",
-    label: "Promotion",
-    options: ["All", "Promoted", "Repeat"],
-  },
-  {
-    key: "shift",
-    label: "Shift",
-    options: ["All", "Morning", "Afternoon", "Evening"],
-  },
-  {
-    key: "score_range",
-    label: "Score Range",
-    options: ["All", "90-100", "80-89", "70-79", "<70"],
-  },
-  { key: "pass_fail", label: "Pass/Fail", options: ["All", "Pass", "Fail"] },
-];
-
 /** ------- Selection ------- */
 const selectedIds = ref([]);
 
 // Table configuration
 const tableColumns = ref([
-  { key: "id", label: "ID", visible: true, sortable: true },
-  { key: "full_name", label: "Khmer Fullname", visible: true, sortable: true },
+  { key: "id_card", label: "ID", visible: true, sortable: true },
+  { key: "khmer_name", label: "Khmer Fullname", visible: true, sortable: true },
   { key: "latin_name", label: "Latin Fullname", visible: true, sortable: true },
   {
     key: "date_of_birth",
@@ -427,8 +415,8 @@ const tableColumns = ref([
     sortable: true,
   },
   { key: "gender", label: "Gender", visible: true, sortable: false },
-  { key: "department", label: "Department", visible: true, sortable: true },
-  { key: "section", label: "Section", visible: true, sortable: true },
+  { key: "department_id", label: "Department", visible: true, sortable: true },
+  { key: "sub_department_id", label: "Section", visible: true, sortable: true },
 ]);
 
 // Sorting state
@@ -479,23 +467,33 @@ const filteredRows = computed(() => {
   if (q) {
     list = list.filter(
       (r) =>
-        r.id.toLowerCase().includes(q) ||
-        r.full_name.toLowerCase().includes(q) ||
-        r.first_name.toLowerCase().includes(q) ||
-        r.last_name.toLowerCase().includes(q) ||
-        r.latin_name.toLowerCase().includes(q) ||
-        r.khmer_name.toLowerCase().includes(q) ||
-        r.department.toLowerCase().includes(q)
+        r.id_card?.toLowerCase().includes(q) ||
+        r.khmer_name?.toLowerCase().includes(q) ||
+        r.first_name?.toLowerCase().includes(q) ||
+        r.last_name?.toLowerCase().includes(q) ||
+        r.latin_name?.toLowerCase().includes(q) ||
+        r.department_id?.toString().toLowerCase().includes(q) ||
+        r.email?.toLowerCase().includes(q)
     );
   }
 
   // Apply all filters
   if (filters.value.academic_year !== "All")
     list = list.filter((r) => r.academic_year === filters.value.academic_year);
-  if (filters.value.department !== "All")
-    list = list.filter((r) => r.department === filters.value.department);
-  if (filters.value.section !== "All")
-    list = list.filter((r) => r.section === filters.value.section);
+  
+  if (filters.value.department !== "All") {
+    const departmentId = getDepartmentIdByName(filters.value.department);
+    if (departmentId !== null) {
+      list = list.filter((r) => r.department_id === departmentId);
+    }
+  }
+  
+  if (filters.value.section !== "All") {
+    const sectionId = getSectionIdByName(filters.value.section);
+    if (sectionId !== null) {
+      list = list.filter((r) => r.sub_department_id === sectionId);
+    }
+  }
   if (filters.value.origin !== "All")
     list = list.filter(
       (r) =>
@@ -638,13 +636,13 @@ function exportCsv() {
     "Section",
   ];
   const body = filteredRows.value.map((r) => [
-    r.id,
-    r.full_name,
+    r.id_card || r.id,
+    r.khmer_name,
     r.latin_name,
     r.date_of_birth,
     r.gender,
-    r.department,
-    r.section,
+    r.department_id,
+    r.sub_department_id,
   ]);
   const csv = [header, ...body]
     .map((r) => r.map((x) => `"${String(x).replaceAll('"', '""')}"`).join(","))

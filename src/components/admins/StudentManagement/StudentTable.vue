@@ -26,8 +26,18 @@
     @sort="$emit('sort', $event)"
   >
     <!-- ID Column Slot -->
-    <template #column-id="{ value }">
-      <span class="font-medium text-gray-700">#{{ value }}</span>
+    <template #column-id_card="{ value }">
+      <span class="font-medium text-gray-700">{{ value }}</span>
+    </template>
+
+    <!-- Khmer name Column Slot -->
+    <template #column-khmer_name="{ value }">
+      <span class="font-medium text-gray-700 khmer-text">{{ value }}</span>
+    </template>
+
+    <!-- Latin name Column Slot -->
+    <template #column-latin_name="{ value }">
+      <span class="font-medium text-gray-700">{{ value }}</span>
     </template>
 
     <!-- Gender Column Slot -->
@@ -41,20 +51,20 @@
     </template>
 
     <!-- Department Column Slot -->
-    <template #column-department="{ value }">
+    <template #column-department_id="{ value, row }">
       <span
         class="inline-flex items-center px-2 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium"
       >
-        {{ value }}
+        {{ getDepartmentName(value) }}
       </span>
     </template>
 
-    <!-- Degree Column Slot -->
-    <template #column-degree="{ value }">
+    <!-- Section/Sub-Department Column Slot -->
+    <template #column-sub_department_id="{ value, row }">
       <span
-        class="inline-flex items-center px-2 py-1 rounded-md bg-green-50 text-green-700 text-xs font-medium"
+        class="inline-flex items-center px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 text-xs font-medium"
       >
-        {{ value }}
+        {{ getSectionName(value) }}
       </span>
     </template>
 
@@ -63,27 +73,42 @@
       {{ formatDate(value) }}
     </template>
 
+    <!-- Phone Column Slot -->
+    <template #column-phone_number="{ value }">
+      <span class="font-mono">{{ value || 'N/A' }}</span>
+    </template>
+
+    <!-- Email Column Slot -->
+    <template #column-email="{ value }">
+      <span class="text-blue-600 hover:underline">{{ value || 'N/A' }}</span>
+    </template>
+
+    <!-- Academic Year Column Slot -->
+    <template #column-academic_year="{ value }">
+      <span class="inline-flex items-center px-2 py-1 rounded-md bg-green-50 text-green-700 text-xs font-medium">
+        {{ value }}
+      </span>
+    </template>
+
+    <!-- Program Column Slot -->
+    <template #column-program="{ value }">
+      <span class="inline-flex items-center px-2 py-1 rounded-md bg-purple-50 text-purple-700 text-xs font-medium">
+        {{ value }}
+      </span>
+    </template>
+
+    <!-- Grade Column Slot -->
+    <template #column-grade="{ value }">
+      <span class="inline-flex items-center px-2 py-1 rounded-md bg-yellow-50 text-yellow-700 text-xs font-medium">
+        {{ value || 'N/A' }}
+      </span>
+    </template>
+
     <!-- Custom Actions Slot -->
     <template #actions="{ row, index }">
       <slot name="actions" :row="row" :index="index"></slot>
     </template>
 
-    <!-- Empty State Icon Slot -->
-    <template #empty-icon>
-      <svg
-        class="w-12 h-12"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="1.5"
-          d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-        />
-      </svg>
-    </template>
   </ListTable>
 </template>
 
@@ -117,18 +142,18 @@ const props = defineProps({
   columns: {
     type: Array,
     default: () => [
-      { key: "id", label: "ID", visible: true, sortable: true },
-      {
-        key: "full_name",
-        label: "Fullname",
-        visible: true,
-        sortable: true,
-      },
-      { key: "latin_name", label: "Last fullname", visible: true, sortable: true },
-      { key: "date_of_birth", label: "Date of birth", visible: true, sortable: true, type: "date" },
-      { key: "gender", label: "Gender", visible: true, sortable: false },
-      { key: "department", label: "Department", visible: true, sortable: true },
-      { key: "degree", label: "Degree", visible: true, sortable: true },
+      { key: "id_card", label: "ID Card", visible: true, sortable: true },
+      { key: "khmer_name", label: "Khmer Name", visible: true, sortable: true },
+      { key: "latin_name", label: "Latin Name", visible: true, sortable: true },
+      { key: "gender", label: "Gender", visible: true, sortable: true },
+      { key: "date_of_birth", label: "Date of Birth", visible: true, sortable: true, type: "date" },
+      { key: "phone_number", label: "Phone", visible: true, sortable: true },  // Changed from phone
+      { key: "email", label: "Email", visible: true, sortable: true },
+      { key: "department_id", label: "Department", visible: true, sortable: true }, // Changed from department
+      { key: "sub_department_id", label: "Section", visible: true, sortable: true }, // Changed from section
+      { key: "academic_year", label: "Academic Year", visible: true, sortable: true },
+      { key: "program_id", label: "Program", visible: true, sortable: true }, // Changed from degree to program_id
+      { key: "grade", label: "Grade", visible: true, sortable: true }
     ],
   },
 
@@ -203,20 +228,48 @@ const emit = defineEmits([
   "sort",
 ]);
 
+import { ref, onMounted } from 'vue';
+import { useDepartment } from '@/stores/global/useDepartment';
+import { useSection } from '@/stores/global/useSection';
+import { formatDateForDisplay } from '@/lib/dateUtils.js';
+
+// Use composables for department and section data
+const { departments, getAllDepartments, getDepartmentById } = useDepartment();
+const { sections, getAllSections, getSectionById } = useSection();
+
+// Fetch data on component mount
+onMounted(async () => {
+  try {
+    await Promise.all([
+      getAllDepartments(),
+      getAllSections()
+    ]);
+  } catch (error) {
+    console.error('Failed to fetch data:', error);
+  }
+});
+
+// Department name lookup
+const getDepartmentName = (id) => {
+  const dept = getDepartmentById(id);
+  return dept ? dept.department_name : 'N/A';
+};
+
+// Section name lookup
+const getSectionName = (id) => {
+  const section = getSectionById(id);
+  return section ? section.name : 'N/A';
+};
+
 // Helper methods (student-specific formatting)
 const formatDate = (dateString) => {
-  if (!dateString) return "N/A";
-  try {
-    return new Date(dateString).toLocaleDateString();
-  } catch (error) {
-    return dateString;
-  }
+  return formatDateForDisplay(dateString) || "N/A";
 };
 
 const getGenderLabel = (gender) => {
   const labels = {
-    M: "Male",
-    F: "Female",
+    Male: "Male",
+    Female: "Female",
     male: "Male",
     female: "Female",
   };
@@ -225,8 +278,8 @@ const getGenderLabel = (gender) => {
 
 const getGenderBadgeClass = (gender) => {
   const classes = {
-    M: "bg-blue-100 text-blue-800",
-    F: "bg-pink-100 text-pink-800",
+    Male: "bg-blue-100 text-blue-800",
+    Female: "bg-pink-100 text-pink-800",
     male: "bg-blue-100 text-blue-800",
     female: "bg-pink-100 text-pink-800",
   };
@@ -238,5 +291,7 @@ defineExpose({
   formatDate,
   getGenderLabel,
   getGenderBadgeClass,
+  getDepartmentName,
+  getSectionName,
 });
 </script>

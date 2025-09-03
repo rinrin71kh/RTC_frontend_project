@@ -60,6 +60,10 @@
                     </span>
                   </div>
                 </label>
+                <!-- Photo validation feedback -->
+                <div v-if="newStudent.file" class="text-xs text-green-600 mt-1">
+                  ✓ Photo selected: {{ newStudent.file.name }}
+                </div>
               </div>
 
               <!-- two columns -->
@@ -145,7 +149,7 @@
                         {{$t('phone_number')}}
                       </label>
                       <input
-                        v-model="newStudent.phone"
+                        v-model="newStudent.phone_number"
                         type="tel"
                         class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         :placeholder="$t('enter_phone_number')"
@@ -209,16 +213,16 @@
                       </label>
                       <div class="relative">
                         <select
-                          v-model="newStudent.department"
+                          v-model="newStudent.department_id"
                           class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         >
                           <option value="" disabled>{{$t('select_department')}}</option>
                           <option
                             v-for="d in departmentOptions"
-                            :key="d"
-                            :value="d"
+                            :key="d.id"
+                            :value="d.id"
                           >
-                            {{ d }}
+                            {{ d.name }}
                           </option>
                         </select>
                         <ChevronDown
@@ -280,9 +284,15 @@
 
 <script setup>
 import { ChevronDown, Info, Plus, X } from "lucide-vue-next";
-import { onMounted, onBeforeUnmount, computed } from "vue";
+import { onMounted, onBeforeUnmount, computed, ref } from "vue";
 import { useAddStudent } from "@/stores/Student/useAddStudent.js";
 import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
+import { useDepartment } from "@/stores/global/useDepartment.js";
+import { useProgram } from "@/stores/global/useProgram.js";
+import { useSection } from "@/stores/global/useSection.js";
+// Import date utilities
+import { convertToApiDateFormat, isValidPastDate } from "@/lib/dateUtils.js";
+
 
 // Props
 const props = defineProps({
@@ -291,10 +301,6 @@ const props = defineProps({
     required: true,
   },
   rows: {
-    type: Array,
-    required: true,
-  },
-  filterDefs: {
     type: Array,
     required: true,
   },
@@ -309,33 +315,60 @@ const { state: newStudent, setPhotoFile, submit, reset } = useAddStudent({
   studentFullNameFromKhmer: true
 });
 
-// Helper function to get current academic year from props
+// 🎯 USE THE NEW API COMPOSABLES
+const { 
+  departments, 
+  loading: departmentsLoading, 
+  departmentNames, 
+  getDepartmentId,
+  getAllDepartments 
+} = useDepartment();
+
+const { 
+  programs, 
+  loading: programsLoading, 
+  programNames, 
+  getProgramId,
+  getAllPrograms 
+} = useProgram();
+
+const { 
+  sections, 
+  loading: sectionsLoading, 
+  sectionNames, 
+  getSectionId,
+  getAllSections 
+} = useSection();
+
+// Helper function to get current academic year
 function getCurrentAcademicYear() {
-  const ay = props.filterDefs?.find((f) => f.key === "academic_year");
-  const years = (ay?.options || []).filter((o) => o !== "All");
-  return years.length ? years[years.length - 1] : "2024-2025";
+  const currentYear = new Date().getFullYear();
+  return `${currentYear}-${currentYear + 1}`;
 }
 
 // Set academic year from props when component loads
 const academicYear = computed(() => getCurrentAcademicYear());
 
-// Form options
-const genderOptions = ["M", "F"];
-const programOptions = [
-  "Bachelor",
-  "Associate", 
-  "Master",
-  "Diploma",
-  "Certificate",
-];
-const departmentOptions = [
-  "ITC",
-  "Business",
-  "Arts",
-  "Engineering",
-  "Health Sciences",
-];
-const sectionOptions = ["RTC", "RTA", "RTB", "RTC1", "RTC2"];
+// Form options using composables
+const genderOptions = ["Male", "Female"];
+
+const programOptions = computed(() => {
+  if (programsLoading.value) return ["Loading..."];
+  return programNames.value;
+});
+
+const departmentOptions = computed(() => {
+  if (departmentsLoading.value) return [];
+  return departments.value.map(dept => ({
+    id: dept.id,
+    name: dept.department_name
+  }));
+});
+
+const sectionOptions = computed(() => {
+  if (sectionsLoading.value) return ["Loading..."];
+  return sectionNames.value;
+});
 
 const closeAdd = () => {
   emit("close");
@@ -346,56 +379,164 @@ const closeAdd = () => {
   setTimeout(() => {
     newStudent.academic_year = getCurrentAcademicYear();
     newStudent.program = "";
-    newStudent.department = "";
+    newStudent.department_id = ""; // Changed from department to department_id
     newStudent.section = "";
     newStudent.gender = "";
     newStudent.latin_name = "";
     newStudent.khmer_name = "";
     newStudent.date_of_birth = "";
-    newStudent.phone = "";
+    newStudent.phone_number = "";
     newStudent.email = "";
     newStudent.photo_url = "";
     newStudent.file = null;
+    
+    // 📸 Reset any file input elements
+    const fileInputs = document.querySelectorAll('input[type="file"]');
+    fileInputs.forEach(input => {
+      input.value = '';
+    });
   }, 0);
 };
 
 // 🚀 COMPOSABLE-BASED SAVE FUNCTION
+// 🚀 COMPOSABLE-BASED SAVE FUNCTION
 const saveStudent = async () => {
-  // Set academic year before validation
+  // Always set academic year
   newStudent.academic_year = getCurrentAcademicYear();
+
+  // Debug: Check if photo is properly set
+  console.log('📸 Photo debug before save:', {
+    photo_url: newStudent.photo_url,
+    file: newStudent.file,
+    hasFile: !!newStudent.file,
+    fileSize: newStudent.file?.size,
+    fileType: newStudent.file?.type
+  });
+
+  // Since we're now using direct ID binding, we don't need to map names to IDs for department
+  // But we still need to map for section and program if they're using names
+  console.log('🔍 Before ID mapping:', {
+    section: newStudent.section,
+    program: newStudent.program
+  });
   
-  // 🐛 DEBUG: Log current state values
-  console.log('=== FORM DEBUG INFO ===');
-  console.log('newStudent object:', newStudent);
-  console.log('newStudent.latin_name:', `"${newStudent.latin_name}"`);
-  console.log('newStudent.khmer_name:', `"${newStudent.khmer_name}"`);
-  console.log('newStudent.gender:', `"${newStudent.gender}"`);
-  console.log('newStudent.date_of_birth:', `"${newStudent.date_of_birth}"`);
-  console.log('newStudent.department:', `"${newStudent.department}"`);
-  console.log('newStudent.section:', `"${newStudent.section}"`);
-  console.log('newStudent.program:', `"${newStudent.program}"`);
-  console.log('newStudent.academic_year:', `"${newStudent.academic_year}"`);
+  const sectionId = getSectionId(newStudent.section);
+  const programId = getProgramId(newStudent.program);
   
-  // ✨ Use composable's submit function
+  console.log('🔍 After ID mapping:', {
+    sectionId,
+    programId
+  });
+
+  // Set section and program IDs if they were mapped from names
+  if (sectionId !== undefined && sectionId !== null) {
+    newStudent.sub_department_id = Number(sectionId);
+  }
+  if (programId !== undefined && programId !== null) {
+    newStudent.program_id = Number(programId);
+  }
+
+  // Ensure department_id is a number if it exists
+  if (newStudent.department_id !== undefined && newStudent.department_id !== null && newStudent.department_id !== "") {
+    newStudent.department_id = Number(newStudent.department_id);
+  }
+
+  // Extra safety: ensure phone_number exists
+  if (!newStudent.phone_number && newStudent.phone) {
+    newStudent.phone_number = newStudent.phone;
+  }
+
+  // Validate and format date of birth
+  if (newStudent.date_of_birth) {
+    const formattedDate = convertToApiDateFormat(newStudent.date_of_birth);
+    
+    if (!formattedDate) {
+      alert('Invalid date format. Please use dd/mm/yyyy format');
+      return;
+    }
+    
+    // Validate the date is not in the future
+    if (!isValidPastDate(formattedDate)) {
+      alert('Date of birth cannot be in the future');
+      return;
+    }
+    
+    newStudent.date_of_birth = formattedDate;
+  }
+
+  // 🔎 Log the exact values going out
+  console.log('📤 SUBMITTING STUDENT DATA:', {
+    department_id: newStudent.department_id,
+    sub_department_id: newStudent.sub_department_id,
+    program_id: newStudent.program_id,
+    name: newStudent.latin_name ?? newStudent.name,
+    email: newStudent.email,
+    phone_number: newStudent.phone_number,
+    photo_url: newStudent.photo_url,
+    file: newStudent.file,
+  });
+
   const result = await submit();
   
+  console.log('📥 SUBMISSION RESULT:', result);
+  
   if (result.ok) {
-    console.log('Composable submit successful:', result.data);
-    // Emit the actual data returned from the database
     emit("save", result.data);
     closeAdd();
   } else {
-    // ✨ Show validation errors from composable
-    console.log('Composable validation errors:', result.errors);
-    alert(result.errors.join('\n'));
+    // Show real validation messages with better error parsing
+    const msgs = result.errors.map(e => {
+      if (typeof e === 'string') return e;
+      if (e?.message) return e.message;
+      if (typeof e === 'object') {
+        // Handle backend validation errors
+        if (e.errors) {
+          return Object.entries(e.errors).map(([field, messages]) => 
+            `${field}: ${Array.isArray(messages) ? messages.join(', ') : messages}`
+          ).join('\n');
+        }
+        return JSON.stringify(e);
+      }
+      return String(e);
+    });
+    console.log('❌ Detailed validation errors:', msgs);
+    console.log('❌ Raw result.errors:', result.errors);
+    alert(msgs.join('\n'));
   }
 };
 
-// 🖼️ SIMPLIFIED PHOTO HANDLING USING COMPOSABLE
+
+// 🖼️ IMPROVED PHOTO HANDLING WITH ERROR CHECKING
 const onPhotoChange = (e) => {
   const file = e.target.files?.[0];
+  console.log('Photo file selected:', file);
+  
   if (file) {
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      alert('Please select a valid image file (JPG, PNG, GIF, etc.)');
+      e.target.value = ''; // Clear the input
+      return;
+    }
+    
+    // Validate file size (max 5MB)
+    const maxSize = 5 * 1024 * 1024; // 5MB
+    if (file.size > maxSize) {
+      alert('File size is too large. Please select an image smaller than 5MB.');
+      e.target.value = ''; // Clear the input
+      return;
+    }
+    
+    console.log('Valid photo file, setting via composable...');
     setPhotoFile(file); // ✨ Use composable's method
+    
+    // Log the result
+    setTimeout(() => {
+      console.log('Photo URL after setting:', newStudent.photo_url);
+      console.log('File object after setting:', newStudent.file);
+    }, 100);
+  } else {
+    console.log('No file selected');
   }
 };
 
@@ -404,15 +545,23 @@ const onEsc = (e) => {
   if (e.key === "Escape") closeAdd();
 };
 
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener("keydown", onEsc);
+  
+  // Fetch API data using composables
+  await Promise.all([
+    getAllDepartments(),
+    getAllPrograms(),
+    getAllSections()
+  ]);
+  
   // Set initial academic year and ensure proper initialization
   newStudent.academic_year = getCurrentAcademicYear();
   
   // 🔧 ENSURE PROPER FORM INITIALIZATION
   // Force reactive updates for dropdown fields
   if (!newStudent.program) newStudent.program = "";
-  if (!newStudent.department) newStudent.department = "";  
+  if (!newStudent.department_id) newStudent.department_id = ""; // Changed from department to department_id  
   if (!newStudent.section) newStudent.section = "";
   if (!newStudent.gender) newStudent.gender = "";
   
@@ -422,7 +571,7 @@ onMounted(() => {
     khmer_name: newStudent.khmer_name,
     gender: newStudent.gender,
     date_of_birth: newStudent.date_of_birth,
-    department: newStudent.department,
+    department_id: newStudent.department_id, // Changed from department to department_id
     section: newStudent.section,
     program: newStudent.program,
     academic_year: newStudent.academic_year

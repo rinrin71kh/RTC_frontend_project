@@ -18,61 +18,58 @@ function randomTempPassword() {
 function buildRegisterPayload(s) {
   return {
     // collected by UI
-    name: s?.latin_name || null,
-    latin_name: s?.latin_name || null,
-    khmer_name: s?.khmer_name || null,
-    gender: s?.gender || null,
-    date_of_birth: s?.date_of_birth || null,
-    email: s?.email || null,
-    phone_number: s?.phone || null,
+    name: s?.latin_name ?? null,             // alias for backend
+    latin_name: s?.latin_name ?? null,
+    khmer_name: s?.khmer_name ?? null,
+    khmer_first_name: s?.khmer_first_name ?? null,
+    khmer_last_name: s?.khmer_last_name ?? null,
+    gender: s?.gender ?? null,
+    date_of_birth: s?.date_of_birth ?? null,
+    email: s?.email ?? null,
+    phone_number: s?.phone_number ?? null,    // Changed from phone to phone_number
+    department_id: s?.department_id ?? null,  // Changed from department
+    sub_department_id: s?.sub_department_id ?? null, // Changed from section
 
     // academic
-    // degree: s?.program || null,
-    // branch: s?.section || null,
-    // academic_year: s?.academic_year || null,
-    // department_id: null,
-    // sub_department_id: null,
+    degree: s?.program ?? null,
+    program_id: s?.program_id ?? null,
+    branch: s?.branch ?? null,
+    academic_year: s?.academic_year ?? null,
 
-    department_id: department || null,
-    sub_department_id: section || null,
+    // media (handle file separately in createStudent)
+    file: s?.file ?? null, // Keep file reference for FormData handling
     
-
-    // media
-    profile_picture: s?.photo_url || null,
-    file: null, // you're not uploading a file yet
-
-    // required by backend but not in UI
+    // required by backend but not in UI → safe defaults
     password: randomTempPassword(),
-    khmer_first_name: null,
-    khmer_last_name: null,
-    address: null,
-    origin: null,
+    address: s?.current_address ?? null,
+    origin: s?.origin ?? null,
     special: false,
-    bio: null,
-    guardian: null,
-    high_school: null,
-    mcs_no: null,
-    can_id: null,
-    bac_grade: null,
-    bac_from: null,
-    bac_program: null,
+    bio: s?.bio ?? null,
+    guardian: s?.guardian ?? null,
+    high_school: s?.high_school ?? null,
+    mcs_no: s?.mcs_no ?? null,
+    can_id: s?.can_id ?? null,
+    bac_grade: s?.bac_grade ?? null,
+    bac_from: s?.bac_from ?? null,
+    bac_program: s?.bac_program ?? null,
     option: null,
-    history: null,
-    redoubles: [],
-    scholarships: null,
-    grade: null,
-    is_radie: false,
-    current_address: null,
-    father_name: null,
-    father_phone: null,
-    mother_name: null,
-    mother_phone: null,
+    history: s?.history ?? null,
+    redoubles: Array.isArray(s?.redoubles) ? s.redoubles : [],
+    scholarships: s?.scholarships ?? null,
+    grade: s?.grade ?? null,
+    is_radie: s?.is_radie ?? false,
+    current_address: s?.current_address ?? null,
+    father_name: s?.father_name ?? null,
+    father_phone: s?.father_phone ?? null,
+    mother_name: s?.mother_name ?? null,
+    mother_phone: s?.mother_phone ?? null,
 
     // fixed keys expected by backend
     id_prefix: 'e',
     role_key: 'Student',
   }
 }
+
 
 /**
  * Student CRUD Operations API
@@ -88,11 +85,45 @@ export const StudentCRUD = {
   async getAllStudents(params = {}) {
     try {
       const response = await api.get('/students', { params })
+      const students = response.data.students || [];
+      
+      // Transform the data to match the table columns and flatten nested structure
+      const transformedStudents = students.map(student => {
+        // Handle nested user_detail structure
+        const userDetail = student.user_detail || {};
+        
+        return {
+          // Main user fields
+          id: student.id,
+          name: student.name,
+          email: student.email,
+          
+          // Flattened user_detail fields
+          id_card: userDetail.id_card || student.id_card,
+          khmer_name: userDetail.khmer_name || student.khmer_name || `${userDetail.khmer_first_name || ''} ${userDetail.khmer_last_name || ''}`.trim(),
+          latin_name: userDetail.latin_name || student.latin_name,
+          gender: userDetail.gender || student.gender,
+          date_of_birth: userDetail.date_of_birth || student.date_of_birth,
+          phone_number: userDetail.phone_number || student.phone_number,
+          department_id: userDetail.department_id || student.department_id,
+          sub_department_id: userDetail.sub_department_id || student.sub_department_id,
+          degree: userDetail.degree || student.degree,
+          grade: userDetail.grade || student.grade,
+          program_id: userDetail.program_id || student.program_id,
+          is_active: userDetail.is_active || student.is_active,
+          profile_picture: userDetail.profile_picture || student.profile_picture,
+          
+          // Keep the full nested structure for compatibility
+          user_detail: userDetail,
+          roles: student.roles || []
+        };
+      });
+
       return {
         success: true,
-        data: response.data.students,
-        total: response.data.length,
-        message: 'Students fetched successfully'
+        data: transformedStudents,
+        total: students.length,
+        message: response.data.message || 'Students fetched successfully'
       }
     } catch (error) {
       return {
@@ -113,9 +144,66 @@ export const StudentCRUD = {
   async getStudentById(studentId) {
     try {
       const response = await api.get(`/students/user/${studentId}`)
+      const student = response.data.data || response.data;
+      
+      // Handle nested structure if present
+      const userDetail = student.user_detail || {};
+      
+      const transformedStudent = {
+        // Main user fields
+        id: student.id,
+        name: student.name,
+        email: student.email,
+        
+        // Flattened user_detail fields
+        id_card: userDetail.id_card || student.id_card,
+        khmer_name: userDetail.khmer_name || student.khmer_name,
+        latin_name: userDetail.latin_name || student.latin_name,
+        gender: userDetail.gender || student.gender,
+        date_of_birth: userDetail.date_of_birth || student.date_of_birth,
+        phone_number: userDetail.phone_number || student.phone_number,
+        department_id: userDetail.department_id || student.department_id,
+        sub_department_id: userDetail.sub_department_id || student.sub_department_id,
+        degree: userDetail.degree || student.degree,
+        grade: userDetail.grade || student.grade,
+        program_id: userDetail.program_id || student.program_id,
+        is_active: userDetail.is_active || student.is_active,
+        profile_picture: userDetail.profile_picture || student.profile_picture,
+        
+        // Additional fields from user_detail
+        khmer_first_name: userDetail.khmer_first_name,
+        khmer_last_name: userDetail.khmer_last_name,
+        address: userDetail.address,
+        origin: userDetail.origin,
+        bio: userDetail.bio,
+        guardian: userDetail.guardian,
+        high_school: userDetail.high_school,
+        mcs_no: userDetail.mcs_no,
+        can_id: userDetail.can_id,
+        bac_grade: userDetail.bac_grade,
+        bac_from: userDetail.bac_from,
+        bac_program: userDetail.bac_program,
+        option: userDetail.option,
+        history: userDetail.history,
+        redoubles: userDetail.redoubles,
+        scholarships: userDetail.scholarships,
+        branch: userDetail.branch,
+        file: userDetail.file,
+        is_radie: userDetail.is_radie,
+        current_address: userDetail.current_address,
+        father_name: userDetail.father_name,
+        father_phone: userDetail.father_phone,
+        mother_name: userDetail.mother_name,
+        mother_phone: userDetail.mother_phone,
+        
+        // Keep the full nested structure for compatibility
+        user_detail: userDetail,
+        roles: student.roles || []
+      };
+      
       return {
         success: true,
-        data: response.data,
+        data: transformedStudent,
         message: 'Student fetched successfully'
       }
     } catch (error) {
@@ -136,18 +224,70 @@ export const StudentCRUD = {
    */
   async createStudent(formModel) {
     try {
-      // Generate new ID (you might want to implement a better ID generation strategy)
-      // Backend should handle ID generation, so just send studentData
       const payload = buildRegisterPayload(formModel)
-      // const response = await api.post(`/auth/register`, studentData)
-      const response = await api.post(`${AUTH_ENDPOINT}/register`, payload)
-      return {
-        success: true,
-        data: response.data,
-        message: 'Student created successfully'
+      
+      console.log('🚀 Sending payload to backend:', payload)
+      console.log('  - department_id:', payload.department_id)
+      console.log('  - sub_department_id:', payload.sub_department_id)
+      console.log('  - program_id:', payload.program_id)
+      console.log('  - name:', payload.name)
+      console.log('  - email:', payload.email)
+      console.log('  - phone_number:', payload.phone_number)
+      console.log('  - has file:', !!payload.file)
+      console.log('  - profile_picture:', payload.profile_picture)
+      
+      // If there's a file, use FormData for multipart upload
+      if (payload.file && payload.file instanceof File) {
+        console.log('📁 Creating FormData for file upload...')
+        const formData = new FormData()
+        
+        // Add all fields to FormData
+        Object.keys(payload).forEach(key => {
+          if (key === 'file') {
+            // Add file as profile_picture (backend expects this field name)
+            console.log('Adding file as profile_picture:', payload.file.name)
+            formData.append('profile_picture', payload.file)
+          } else if (payload[key] !== null && payload[key] !== undefined && key !== 'profile_picture') {
+            // Don't double-add profile_picture
+            formData.append(key, payload[key])
+          }
+        })
+        
+        // Log FormData contents
+        console.log('📝 FormData entries:')
+        for (let pair of formData.entries()) {
+          console.log(pair[0] + ':', pair[1] instanceof File ? `File(${pair[1].name}, ${pair[1].size} bytes)` : pair[1])
+        }
+        
+        const response = await api.post(`${AUTH_ENDPOINT}/register`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data'
+          }
+        })
+        
+        return {
+          success: true,
+          data: response.data,
+          message: 'Student created successfully with photo'
+        }
+      } else {
+        // No file, send JSON (remove file-related fields)
+        const { file, profile_picture, ...jsonPayload } = payload
+        console.log('📝 Sending JSON payload (no file)...', jsonPayload)
+        
+        const response = await api.post(`${AUTH_ENDPOINT}/register`, jsonPayload)
+        
+        return {
+          success: true,
+          data: response.data,
+          message: 'Student created successfully'
+        }
       }
     } catch (error) {
-      console.error('Create Student Error:', error.response?.data || error.message);
+      console.error('❌ Create Student Error:', error.response?.data || error.message);
+      console.error('❌ Full error response:', error.response);
+      console.error('❌ Error status:', error.response?.status);
+      console.error('❌ Error data details:', JSON.stringify(error.response?.data, null, 2));
       return {
         success: false,
         data: null,
@@ -166,19 +306,144 @@ export const StudentCRUD = {
    */
   async updateStudent(studentId, updateData) {
     try {
-  const response = await api.put(`/auth/update_user/${studentId}`, updateData)
-      return {
-        success: true,
-        data: response.data,
-        message: 'Student updated successfully'
+      console.log('🔄 UPDATE STUDENT CALLED');
+      console.log('📋 Student ID:', studentId);
+      console.log('📝 Update data received:', JSON.stringify(updateData, null, 2));
+      
+      // Check if essential fields are present
+      const essentialFields = ['name', 'latin_name', 'email'];
+      const missingEssential = essentialFields.filter(field => !updateData[field]);
+      if (missingEssential.length > 0) {
+        console.warn('⚠️ Missing essential fields:', missingEssential);
+      }
+      
+      // Build the update payload with all required fields
+      const payload = {
+        // Required fields that backend expects
+        role_key: updateData.role_key || 'Student',
+        id_prefix: updateData.id_prefix || 'e',
+        name: updateData.name || updateData.latin_name || `${updateData.khmer_first_name || ''} ${updateData.khmer_last_name || ''}`.trim() || 'Unknown',
+        email: updateData.email || '',
+        
+        // Student detail fields
+        latin_name: updateData.latin_name || updateData.name || '',
+        khmer_name: updateData.khmer_name || '',
+        khmer_first_name: updateData.khmer_first_name || '',
+        khmer_last_name: updateData.khmer_last_name || '',
+        gender: updateData.gender || '',
+        date_of_birth: updateData.date_of_birth || '',
+        phone_number: updateData.phone_number || updateData.phone || '',
+        department_id: updateData.department_id || updateData.department || '',
+        sub_department_id: updateData.sub_department_id || updateData.section || '',
+        program_id: updateData.program_id || '',
+        degree: updateData.degree || updateData.program || '',
+        academic_year: updateData.academic_year || '',
+        
+        // Additional fields that might be required
+        address: updateData.address || updateData.current_address || '',
+        origin: updateData.origin || '',
+        bio: updateData.bio || '',
+        guardian: updateData.guardian || '',
+        high_school: updateData.high_school || '',
+        mcs_no: updateData.mcs_no || '',
+        can_id: updateData.can_id || '',
+        bac_grade: updateData.bac_grade || '',
+        bac_from: updateData.bac_from || '',
+        bac_program: updateData.bac_program || '',
+        option: updateData.option || '',
+        history: updateData.history || '',
+        scholarships: updateData.scholarships || '',
+        branch: updateData.branch || '',
+        grade: updateData.grade || '',
+        is_radie: updateData.is_radie || false,
+        current_address: updateData.current_address || updateData.address || '',
+        father_name: updateData.father_name || '',
+        father_phone: updateData.father_phone || '',
+        mother_name: updateData.mother_name || '',
+        mother_phone: updateData.mother_phone || '',
+        special: updateData.special || false,
+        is_active: updateData.is_active !== undefined ? updateData.is_active : true,
+        redoubles: Array.isArray(updateData.redoubles) ? updateData.redoubles : []
+      };
+
+      // Validate critical fields
+      if (!payload.name || payload.name.trim() === '' || payload.name === 'Unknown') {
+        console.error('❌ Name field validation failed:', payload.name);
+        return {
+          success: false,
+          data: null,
+          error: 'Name field is required and cannot be empty',
+          message: 'Name field is required and cannot be empty'
+        };
+      }
+
+      console.log('✅ Prepared payload:', JSON.stringify(payload, null, 2));
+
+      // Check if there's a file to upload
+      if (updateData.file instanceof File || updateData.photo_url instanceof File) {
+        console.log('Using FormData for file upload');
+        const formData = new FormData();
+        
+        // Add all payload fields to FormData
+        Object.keys(payload).forEach(key => {
+          if (payload[key] !== null && payload[key] !== undefined) {
+            if (Array.isArray(payload[key])) {
+              formData.append(key, JSON.stringify(payload[key]));
+            } else {
+              formData.append(key, payload[key].toString());
+            }
+          }
+        });
+        
+        // Add file
+        const fileToUpload = updateData.file instanceof File ? updateData.file : updateData.photo_url;
+        formData.append('profile_picture', fileToUpload);
+        
+        // Log FormData contents
+        console.log('FormData entries:');
+        for (let pair of formData.entries()) {
+          console.log(pair[0] + ': ' + (pair[1] instanceof File ? `File(${pair[1].name})` : pair[1]));
+        }
+
+        const response = await api.put(`${AUTH_ENDPOINT}/update_user/${studentId}`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data'
+          }
+        });
+
+        return {
+          success: true,
+          data: response.data,
+          message: 'Student updated successfully with photo'
+        };
+      } else {
+        // No file, send JSON
+        console.log('Using JSON payload (no file)');
+        const response = await api.put(`${AUTH_ENDPOINT}/update_user/${studentId}`, payload, {
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+
+        return {
+          success: true,
+          data: response.data,
+          message: 'Student updated successfully'
+        };
       }
     } catch (error) {
+      console.error('Update error details:', {
+        status: error.response?.status,
+        statusText: error.response?.statusText,
+        data: error.response?.data,
+        message: error.message
+      });
       return {
         success: false,
         data: null,
         error: error.response?.data || error.message,
         message: `Failed to update student with ID: ${studentId}`
-      }
+      };
     }
   },
 
@@ -191,7 +456,7 @@ export const StudentCRUD = {
    */
   async patchStudent(studentId, patchData) {
     try {
-  const response = await api.patch(`/auth/update_user/${studentId}`, patchData)
+      const response = await api.patch(`${AUTH_ENDPOINT}/update_user/${studentId}`, patchData)
       return {
         success: true,
         data: response.data,
@@ -215,7 +480,7 @@ export const StudentCRUD = {
    */
   async deleteStudent(studentId) {
     try {
-  await api.delete(`/users/remove_user_role/${studentId}`)
+      await api.delete(`${AUTH_ENDPOINT}/remove_user/${studentId}`)
       return {
         success: true,
         data: null,
@@ -241,15 +506,15 @@ export const StudentCRUD = {
     try {
       const params = {}
       
-      // Build query parameters for json-server
+      // Build query parameters matching API structure
       if (searchCriteria.q) {
-        params.q = searchCriteria.q // Full-text search
+        params.search = searchCriteria.q // Full-text search
       }
-      if (searchCriteria.department) {
-        params.department = searchCriteria.department
+      if (searchCriteria.department_id) {
+        params.department_id = searchCriteria.department_id
       }
-      if (searchCriteria.section) {
-        params.section = searchCriteria.section
+      if (searchCriteria.sub_department_id) {
+        params.sub_department_id = searchCriteria.sub_department_id
       }
       if (searchCriteria.gender) {
         params.gender = searchCriteria.gender
@@ -257,11 +522,14 @@ export const StudentCRUD = {
       if (searchCriteria.grade) {
         params.grade = searchCriteria.grade
       }
-      if (searchCriteria.academicYear) {
-        params.academicYear = searchCriteria.academicYear
+      if (searchCriteria.academic_year) {
+        params.academic_year = searchCriteria.academic_year
+      }
+      if (searchCriteria.is_active !== undefined) {
+        params.is_active = searchCriteria.is_active
       }
 
-  const response = await api.get(STUDENTS_ENDPOINT, { params })
+      const response = await api.get('/students', { params })
       return {
         success: true,
         data: response.data,
@@ -294,7 +562,7 @@ export const StudentCRUD = {
         ...filters
       }
 
-  const response = await api.get(`/students/paginate`, { params })
+      const response = await api.get('/students/paginate', { params })
       const totalCount = parseInt(response.headers['x-total-count'] || response.data.length)
       
       return {
@@ -329,7 +597,7 @@ export const StudentCRUD = {
    */
   async getStudentsByDepartment(department) {
     try {
-      const response = await api.get(STUDENTS_ENDPOINT, {
+      const response = await api.get('/students', {
         params: { department }
       })
       return {
@@ -356,7 +624,7 @@ export const StudentCRUD = {
    */
   async getStudentsBySection(section) {
     try {
-      const response = await api.get(STUDENTS_ENDPOINT, {
+      const response = await api.get('/students', {
         params: { section }
       })
       return {
@@ -384,7 +652,7 @@ export const StudentCRUD = {
   async bulkDeleteStudents(studentIds) {
     try {
       const deletePromises = studentIds.map(id => 
-        api.delete(`${STUDENTS_ENDPOINT}/${id}`)
+        api.delete(`${AUTH_ENDPOINT}/remove_user/${id}`)
       )
       
       await Promise.all(deletePromises)
@@ -414,7 +682,7 @@ export const StudentCRUD = {
    */
   async updateStudentStatus(studentId, active) {
     try {
-  const response = await api.patch(`${STUDENTS_ENDPOINT}/${studentId}`, { active })
+      const response = await api.patch(`${AUTH_ENDPOINT}/update_user/${studentId}`, { is_active: active })
       return {
         success: true,
         data: response.data,
