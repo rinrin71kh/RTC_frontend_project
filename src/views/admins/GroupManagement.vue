@@ -480,25 +480,23 @@ const manageStudents = (group) => {
 };
 
 const deleteGroup = async (group) => {
-  if (window.confirm(`Are you sure you want to delete the "${group.name}" group?`)) {
-    loading.value = true;
-    try {
-      const result = await GroupCRUD.deleteGroup(group.id);
-      if (result.success) {
-        // Remove from local array
-        groups.value = groups.value.filter((g) => g.id !== group.id);
-        showNotification(`Group "${group.name}" deleted successfully`, 'success');
-        console.log("Deleted group:", group);
-      } else {
-        console.error("Failed to delete group:", result.error);
-        showNotification(result.message || "Failed to delete group", 'error');
-      }
-    } catch (error) {
-      console.error("Error deleting group:", error);
-      showNotification("Error deleting group", 'error');
-    } finally {
-      loading.value = false;
+  loading.value = true;
+  try {
+    const result = await GroupCRUD.deleteGroup(group.id);
+    if (result.success) {
+      // Remove from local array
+      groups.value = groups.value.filter((g) => g.id !== group.id);
+      showNotification(`Group "${group.name}" deleted successfully`, 'success');
+      console.log("Deleted group:", group);
+    } else {
+      console.error("Failed to delete group:", result.error);
+      showNotification(result.message || "Failed to delete group", 'error');
     }
+  } catch (error) {
+    console.error("Error deleting group:", error);
+    showNotification("Error deleting group", 'error');
+  } finally {
+    loading.value = false;
   }
 };
 

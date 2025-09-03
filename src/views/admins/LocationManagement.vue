@@ -7,7 +7,7 @@
           <Building class="w-6 h-6" />
           <h1
             :class="[
-              'text-2xl font-bold text-[#235AA6]',
+              'text-2xl font-bold',
               locale === 'kh' ? 'khmer-text' : '',
             ]"
           >
@@ -59,7 +59,7 @@
             </button>
             <h2
               :class="[
-                'text-lg font-semibold text-[#235AA6]',
+                'text-lg font-semibold',
                 locale === 'kh' ? 'khmer-text' : '',
               ]"
             >
@@ -209,9 +209,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-// Detect Khmer language for font switching
 const { t, locale } = useI18n();
-const isKhmer = computed(() => locale.value === 'kh');
 import { Building, Plus, ChevronDown, Pencil, Trash2 } from 'lucide-vue-next';
 import {
   AlertDialog,

@@ -266,5 +266,16 @@
   "invalid_phone": "Please enter a valid phone number.",
   "code_sent_check_inbox": "We sent a reset link/code to your email. Please check your inbox.",
   "code_sent_check_sms": "We sent a reset code via SMS. Please check your messages.",
-  "phone_hint": "Use E.164 (e.g., +85512345678) or local 0xx… format."
+  "phone_hint": "Use E.164 (e.g., +85512345678) or local 0xx… format.",
+  "radie": "Radie",
+  "biography": "Biography",
+  "select_province": "Select Province",
+  "address": "Address",
+  "grade": "Grade",
+  "subject": "Subject",
+  "credit": "Credit",
+  "absence": "Absence",
+  "score": "Score"
+
+
 }

@@ -129,7 +129,7 @@
         </tr>
 
         <!-- Empty State -->
-        <tr v-if="!data.length && !loading">
+        <!-- <tr v-if="!data.length && !loading">
           <td
             :colspan="totalColumns"
             class="px-3 py-12 text-center text-gray-500"
@@ -158,7 +158,7 @@
               <div class="text-sm text-gray-500">{{ emptyStateMessage }}</div>
             </div>
           </td>
-        </tr>
+        </tr> -->
 
         <!-- Loading State -->
         <tr v-if="loading">
@@ -206,7 +206,7 @@ const props = defineProps({
   // Row identification
   rowKey: {
     type: [String, Function],
-    default: 'id'
+    default: 'id_card'
   },
 
   // Selection props
