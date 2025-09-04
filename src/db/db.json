@@ -884,11 +884,16 @@
   ],
   "subDepartments": [
     {
-      "id": "11",
       "code": "SE",
       "name": "Software Engineering",
-      "departmentId": 1,
-      "active": true
+      "description": "hello",
+      "active": true,
+      "subjectIds": [
+        "201",
+        "202"
+      ],
+      "updated_at": "2025-09-04T19:01:45.444Z",
+      "id": "11"
     },
     {
       "id": "12",
@@ -959,6 +964,17 @@
       "name": "Applied Math",
       "departmentId": 4,
       "active": true
+    },
+    {
+      "id": "2b61",
+      "code": "",
+      "name": "hello",
+      "description": "dfas",
+      "active": true,
+      "subjectIds": [
+        "201",
+        "202"
+      ]
     }
   ],
   "subjects": [
