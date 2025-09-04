@@ -12,7 +12,7 @@
         class="flex items-center justify-between p-6 border-b border-gray-200"
       >
         <h2 class="text-xl font-semibold text-gray-900">
-          Group {{ group?.name || '{name}' }}
+          Group {{ resolvedGroupData?.name || '{name}' }}
         </h2>
         <button
           @click="closeModal"
@@ -23,28 +23,58 @@
       </div>
 
       <!-- Group Information -->
-      <div class="p-6 border-b border-gray-200" v-if="group">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
+      <div class="p-6 border-b border-gray-200" v-if="resolvedGroupData">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
           <div>
             <span class="font-medium text-gray-700">Department:</span>
-            <span class="ml-2 text-gray-900">{{ group.department }}</span>
+            <div class="mt-1">
+              <span v-if="resolvedGroupData.department_name !== 'N/A'" 
+                    class="text-gray-900">{{ resolvedGroupData.department_name }}</span>
+              <span v-else class="text-gray-400 italic">No department</span>
+            </div>
           </div>
           <div>
             <span class="font-medium text-gray-700">Program:</span>
-            <span class="ml-2 text-gray-900">{{ group.program }}</span>
+            <div class="mt-1">
+              <span v-if="resolvedGroupData.program_name !== 'N/A'" 
+                    class="text-gray-900">{{ resolvedGroupData.program_name }}</span>
+              <span v-else class="text-gray-400 italic">No program</span>
+            </div>
           </div>
           <div>
             <span class="font-medium text-gray-700">Section:</span>
-            <span class="ml-2 text-gray-900">{{ group.section }}</span>
+            <div class="mt-1">
+              <span v-if="resolvedGroupData.section_name !== 'N/A'" 
+                    class="text-gray-900">{{ resolvedGroupData.section_name }}</span>
+              <span v-else class="text-gray-400 italic">No section</span>
+            </div>
           </div>
           <div>
             <span class="font-medium text-gray-700">Students:</span>
-            <span class="ml-2 text-gray-900">{{ studentsList.length }}</span>
+            <div class="mt-1 flex items-center gap-2">
+              <span class="text-gray-900 font-semibold text-lg">{{ studentCount }}</span>
+              <span class="text-gray-500 text-xs">
+                {{ studentCount === 1 ? 'student' : 'students' }}
+              </span>
+            </div>
           </div>
         </div>
-        <div class="mt-3" v-if="group.description">
+        
+        <!-- Additional Info Row -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm mt-4">
+          <div v-if="resolvedGroupData.academic_year">
+            <span class="font-medium text-gray-700">Academic Year:</span>
+            <span class="ml-2 text-gray-900">{{ resolvedGroupData.academic_year }}</span>
+          </div>
+          <div v-if="resolvedGroupData.shift">
+            <span class="font-medium text-gray-700">Shift:</span>
+            <span class="ml-2 text-gray-900">{{ resolvedGroupData.shift }}</span>
+          </div>
+        </div>
+        
+        <div class="mt-4" v-if="resolvedGroupData.description">
           <span class="font-medium text-gray-700">Description:</span>
-          <span class="ml-2 text-gray-900">{{ group.description }}</span>
+          <div class="mt-1 text-gray-900 bg-gray-50 p-3 rounded-lg">{{ resolvedGroupData.description }}</div>
         </div>
       </div>
 
@@ -59,8 +89,16 @@
         </div>
 
         <!-- Empty state -->
-        <div v-else-if="studentsList.length === 0" class="p-8 text-center text-gray-500">
-          No students found in this group
+        <div v-else-if="studentsList.length === 0" class="p-8 text-center">
+          <div class="text-gray-500">
+            <div v-if="studentCount > 0" class="mb-2">
+              <p class="text-lg">This group has <strong class="text-gray-700">{{ studentCount }}</strong> {{ studentCount === 1 ? 'student' : 'students' }}</p>
+              <p class="text-sm text-gray-400">but student details could not be loaded</p>
+            </div>
+            <div v-else>
+              <p class="text-lg">No students found in this group</p>
+            </div>
+          </div>
         </div>
 
         <!-- Students Table -->
@@ -71,7 +109,7 @@
                 ID
               </th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Fullname
+                Khmer Fullname
               </th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Latin Fullname
@@ -94,13 +132,13 @@
               class="hover:bg-gray-50"
             >
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                #{{ student.id }}
+                {{ student.id_card }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ student.khmer_name || student.full_name || 'N/A' }}
+                {{ student.khmer_name || 'N/A' }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ student.latin_name || student.full_name || 'N/A' }}
+                {{ student.latin_name || 'N/A' }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                 {{ formatDate(student.date_of_birth) }}
@@ -126,8 +164,16 @@
 
       <!-- Modal Footer -->
       <div class="flex items-center justify-between p-6 border-t border-gray-200 bg-gray-50">
-        <div class="text-sm text-gray-600">
-          Total students: {{ studentsList.length }}
+        <div class="flex items-center gap-4 text-sm text-gray-600">
+          <span>Total students: <strong class="text-gray-900">{{ studentCount }}</strong></span>
+          <span v-if="loading" class="flex items-center gap-1">
+            <div class="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600"></div>
+            Loading...
+          </span>
+          <span v-else-if="studentsList.length !== studentCount && studentCount > 0" 
+                class="text-amber-600">
+            ({{ studentsList.length }} loaded)
+          </span>
         </div>
         <button
           @click="closeModal"
@@ -143,9 +189,11 @@
 <script setup>
 import { ref, computed, watch, onMounted } from "vue";
 import { X } from "lucide-vue-next";
-import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
 import { GroupCRUD } from "@/stores/apis/GroupCRUD.js";
 import { showNotification } from "@/lib/notifications.js";
+import { useDepartment } from "@/stores/global/useDepartment.js";
+import { useProgram } from "@/stores/global/useProgram.js";
+import { useSection } from "@/stores/global/useSection.js";
 
 // Props
 const props = defineProps({
@@ -162,10 +210,70 @@ const props = defineProps({
 // Emits
 const emit = defineEmits(["close", "student-removed"]);
 
+// Composables for dynamic data resolution
+const { getDepartmentById, getAllDepartments } = useDepartment();
+const { getProgramById, getAllPrograms } = useProgram();
+const { getSectionById, getAllSections } = useSection();
+
 // State
 const studentsList = ref([]);
 const loading = ref(false);
 const removingStudents = ref([]);
+
+// Computed properties for dynamic data resolution
+const resolvedGroupData = computed(() => {
+  if (!props.group) return null;
+  
+  try {
+    // Get resolved names from IDs with fallbacks
+    const department = getDepartmentById(props.group.department_id) || 
+                     getDepartmentById(props.group.dept_id);
+    const program = getProgramById(props.group.program_id) || 
+                   getProgramById(props.group.programme_id);
+    const section = getSectionById(props.group.section_id) || 
+                   getSectionById(props.group.sub_department_id);
+
+    return {
+      ...props.group,
+      department_name: department?.department_name || 
+                      props.group.department || 
+                      props.group.department_name || 
+                      'N/A',
+      program_name: program?.program_name || 
+                   props.group.program || 
+                   props.group.program_name || 
+                   'N/A',
+      section_name: section?.name || 
+                   section?.section_name ||
+                   props.group.section || 
+                   props.group.section_name || 
+                   'N/A'
+    };
+  } catch (error) {
+    console.warn('Error resolving group data in modal:', error);
+    return {
+      ...props.group,
+      department_name: props.group.department || 'N/A',
+      program_name: props.group.program || 'N/A',
+      section_name: props.group.section || 'N/A'
+    };
+  }
+});
+
+// Enhanced student count with multiple sources
+const studentCount = computed(() => {
+  // Priority: actual loaded students > student_ids array > students array > 0
+  if (studentsList.value.length > 0) {
+    return studentsList.value.length;
+  }
+  if (props.group?.student_ids?.length) {
+    return props.group.student_ids.length;
+  }
+  if (props.group?.students?.length) {
+    return props.group.students.length;
+  }
+  return 0;
+});
 
 // Methods
 const closeModal = () => {
@@ -178,23 +286,40 @@ const resetData = () => {
   removingStudents.value = [];
 };
 
+// Load composable data on mount
+onMounted(async () => {
+  await Promise.all([
+    getAllDepartments(),
+    getAllPrograms(),
+    getAllSections()
+  ]);
+});
+
 const loadGroupStudents = async () => {
-  if (!props.group || !props.group.student_ids || props.group.student_ids.length === 0) {
+  if (!props.group?.id) {
     studentsList.value = [];
     return;
   }
 
   loading.value = true;
   try {
-    // Fetch all students and filter by IDs in the group
-    const result = await StudentCRUD.getAllStudents();
+    // Fetch group with students directly from the API
+    const result = await GroupCRUD.getGroupStudents(props.group.id);
     if (result.success) {
-      // Filter students that are in this group
-      studentsList.value = result.data.filter(student => 
-        props.group.student_ids.includes(student.id)
-      );
+      // Use the students data directly from the group
+      studentsList.value = result.data.map(student => ({
+        id_card: student.id_card || student.id,
+        khmer_name: student.khmer_name || student.name,
+        latin_name: student.latin_name || student.name,
+        email: student.email,
+        date_of_birth: student.date_of_birth,
+        gender: student.gender,
+        pivot: student.pivot
+      }));
+      
+      console.log("Group students loaded:", studentsList.value);
     } else {
-      console.error("Failed to load students:", result.error);
+      console.error("Failed to load group students:", result.error);
       showNotification("Failed to load group students", 'error');
     }
   } catch (error) {
@@ -206,7 +331,9 @@ const loadGroupStudents = async () => {
 };
 
 const removeStudentFromGroup = async (student) => {
-  if (!confirm(`Are you sure you want to remove "${student.full_name || student.khmer_name}" from this group?`)) {
+  const studentName = student.full_name || student.khmer_name || student.latin_name || `Student #${student.id_card || student.id}`;
+  
+  if (!confirm(`Are you sure you want to remove "${studentName}" from this group?`)) {
     return;
   }
 
@@ -224,11 +351,13 @@ const removeStudentFromGroup = async (student) => {
       // Update the group's student_ids in the parent component
       emit("student-removed", {
         groupId: props.group.id,
-        studentId: student.id,
-        studentName: student.full_name || student.khmer_name
+        studentId: student.id_card || student.id,
+        studentName: student.full_name || student.khmer_name || student.latin_name,
+        remainingCount: studentsList.value.length
       });
 
-      showNotification(`${student.full_name || student.khmer_name} removed from group successfully`, 'success');
+      const studentName = student.full_name || student.khmer_name || student.latin_name || `Student #${student.id}`;
+      showNotification(`${studentName} removed from group successfully`, 'success');
     } else {
       console.error("Failed to remove student from group:", result.error);
       showNotification("Failed to remove student from group", 'error');

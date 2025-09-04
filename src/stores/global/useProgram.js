@@ -7,155 +7,137 @@ const loading = ref(false)
 const error = ref(null)
 
 export function useProgram() {
-  // Computed properties for easy access
-  const programOptions = computed(() => {
-    return programs.value.map(program => ({
-      id: program.id,
-      name: program.program_name,
-      value: program.program_name,
-      label: program.program_name,
-      degree_level: program.degree_level,
-      duration_years: program.duration_years,
-      department_id: program.department_id,
-      sub_department_id: program.sub_department_id
+  // UI-friendly option list
+  const programOptions = computed(() =>
+    programs.value.map(p => ({
+      id: p.id,
+      name: p.program_name,
+      value: p.program_name,
+      label: p.program_name,
+      degree_level: p.degree_level,
+      duration_years: p.duration_years,
+      department_id: p.department_id,
+      sub_department_id: p.sub_department_id,
     }))
-  })
+  )
 
-  const programNames = computed(() => {
-    return programs.value.map(program => program.program_name)
-  })
+  const programNames = computed(() => programs.value.map(p => p.program_name))
 
-  // Get programs by department
-  const programsByDepartment = computed(() => {
-    return (departmentId) => {
-      return programs.value.filter(program => program.department_id === departmentId)
+  // Display helpers
+  const programListForUI = computed(() =>
+    programs.value.map(p => ({
+      ...p,
+      department_name: p.department?.department_name ?? null,
+      label: p.sub_department_id
+        ? `${p.program_name} — ${p.department?.department_name ?? 'Dept'} / Sub #${p.sub_department_id}`
+        : `${p.program_name} — ${p.department?.department_name ?? 'Dept'}`
+    }))
+  )
+
+  // Common grouped view
+  const programsGroupedByDepartment = computed(() => {
+    const g = {}
+    for (const p of programs.value) {
+      const key = String(p.department_id ?? 'null')
+      if (!g[key]) g[key] = []
+      g[key].push(p)
     }
+    return g
   })
 
-  // Get programs by degree level
-  const programsByDegreeLevel = computed(() => {
-    return (degreeLevel) => {
-      return programs.value.filter(program => program.degree_level === degreeLevel)
-    }
-  })
-
-  // Get all programs from API
+  // Server fetch
   const getAllPrograms = async () => {
     loading.value = true
     error.value = null
-    
     try {
-      console.log('🎓 Fetching all programs...')
       const response = await axios.get('/managements/get_all_program')
-      
-      // Handle different possible response structures
-      if (response.data.programs) {
-        programs.value = response.data.programs
-      } else if (response.data.all_program) {
-        programs.value = response.data.all_program
-      } else if (Array.isArray(response.data)) {
-        programs.value = response.data
-      } else {
-        programs.value = []
-        console.warn('⚠️ Unexpected API response structure:', response.data)
-      }
-      
-      console.log('✅ Programs fetched successfully:', programs.value.length, 'programs')
-      return {
-        success: true,
-        data: programs.value,
-        count: programs.value.length
-      }
+      if (response.data.programs) programs.value = response.data.programs
+      else if (response.data.all_program) programs.value = response.data.all_program
+      else if (Array.isArray(response.data)) programs.value = response.data
+      else { programs.value = []; console.warn('⚠️ Unexpected API response structure:', response.data) }
+      return { success: true, data: programs.value, count: programs.value.length }
     } catch (err) {
       error.value = err.response?.data?.message || err.message || 'Failed to fetch programs'
-      console.error('❌ Error fetching programs:', error.value)
-      
-      return {
-        success: false,
-        error: error.value,
-        data: []
-      }
+      return { success: false, error: error.value, data: [] }
     } finally {
       loading.value = false
     }
   }
 
-  // Get program by ID
-  const getProgramById = (id) => {
-    return programs.value.find(program => program.id === id) || null
-  }
+  // Finders
+  const getProgramById = (id) =>
+    programs.value.find(p => String(p.id) === String(id)) || null
 
-  // Get program by name
-  const getProgramByName = (name) => {
-    return programs.value.find(program => program.program_name === name) || null
-  }
+  const getProgramByName = (name) =>
+    programs.value.find(p => p.program_name === name) || null
 
-  // Get program ID by name
   const getProgramId = (programName) => {
-    const program = programs.value.find(p => p.program_name === programName)
-    return program ? program.id : null
+    const p = programs.value.find(p => p.program_name === programName)
+    return p ? p.id : null
   }
 
-  // Get programs by department ID
-  const getProgramsByDepartmentId = (departmentId) => {
-    return programs.value.filter(program => program.department_id === departmentId)
-  }
+  // Filters (string-safe compares)
+  const getProgramsByDepartmentId = (departmentId) =>
+    programs.value.filter(p => String(p.department_id) === String(departmentId))
 
-  // Get programs by sub-department ID
-  const getProgramsBySubDepartmentId = (subDepartmentId) => {
-    return programs.value.filter(program => program.sub_department_id === subDepartmentId)
-  }
+  const getProgramsBySubDepartmentId = (subDepartmentId) =>
+    programs.value.filter(p => String(p.sub_department_id) === String(subDepartmentId))
 
-  // Get unique degree levels
-  const getDegreeLevels = computed(() => {
-    const levels = [...new Set(programs.value.map(p => p.degree_level))]
-    return levels.filter(level => level) // Remove null/undefined values
-  })
+  const programsByDepartment = computed(() => (departmentId) =>
+    programs.value.filter(p => String(p.department_id) === String(departmentId))
+  )
 
-  // Get unique duration years
-  const getDurationYears = computed(() => {
-    const durations = [...new Set(programs.value.map(p => p.duration_years))]
-    return durations.filter(duration => duration) // Remove null/undefined values
-  })
+  const programsByDegreeLevel = computed(() => (degreeLevel) =>
+    programs.value.filter(p => p.degree_level === degreeLevel)
+  )
 
-  // Clear programs data
-  const clearPrograms = () => {
-    programs.value = []
-    error.value = null
-  }
+  // Extra handy helpers
+  const getProgramsByDepartmentName = (deptName) =>
+    programs.value.filter(p => (p.department?.department_name ?? '') === deptName)
 
-  // Refresh programs (force reload)
-  const refreshPrograms = async () => {
-    clearPrograms()
-    return await getAllPrograms()
-  }
+  const getProgramsByDegreeAndDepartment = (degree, deptId) =>
+    programs.value.filter(p =>
+      String(p.department_id) === String(deptId) && p.degree_level === degree
+    )
+
+  // Unique sets for filters
+  const getDegreeLevels = computed(() =>
+    [...new Set(programs.value.map(p => p.degree_level))].filter(Boolean)
+  )
+
+  const getDurationYears = computed(() =>
+    [...new Set(programs.value.map(p => p.duration_years))].filter(Boolean)
+  )
+
+  const clearPrograms = () => { programs.value = []; error.value = null }
+  const refreshPrograms = async () => { clearPrograms(); return await getAllPrograms() }
 
   return {
-    // State
+    // state
     programs: computed(() => programs.value),
     loading: computed(() => loading.value),
     error: computed(() => error.value),
-    
-    // Computed properties
+
+    // computed
     programOptions,
     programNames,
     programsByDepartment,
     programsByDegreeLevel,
+    programListForUI,
+    programsGroupedByDepartment,
     getDegreeLevels,
     getDurationYears,
-    
-    // Methods
+
+    // methods
     getAllPrograms,
     getProgramById,
     getProgramByName,
     getProgramId,
     getProgramsByDepartmentId,
     getProgramsBySubDepartmentId,
+    getProgramsByDepartmentName,
+    getProgramsByDegreeAndDepartment,
     clearPrograms,
     refreshPrograms
   }
 }
-
-// Auto-fetch programs when the module is first imported (optional)
-// Uncomment the line below if you want programs to be fetched automatically
-// getAllPrograms()
