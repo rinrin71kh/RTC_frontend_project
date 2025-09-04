@@ -141,7 +141,7 @@
                 {{ student.latin_name || 'N/A' }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ formatDate(student.date_of_birth) }}
+                {{ student.date_of_birth || 'N/A' }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                 {{ student.gender === 'M' ? 'Male' : student.gender === 'F' ? 'Female' : student.gender }}
@@ -312,7 +312,7 @@ const loadGroupStudents = async () => {
         khmer_name: student.khmer_name || student.name,
         latin_name: student.latin_name || student.name,
         email: student.email,
-        date_of_birth: student.date_of_birth,
+        date_of_birth: student.birth_date,
         gender: student.gender,
         pivot: student.pivot
       }));
@@ -369,16 +369,6 @@ const removeStudentFromGroup = async (student) => {
     // Remove from removing state
     removingStudents.value = removingStudents.value.filter(id => id !== student.id);
   }
-};
-
-const formatDate = (dateString) => {
-  if (!dateString) return 'N/A';
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-GB', { 
-    day: 'numeric', 
-    month: 'short', 
-    year: 'numeric' 
-  });
 };
 
 // Watch for modal open/close and group changes

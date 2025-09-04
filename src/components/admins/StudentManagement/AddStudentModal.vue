@@ -290,8 +290,6 @@ import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
 import { useDepartment } from "@/stores/global/useDepartment.js";
 import { useProgram } from "@/stores/global/useProgram.js";
 import { useSection } from "@/stores/global/useSection.js";
-// Import date utilities
-import { convertToApiDateFormat, isValidPastDate } from "@/lib/dateUtils.js";
 
 
 // Props
@@ -446,22 +444,10 @@ const saveStudent = async () => {
     newStudent.phone_number = newStudent.phone;
   }
 
-  // Validate and format date of birth
+  // Use date of birth as-is (backend will handle validation)
   if (newStudent.date_of_birth) {
-    const formattedDate = convertToApiDateFormat(newStudent.date_of_birth);
-    
-    if (!formattedDate) {
-      alert('Invalid date format. Please use dd/mm/yyyy format');
-      return;
-    }
-    
-    // Validate the date is not in the future
-    if (!isValidPastDate(formattedDate)) {
-      alert('Date of birth cannot be in the future');
-      return;
-    }
-    
-    newStudent.date_of_birth = formattedDate;
+    // Let backend handle date validation and formatting
+    newStudent.date_of_birth = newStudent.date_of_birth;
   }
 
   // 🔎 Log the exact values going out

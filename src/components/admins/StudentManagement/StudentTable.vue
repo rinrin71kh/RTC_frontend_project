@@ -231,7 +231,6 @@ const emit = defineEmits([
 import { ref, onMounted } from 'vue';
 import { useDepartment } from '@/stores/global/useDepartment';
 import { useSection } from '@/stores/global/useSection';
-import { formatDateForDisplay } from '@/lib/dateUtils.js';
 
 // Use composables for department and section data
 const { departments, getAllDepartments, getDepartmentById } = useDepartment();
@@ -263,7 +262,7 @@ const getSectionName = (id) => {
 
 // Helper methods (student-specific formatting)
 const formatDate = (dateString) => {
-  return formatDateForDisplay(dateString) || "N/A";
+  return dateString || "N/A";
 };
 
 const getGenderLabel = (gender) => {

@@ -7,7 +7,7 @@
 
       <!-- Dialog -->
       <div class="absolute inset-0 flex items-center justify-center p-4" @click.stop>
-        <div role="dialog" aria-modal="true" class="w-full max-w-6xl rounded-2xl bg-white shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+        <div role="dialog" aria-modal="true" class="w-full max-w-4xl rounded-2xl bg-white shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
           <!-- Header -->
           <div class="px-6 py-4 border-b bg-gray-50 flex items-center justify-between">
             <div class="flex items-end text-sm text-gray-600 gap-1">
@@ -261,7 +261,6 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { X, ChevronLeft, Clock, User2, GraduationCap } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
-import { formatDateForDisplay } from '@/lib/dateUtils.js'
 // Import composables for departments, programs, and sections
 import { useDepartment } from "@/stores/global/useDepartment.js";
 import { useProgram } from "@/stores/global/useProgram.js";
@@ -398,9 +397,19 @@ const openYear = (y) => (activeYear.value = y)
 watch(() => student.value, () => { activeYear.value = '' })
 
 /* Utilities */
-/* Utilities */
 const fmtDate = (d) => {
-  return formatDateForDisplay(d) || ''
+  if (!d) return '';
+  try {
+    const date = new Date(d);
+    return date.toLocaleDateString('en-GB', { 
+      day: '2-digit', 
+      month: '2-digit', 
+      year: 'numeric' 
+    });
+  } catch (error) {
+    console.error('Error formatting date:', error);
+    return d; // Return original value if formatting fails
+  }
 }
 </script>
 

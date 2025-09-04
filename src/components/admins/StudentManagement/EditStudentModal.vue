@@ -698,8 +698,6 @@ import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
 import { useDepartment } from "@/stores/global/useDepartment.js";
 import { useProgram } from "@/stores/global/useProgram.js";
 import { useSection } from "@/stores/global/useSection.js";
-// Import date utilities
-import { convertToApiDateFormat, isValidPastDate, formatDateForInput } from "@/lib/dateUtils.js";
 
 /** Props / Emits */
 const props = defineProps({
@@ -900,9 +898,9 @@ watch(
     
     console.log('Received student data:', data);
     
-    // Format date_of_birth for HTML date input (yyyy-MM-dd format)
+    // Use date_of_birth as-is from backend
     if (data.date_of_birth) {
-      data.date_of_birth = formatDateForInput(data.date_of_birth);
+      data.date_of_birth = data.date_of_birth;
     }
     
     console.log('Processed student data:', data);
@@ -936,22 +934,10 @@ const emitSave = () => {
   formData.role_key = formData.role_key || 'Student';
   formData.id_prefix = formData.id_prefix || 'e';
 
-  // Format date of birth if present
+  // Use date of birth as-is (backend will handle validation)
   if (formData.date_of_birth) {
-    const formattedDate = convertToApiDateFormat(formData.date_of_birth);
-    
-    if (!formattedDate) {
-      alert('Invalid date format. Please use dd/mm/yyyy format');
-      return;
-    }
-    
-    // Validate the date is not in the future
-    if (!isValidPastDate(formattedDate)) {
-      alert('Date of birth cannot be in the future');
-      return;
-    }
-    
-    formData.date_of_birth = formattedDate;
+    // Let backend handle date validation and formatting
+    formData.date_of_birth = formData.date_of_birth;
   }
 
   // Handle file upload
