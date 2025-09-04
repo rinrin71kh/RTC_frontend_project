@@ -101,9 +101,9 @@
                           title="Delete" @click="requestDelete(d)" :disabled="deletingId === d.id">
                     <X class="w-4 h-4" />
                   </button>
-                  <button class="p-1.5 rounded bg-blue-100 text-blue-700 hover:bg-blue-200" title="Edit" @click="onEdit(d)">
+                  <!-- <button class="p-1.5 rounded bg-blue-100 text-blue-700 hover:bg-blue-200" title="Edit" @click="onEdit(d)">
                     <Edit class="w-4 h-4" />
-                  </button>
+                  </button> -->
                 </div>
               </td>
             </tr>
@@ -158,6 +158,7 @@
 
     <AddDepartmentModal v-model="showAdd" @saved="handleDeptSaved" />
     <ViewDepartmentModal v-model="showView" :department="viewRow" />
+    <EditDepartmentModal v-model="showEdit" :department="editRow" @saved="load" />
   </div>
 </template>
 
@@ -167,6 +168,7 @@ import { Plus, Download, Search, Eye, Edit, X } from 'lucide-vue-next'
 import Pagination from '@/components/features/Pagination.vue'
 import AddDepartmentModal from '@/components/admins/department/AddDepartmentModal.vue'
 import ViewDepartmentModal from '@/components/admins/department/ViewDepartmentModal.vue'
+import EditDepartmentModal from '@/components/admins/department/EditDepartmentModal.vue'
 
 /* APIs */
 import DepartmentCRUD from '@/stores/apis/DepartmentCRUD'
@@ -408,8 +410,12 @@ function onView(d){
   viewRow.value = d
   showView.value = true
 }
-
-function onEdit(d){ console.log('edit', d) }
+const showEdit = ref(false)
+const editRow  = ref(null)
+function onEdit(row){
+  editRow.value = { ...row }         // pass a shallow copy so edits don’t mutate the table row until saved
+  showEdit.value = true
+}
 // open the modal
 function onAdd() {
   showAdd.value = true

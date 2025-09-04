@@ -2,56 +2,29 @@
   <transition name="fade">
     <div v-if="modelValue" class="fixed inset-0 z-[9999] flex items-center justify-center">
       <!-- Backdrop -->
-      <div class="absolute inset-0 bg-black/50" @click="onClose" />
+      <div class="absolute inset-0 bg-black/50" @click="editMode ? null : onClose" />
 
       <!-- Panel -->
-      <div
-        class="relative bg-white w-full max-w-4xl rounded-2xl shadow-xl overflow-hidden"
-        role="dialog"
-        aria-modal="true"
-      >
+      <div class="relative bg-white w-full max-w-4xl rounded-2xl shadow-xl overflow-hidden" role="dialog" aria-modal="true">
         <!-- Header -->
-        <div class="px-6 py-4 border-b flex items-center justify-between">
+        <div class="px-6 py-4 border-b">
           <h3 class="text-xl font-semibold text-gray-900">Department Details</h3>
-
-          <div class="flex items-center gap-2">
-            <button
-              v-if="!editMode"
-              class="px-3 py-2 rounded-lg border text-gray-700 hover:bg-gray-50"
-              @click="enableEdit"
-            >
-              Edit
-            </button>
-            <button
-              v-else
-              class="px-3 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1f4c93] disabled:opacity-60"
-              :disabled="savingDept"
-              @click="saveDepartment"
-              title="Save changes"
-            >
-              {{ savingDept ? 'Saving…' : 'Save' }}
-            </button>
-            <button
-              class="px-3 py-2 rounded-lg border text-gray-700 hover:bg-gray-100"
-              @click="editMode ? cancelEdit() : onClose()"
-            >
-              {{ editMode ? 'Cancel' : 'Close' }}
-            </button>
-          </div>
         </div>
 
         <!-- Body -->
         <div class="px-6 py-5 space-y-6 max-h-[75vh] overflow-y-auto">
-          <!-- Two-column info (visually consistent left/right) -->
+          <!-- Top info (2 cols, consistent with view) -->
           <section>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <!-- Left column -->
               <div class="space-y-4">
+                <!-- ID -->
                 <div>
                   <div class="text-xs text-gray-500">Department ID</div>
                   <div class="text-sm font-medium text-gray-900">#{{ department?.id }}</div>
                 </div>
 
+                <!-- Name -->
                 <div>
                   <div class="text-xs text-gray-500">Name</div>
                   <div v-if="!editMode" class="text-sm font-semibold text-gray-900">
@@ -65,6 +38,7 @@
                   />
                 </div>
 
+                <!-- Program -->
                 <div>
                   <div class="text-xs text-gray-500">Program</div>
                   <div v-if="!editMode" class="text-sm font-medium text-gray-900">
@@ -82,6 +56,7 @@
                   </select>
                 </div>
 
+                <!-- Status -->
                 <div>
                   <div class="text-xs text-gray-500">Status</div>
                   <span
@@ -99,6 +74,7 @@
 
               <!-- Right column -->
               <div class="space-y-4">
+                <!-- Code -->
                 <div>
                   <div class="text-xs text-gray-500">Code</div>
                   <div v-if="!editMode" class="text-sm font-medium text-gray-900">
@@ -112,19 +88,7 @@
                   />
                 </div>
 
-                <div>
-                  <div class="text-xs text-gray-500">Description</div>
-                  <div v-if="!editMode" class="text-sm text-gray-800">
-                    {{ department?.description || '—' }}
-                  </div>
-                  <textarea
-                    v-else
-                    v-model="form.description"
-                    rows="3"
-                    class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
+                <!-- Head of Department -->
                 <div>
                   <div class="text-xs text-gray-500">Head of Department</div>
                   <div v-if="!editMode" class="text-sm font-medium text-gray-900">
@@ -146,6 +110,20 @@
                   </select>
                 </div>
               </div>
+
+              <!-- Description (full width under both columns) -->
+              <div class="md:col-span-2">
+                <div class="text-xs text-gray-500">Description</div>
+                <div v-if="!editMode" class="text-sm text-gray-800">
+                  {{ department?.description || '—' }}
+                </div>
+                <textarea
+                  v-else
+                  v-model="form.description"
+                  rows="4"
+                  class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
             </div>
           </section>
 
@@ -158,15 +136,8 @@
               </div>
 
               <div class="flex items-center gap-2">
-                <button
-                  class="px-3 py-2 rounded-lg border hover:bg-gray-50"
-                  @click="refreshSubDepts"
-                  title="Refresh"
-                >⟳</button>
-                <button
-                  class="px-3 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1f4c93]"
-                  @click="addNewSubDept"
-                >
+                <button class="px-3 py-2 rounded-lg border hover:bg-gray-50" @click="refreshSubDepts" title="Refresh">⟳</button>
+                <button class="px-3 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1f4c93]" @click="addNewSubDept">
                   + New
                 </button>
               </div>
@@ -187,7 +158,6 @@
                   <tr v-for="row in subDepts" :key="row.__key">
                     <td class="px-4 py-2 text-sm">#{{ row.id ?? '—' }}</td>
 
-                    <!-- Code -->
                     <td class="px-4 py-2 text-sm">
                       <span v-if="!row.__edit">{{ row.code || '—' }}</span>
                       <input
@@ -198,7 +168,6 @@
                       />
                     </td>
 
-                    <!-- Name -->
                     <td class="px-4 py-2 text-sm">
                       <span v-if="!row.__edit">{{ row.name }}</span>
                       <input
@@ -209,9 +178,11 @@
                       />
                     </td>
 
-                    <!-- Active -->
                     <td class="px-4 py-2 text-sm">
-                      <span v-if="!row.__edit" :class="(row.active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700') + ' inline-flex px-2 py-1 text-xs font-semibold rounded-full'">
+                      <span
+                        v-if="!row.__edit"
+                        :class="(row.active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700') + ' inline-flex px-2 py-1 text-xs font-semibold rounded-full'"
+                      >
                         {{ row.active ? 'Active' : 'Inactive' }}
                       </span>
                       <label v-else class="inline-flex items-center gap-2 text-sm">
@@ -220,14 +191,12 @@
                       </label>
                     </td>
 
-                    <!-- Actions -->
                     <td class="px-4 py-2 text-sm">
                       <div class="flex items-center gap-2">
                         <button
                           v-if="!row.__edit"
                           class="px-2 py-1 rounded bg-blue-100 text-blue-700 hover:bg-blue-200"
                           @click="row.__edit = true"
-                          title="Edit"
                         >Edit</button>
 
                         <button
@@ -249,7 +218,6 @@
                           v-if="!row.__new"
                           class="px-2 py-1 rounded bg-red-100 text-red-700 hover:bg-red-200"
                           @click="deleteSubDept(row)"
-                          title="Delete"
                         >Delete</button>
                       </div>
                     </td>
@@ -262,6 +230,33 @@
               </table>
             </div>
           </section>
+        </div>
+
+        <!-- Footer (buttons moved here) -->
+        <div class="px-6 py-4 border-t bg-gray-50 flex items-center justify-end gap-2">
+          <button
+            v-if="!editMode"
+            class="px-3 py-2 rounded-lg border text-gray-700 hover:bg-gray-100"
+            @click="enableEdit"
+          >
+            Edit
+          </button>
+
+          <button
+            v-if="editMode"
+            class="px-3 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1f4c93] disabled:opacity-60"
+            :disabled="savingDept"
+            @click="saveDepartment"
+          >
+            {{ savingDept ? 'Saving…' : 'Save' }}
+          </button>
+
+          <button
+            class="px-3 py-2 rounded-lg border text-gray-700 hover:bg-gray-100"
+            @click="editMode ? cancelEdit() : onClose()"
+          >
+            {{ editMode ? 'Cancel' : 'Close' }}
+          </button>
         </div>
       </div>
     </div>
