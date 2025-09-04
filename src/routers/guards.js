@@ -83,7 +83,7 @@ export const requirePermission = (permission) => {
     } else {
       next()
     }
-  }
+  } 
 }
 
 // Route guard to check multiple permissions
@@ -131,3 +131,4 @@ export const redirectIfAuthenticated = (to, from, next) => {
     next()
   }
 }
+
