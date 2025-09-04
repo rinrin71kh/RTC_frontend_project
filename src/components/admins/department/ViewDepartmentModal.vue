@@ -1,4 +1,3 @@
-
 <template>
   <transition name="fade">
     <div v-if="modelValue" class="fixed inset-0 z-[9999] flex items-center justify-center">
@@ -91,12 +90,13 @@
                 <span class="w-2 h-2 rounded-full bg-gray-900" />
                 <h4 class="font-semibold text-gray-900">Sub-Departments</h4>
               </div>
-              <div class="flex items-center gap-2">
-                <button class="px-3 py-2 rounded-lg border hover:bg-gray-50" @click="refreshSubDepts" title="Refresh">⟳</button>
-                <button class="px-3 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1f4c93]" @click="openCreateSubDept">
-                  + New
-                </button>
-              </div>
+            </div>
+
+            <div class="mb-3 flex items-center gap-2">
+              <button class="px-3 py-2 rounded-lg border hover:bg-gray-50" @click="refreshSubDepts" title="Refresh">⟳</button>
+              <button class="px-3 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1f4c93]" @click="openCreateSubDept">
+                + New
+              </button>
             </div>
 
             <div class="bg-gray-50 border border-gray-200 rounded-xl overflow-hidden">
@@ -124,7 +124,7 @@
                       <div class="flex items-center gap-2">
                         <button class="px-2 py-1 rounded border hover:bg-gray-50" @click="openViewSubDept(row)">View</button>
                         <button class="px-2 py-1 rounded bg-blue-100 text-blue-700 hover:bg-blue-200" @click="openEditSubDept(row)">Edit</button>
-                        <button class="px-2 py-1 rounded bg-red-100 text-red-700 hover:bg-red-200" @click="deleteSubDept(row)">Delete</button>
+                        <button class="px-2 py-1 rounded bg-red-100 text-red-700 hover:bg-red-200" @click="askDelete(row)">Delete</button>
                       </div>
                     </td>
                   </tr>
@@ -157,6 +157,36 @@
         :sub-department="activeSubDept"
         @saved="refreshSubDepts"
       />
+
+      <!-- AlertDialog (shadcn-style) for delete -->
+      <transition name="fade">
+        <div
+          v-if="confirming"
+          class="fixed inset-0 z-[10010] flex items-center justify-center"
+          @keydown.esc.prevent="confirming=false"
+        >
+          <div class="absolute inset-0 bg-black/60" @click="confirming=false" />
+          <div class="relative bg-white w-full max-w-md rounded-xl shadow-xl overflow-hidden">
+            <div class="px-6 py-4 border-b">
+              <h4 class="text-lg font-semibold">Delete sub-department?</h4>
+            </div>
+            <div class="px-6 py-4 text-sm text-gray-700">
+              This action cannot be undone. This will permanently delete
+              <span class="font-semibold">{{ confirmRow?.name || 'this item' }}</span>.
+            </div>
+            <div class="px-6 py-4 border-t bg-gray-50 flex items-center justify-end gap-2">
+              <button class="px-3 py-2 rounded-lg border hover:bg-gray-100" @click="confirming=false">Cancel</button>
+              <button
+                class="px-3 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-60"
+                :disabled="deleting"
+                @click="doDelete"
+              >
+                {{ deleting ? 'Deleting…' : 'Delete' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </transition>
     </div>
   </transition>
 </template>
@@ -164,8 +194,8 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import DepartmentCRUD from '@/stores/apis/DepartmentCRUD'
-import ProgramCRUD    from '@/stores/apis/ProgramCRUD'
-import HODCRUD        from '@/stores/apis/HeadOfDepartmentCRUD'
+import ProgramCRUD from '@/stores/apis/ProgramCRUD'
+import HODCRUD from '@/stores/apis/HeadOfDepartmentCRUD'
 import CreateSubDepartmentModal from './CreateSubDepartmentModal.vue'
 
 /* Props / Emits */
@@ -190,6 +220,27 @@ const activeSubDept = ref(null)
 function openCreateSubDept(){ subModalMode.value = 'create'; activeSubDept.value = null; showSubModal.value = true }
 function openViewSubDept(row){ subModalMode.value = 'view'; activeSubDept.value = row; showSubModal.value = true }
 function openEditSubDept(row){ subModalMode.value = 'edit'; activeSubDept.value = row; showSubModal.value = true }
+
+/* Delete alert dialog state */
+const confirming = ref(false)
+const confirmRow = ref(null)
+const deleting = ref(false)
+function askDelete(row){ confirmRow.value = row; confirming.value = true }
+async function doDelete(){
+  if (!confirmRow.value?.id) return
+  deleting.value = true
+  try {
+    const res = await fetch(`${BASE}/subDepartments/${confirmRow.value.id}`, { method:'DELETE' })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    subDepts.value = subDepts.value.filter(r => r.id !== confirmRow.value.id)
+    confirming.value = false
+    confirmRow.value = null
+  } catch (e) {
+    alert(`Delete failed: ${e?.message || 'Unknown error'}`)
+  } finally {
+    deleting.value = false
+  }
+}
 
 /* Editable copy for department */
 const form = reactive({ id:null, code:'', name:'', description:'', headId:null, programId:null, active:true })
@@ -252,9 +303,7 @@ async function saveDepartment(){
 const BASE = 'http://localhost:3000'
 
 function decorate(rows){
-  return rows.map(r => ({
-    ...r, __key: `${r.id}-${Math.random().toString(36).slice(2,7)}`
-  }))
+  return rows.map(r => ({ ...r, __key: `${r.id}-${Math.random().toString(36).slice(2,7)}` }))
 }
 async function refreshSubDepts(){
   const d = props.department
@@ -264,15 +313,6 @@ async function refreshSubDepts(){
     const data = await res.json()
     subDepts.value = decorate(Array.isArray(data) ? data : [])
   } catch { subDepts.value = [] }
-}
-async function deleteSubDept(row){
-  if (!row?.id) return
-  if (!confirm('Delete this sub-department?')) return
-  try {
-    const res = await fetch(`${BASE}/subDepartments/${row.id}`, { method:'DELETE' })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    subDepts.value = subDepts.value.filter(r => r.id !== row.id)
-  } catch (e) { alert(`Delete failed: ${e?.message || 'Unknown error'}`) }
 }
 
 /* Lookups */
@@ -284,7 +324,7 @@ async function loadAll(){ copyIntoForm(props.department || {}); await Promise.al
 watch(() => props.modelValue, (open) => { if (open) loadAll(); else editMode.value = false })
 watch(() => props.department?.id, () => { if (props.modelValue) loadAll() })
 
-/* ESC to close */
+/* ESC to close (only parent) */
 function onKey(e){ if (e.key === 'Escape') (editMode.value ? cancelEdit() : onClose()) }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))

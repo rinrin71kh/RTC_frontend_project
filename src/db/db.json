@@ -884,18 +884,6 @@
   ],
   "subDepartments": [
     {
-      "code": "SE",
-      "name": "Software Engineering",
-      "description": "hello",
-      "active": true,
-      "subjectIds": [
-        "201",
-        "202"
-      ],
-      "updated_at": "2025-09-04T19:01:45.444Z",
-      "id": "11"
-    },
-    {
       "id": "12",
       "code": "NS",
       "name": "Network & Security",
@@ -903,11 +891,16 @@
       "active": true
     },
     {
-      "id": "13",
       "code": "DS",
       "name": "Data Science",
-      "departmentId": 1,
-      "active": true
+      "description": "",
+      "departmentId": "1",
+      "active": true,
+      "subjectIds": [
+        "201"
+      ],
+      "updated_at": "2025-09-04T19:43:57.844Z",
+      "id": "13"
     },
     {
       "id": "21",
@@ -966,14 +959,36 @@
       "active": true
     },
     {
-      "id": "2b61",
-      "code": "",
-      "name": "hello",
-      "description": "dfas",
+      "id": "8034",
+      "code": "123",
+      "name": "hyel",
+      "description": "fdsfasfas",
       "active": true,
       "subjectIds": [
-        "201",
+        "301",
         "202"
+      ]
+    },
+    {
+      "id": "1cd0",
+      "code": "hello",
+      "name": "123",
+      "description": "fdfafa",
+      "active": true,
+      "subjectIds": [
+        "401",
+        "202"
+      ]
+    },
+    {
+      "id": "4ec7",
+      "code": "122",
+      "name": "dfsdf",
+      "description": "fdsfaf",
+      "active": true,
+      "subjectIds": [
+        "202",
+        "201"
       ]
     }
   ],
@@ -1043,43 +1058,50 @@
       "id": "202"
     },
     {
-      "id": "301",
-      "subjectCode": "ENG120",
-      "subjectName": "Statics",
+      "subject_name": "Statics",
+      "sub_department_id": 31,
+      "subject_code": "ENG120",
+      "total_hours": 60,
+      "practice_hours": 15,
       "credit": 3,
+      "description": "Forces, moments, equilibrium.",
+      "program_id": 1002,
+      "gradebooks": [
+        {
+          "name": "Attendance",
+          "percent": 10
+        },
+        {
+          "name": "Assignment",
+          "percent": 20
+        },
+        {
+          "name": "Midterm",
+          "percent": 20
+        },
+        {
+          "name": "Final",
+          "percent": 50
+        }
+      ],
+      "subjectName": "Statics",
+      "subDepartmentId": 31,
+      "subjectCode": "ENG120",
       "totalHours": 60,
       "practiceHours": 15,
-      "subDepartmentId": 31,
-      "description": "Forces, moments, equilibrium.",
-      "gradebooks": [
-        {
-          "name": "Attendance",
-          "percent": 10
-        },
-        {
-          "name": "Assignment",
-          "percent": 20
-        },
-        {
-          "name": "Midterm",
-          "percent": 20
-        },
-        {
-          "name": "Final",
-          "percent": 50
-        }
-      ],
-      "active": true
+      "programId": 1002,
+      "updated_at": "2025-09-04T19:19:44.300Z",
+      "id": "301"
     },
     {
-      "id": "401",
-      "subjectCode": "MATH101",
-      "subjectName": "Calculus I",
+      "subject_name": "Calculus I",
+      "sub_department_id": 13,
+      "subject_code": "MATH101",
+      "total_hours": 75,
+      "practice_hours": 30,
       "credit": 4,
-      "totalHours": 75,
-      "practiceHours": 30,
-      "subDepartmentId": 41,
       "description": "Limits, derivatives, applications.",
+      "program_id": 1002,
       "gradebooks": [
         {
           "name": "Attendance",
@@ -1098,7 +1120,14 @@
           "percent": 50
         }
       ],
-      "active": true
+      "subjectName": "Calculus I",
+      "subDepartmentId": 13,
+      "subjectCode": "MATH101",
+      "totalHours": 75,
+      "practiceHours": 30,
+      "programId": 1002,
+      "updated_at": "2025-09-04T19:19:07.812Z",
+      "id": "401"
     }
   ],
   "programs": [
