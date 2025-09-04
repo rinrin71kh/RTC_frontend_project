@@ -847,6 +847,7 @@
       "name": "Information Technology",
       "description": "ITC Department",
       "headId": "HOD001",
+      "programId": "1001",
       "active": true,
       "created_at": "2024-09-01T00:00:00.000Z",
       "updated_at": "2024-12-10T00:00:00.000Z"
@@ -857,6 +858,7 @@
       "name": "Business Administration",
       "description": "Business Department",
       "headId": "HOD002",
+      "programId": "1002",
       "active": true
     },
     {
@@ -864,16 +866,20 @@
       "code": "ENG",
       "name": "Engineering",
       "description": "Engineering Department",
-      "headId": null,
+      "headId": "HOD002",
+      "programId": "1002",
       "active": true
     },
     {
-      "id": "4",
-      "code": "MATH",
-      "name": "Mathematics",
-      "description": "Mathematics Department",
-      "headId": null,
-      "active": true
+      "id": "38d0",
+      "name": "1dfasdf",
+      "code": "hello",
+      "description": "dfasdf",
+      "headId": "HOD005",
+      "programId": "1001",
+      "active": true,
+      "created_at": "2025-09-04T16:19:29.174Z",
+      "updated_at": "2025-09-04T16:19:29.174Z"
     }
   ],
   "subDepartments": [
