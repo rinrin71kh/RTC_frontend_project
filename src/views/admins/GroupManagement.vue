@@ -2,210 +2,13 @@
   <div class="flex flex-col gap-4 py-5">
     
     <!-- Search and Filters -->
-    <div class="flex flex-col gap-4 px-5">
-      <!-- Search Bar -->
-      <div class="relative max-w-md w-full">
-        <input
-          v-model="search"
-          type="text"
-          placeholder="Search"
-          class="w-full rounded-xl border border-gray-300 pl-10 pr-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
-        />
-        <Search
-          class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4"
-        />
-      </div>
-
-      <!-- Filter Pills -->
-      <div class="flex flex-wrap items-center gap-3">
-        <!-- Academic Year Filter -->
-        <div class="relative">
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
-            @click="toggleDropdown('academic_year')"
-          >
-            <span class="text-sm font-medium">
-              {{ selectedAcademicYear || 'Academic Year' }}
-            </span>
-            <ChevronDown 
-              class="w-4 h-4 transition-transform duration-200" 
-              :class="{ 'rotate-180': activeDropdown === 'academic_year' }" 
-            />
-          </button>
-          
-          <div
-            v-if="activeDropdown === 'academic_year'"
-            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
-          >
-            <ul class="py-1 max-h-60 overflow-auto">
-              <li>
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('academic_year', '')"
-                >
-                  All Years
-                </button>
-              </li>
-              <li v-for="year in academicYears" :key="year">
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('academic_year', year)"
-                >
-                  {{ year }}
-                </button>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Department Filter -->
-        <div class="relative">
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
-            @click="toggleDropdown('department')"
-          >
-            <span class="text-sm font-medium">
-              {{ selectedDepartment || 'Department' }}
-            </span>
-            <ChevronDown 
-              class="w-4 h-4 transition-transform duration-200" 
-              :class="{ 'rotate-180': activeDropdown === 'department' }" 
-            />
-          </button>
-          
-          <div
-            v-if="activeDropdown === 'department'"
-            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
-          >
-            <ul class="py-1 max-h-60 overflow-auto">
-              <li>
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('department', '')"
-                >
-                  All Departments
-                </button>
-              </li>
-              <li v-for="dept in departments" :key="dept">
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('department', dept)"
-                >
-                  {{ dept }}
-                </button>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Section Filter -->
-        <div class="relative">
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
-            @click="toggleDropdown('section')"
-          >
-            <span class="text-sm font-medium">
-              {{ selectedSection || 'Section' }}
-            </span>
-            <ChevronDown 
-              class="w-4 h-4 transition-transform duration-200" 
-              :class="{ 'rotate-180': activeDropdown === 'section' }" 
-            />
-          </button>
-          
-          <div
-            v-if="activeDropdown === 'section'"
-            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
-          >
-            <ul class="py-1 max-h-60 overflow-auto">
-              <li>
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('section', '')"
-                >
-                  All Sections
-                </button>
-              </li>
-              <li v-for="section in sections" :key="section">
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('section', section)"
-                >
-                  {{ section }}
-                </button>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Shift Filter -->
-        <div class="relative">
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
-            @click="toggleDropdown('shift')"
-          >
-            <span class="text-sm font-medium">
-              {{ selectedShift || 'Shift' }}
-            </span>
-            <ChevronDown 
-              class="w-4 h-4 transition-transform duration-200" 
-              :class="{ 'rotate-180': activeDropdown === 'shift' }" 
-            />
-          </button>
-          
-          <div
-            v-if="activeDropdown === 'shift'"
-            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
-          >
-            <ul class="py-1 max-h-60 overflow-auto">
-              <li>
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('shift', '')"
-                >
-                  All Shifts
-                </button>
-              </li>
-              <li v-for="shift in shifts" :key="shift">
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('shift', shift)"
-                >
-                  {{ shift }}
-                </button>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <button 
-          @click="clearAllFilters" 
-          class="text-sm text-gray-600 hover:text-gray-900"
-        >
-          Clear
-        </button>
-
-        <button 
-          @click="loadGroups" 
-          :disabled="loading"
-          class="ml-2 inline-flex items-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-sm"
-        >
-          <div v-if="loading" class="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
-          {{ loading ? 'Loading...' : 'Refresh' }}
-        </button>
-      </div>
+    <div class="px-5">
+      <GroupFilter
+        v-model="filters"
+        :groups="groups"
+        :loading="loading"
+        @refresh="loadGroups"
+      />
     </div>
 
     <!-- Groups Table -->
@@ -254,16 +57,6 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from "vue";
-import {
-  Plus,
-  Download,
-  Search,
-  Eye,
-  Edit,
-  Trash2,
-  Users,
-  ChevronDown,
-} from "lucide-vue-next";
 import Pagination from "@/components/features/Pagination.vue";
 import ViewGroupModal from "@/components/admins/GroupManagement/ViewGroupModal.vue";
 import { GroupCRUD } from "@/stores/apis/GroupCRUD.js";
@@ -271,17 +64,28 @@ import { showNotification } from "@/lib/notifications.js";
 
 import GroupTable from '@/components/admins/GroupManagement/GroupTable.vue';
 import UpdateGroupModal from '@/components/admins/GroupManagement/UpdateGroupModal.vue';
+import GroupFilter from '@/components/admins/GroupManagement/GroupFilter.vue';
+import { useDepartment } from "@/stores/global/useDepartment.js";
+import { useProgram } from "@/stores/global/useProgram.js";
+import { useSection } from "@/stores/global/useSection.js";
+
+// Composables for dynamic name resolution
+const { getDepartmentById, getDepartmentByName } = useDepartment();
+const { getProgramById, getProgramByName } = useProgram();
+const { getSectionById, getSectionByName } = useSection();
 
 // State
-const search = ref("");
-const selectedDepartment = ref("");
-const selectedAcademicYear = ref("");
-const selectedSection = ref("");
-const selectedShift = ref("");
+const filters = ref({
+  search: "",
+  academicYear: "",
+  department: "",
+  program: "",
+  section: "",
+  shift: ""
+});
 const selectedIds = ref([]);
 const currentPage = ref(1);
 const pageSize = ref(10);
-const activeDropdown = ref(null);
 const groups = ref([]);
 const loading = ref(false);
 
@@ -289,12 +93,6 @@ const loading = ref(false);
 const showViewModal = ref(false);
 const showEditModal = ref(false);
 const selectedGroup = ref(null);
-
-// Filter options
-const academicYears = ["2024-2025", "2023-2024", "2022-2023"];
-const departments = ["ABA", "ITC", "Business", "Arts", "Engineering"];
-const sections = ["A", "B", "C", "Morning", "Afternoon"];
-const shifts = ["Morning", "Afternoon", "Evening"];
 
 // Load groups data from API
 const loadGroups = async () => {
@@ -320,37 +118,88 @@ const loadGroups = async () => {
 const filteredGroups = computed(() => {
   let filtered = groups.value;
 
-  if (search.value.trim()) {
-    const query = search.value.toLowerCase();
+  if (filters.value.search?.trim()) {
+    const query = filters.value.search.toLowerCase();
+    filtered = filtered.filter((group) => {
+      try {
+        // Get resolved names for search with fallbacks
+        const department = getDepartmentById(group.department_id) || getDepartmentById(group.dept_id);
+        const program = getProgramById(group.program_id) || getProgramById(group.programme_id);
+        const section = getSectionById(group.section_id) || getSectionById(group.sub_department_id);
+        
+        const departmentName = department?.department_name || group.department || group.department_name || '';
+        const programName = program?.program_name || group.program || group.program_name || '';
+        const sectionName = section?.name || group.section || group.section_name || '';
+        
+        return (
+          group.name?.toLowerCase().includes(query) ||
+          departmentName.toLowerCase().includes(query) ||
+          programName.toLowerCase().includes(query) ||
+          sectionName.toLowerCase().includes(query) ||
+          group.academic_year?.toLowerCase().includes(query) ||
+          group.shift?.toLowerCase().includes(query)
+        );
+      } catch (error) {
+        console.warn('Error in search filter:', error);
+        // Fallback to basic search if resolution fails
+        return (
+          group.name?.toLowerCase().includes(query) ||
+          group.department?.toLowerCase().includes(query) ||
+          group.program?.toLowerCase().includes(query) ||
+          group.section?.toLowerCase().includes(query)
+        );
+      }
+    });
+  }
+
+  if (filters.value.department) {
+    filtered = filtered.filter((group) => {
+      try {
+        const department = getDepartmentById(group.department_id) || getDepartmentById(group.dept_id);
+        const departmentName = department?.department_name || group.department || group.department_name;
+        return departmentName === filters.value.department;
+      } catch (error) {
+        console.warn('Error in department filter:', error);
+        return group.department === filters.value.department;
+      }
+    });
+  }
+
+  if (filters.value.program) {
+    filtered = filtered.filter((group) => {
+      try {
+        const program = getProgramById(group.program_id) || getProgramById(group.programme_id);
+        const programName = program?.program_name || group.program || group.program_name;
+        return programName === filters.value.program;
+      } catch (error) {
+        console.warn('Error in program filter:', error);
+        return group.program === filters.value.program;
+      }
+    });
+  }
+
+  if (filters.value.academicYear) {
     filtered = filtered.filter(
-      (group) =>
-        group.name.toLowerCase().includes(query) ||
-        group.department.toLowerCase().includes(query) ||
-        group.section.toLowerCase().includes(query)
+      (group) => group.academic_year === filters.value.academicYear
     );
   }
 
-  if (selectedDepartment.value) {
-    filtered = filtered.filter(
-      (group) => group.department === selectedDepartment.value
-    );
+  if (filters.value.section) {
+    filtered = filtered.filter((group) => {
+      try {
+        const section = getSectionById(group.section_id) || getSectionById(group.sub_department_id);
+        const sectionName = section?.name || group.section || group.section_name;
+        return sectionName === filters.value.section;
+      } catch (error) {
+        console.warn('Error in section filter:', error);
+        return group.section === filters.value.section;
+      }
+    });
   }
 
-  if (selectedAcademicYear.value) {
+  if (filters.value.shift) {
     filtered = filtered.filter(
-      (group) => group.academic_year === selectedAcademicYear.value
-    );
-  }
-
-  if (selectedSection.value) {
-    filtered = filtered.filter(
-      (group) => group.section === selectedSection.value
-    );
-  }
-
-  if (selectedShift.value) {
-    filtered = filtered.filter(
-      (group) => group.shift === selectedShift.value
+      (group) => group.shift === filters.value.shift
     );
   }
 
@@ -372,36 +221,6 @@ watch([filteredGroups, pageSize], () => {
 });
 
 // Methods
-const toggleDropdown = (key) => {
-  activeDropdown.value = activeDropdown.value === key ? null : key;
-};
-
-const selectFilter = (type, value) => {
-  switch (type) {
-    case 'academic_year':
-      selectedAcademicYear.value = value;
-      break;
-    case 'department':
-      selectedDepartment.value = value;
-      break;
-    case 'section':
-      selectedSection.value = value;
-      break;
-    case 'shift':
-      selectedShift.value = value;
-      break;
-  }
-  activeDropdown.value = null;
-};
-
-const clearAllFilters = () => {
-  selectedAcademicYear.value = "";
-  selectedDepartment.value = "";
-  selectedSection.value = "";
-  selectedShift.value = "";
-  search.value = "";
-};
-
 const formatDate = (dateString) => {
   const date = new Date(dateString);
   return date.toLocaleDateString('en-GB', { 

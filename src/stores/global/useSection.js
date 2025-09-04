@@ -1,4 +1,3 @@
-// useSection.js
 import { ref, computed } from 'vue'
 import axios from '@/stores/apis/axios'
 
@@ -8,10 +7,7 @@ const error = ref(null)
 
 /** Normalize and keep sections as array always */
 function setSectionsSafe(value) {
-  if (!Array.isArray(value)) {
-    sections.value = []
-    return
-  }
+  if (!Array.isArray(value)) { sections.value = []; return }
   sections.value = value.map(s => ({
     id: s.id ?? s.sub_department_id ?? s.section_id ?? null,
     name: s.name ?? s.sub_department_name ?? s.section_name ?? '',
@@ -25,7 +21,6 @@ function setSectionsSafe(value) {
 /** Pull an array from many possible API shapes (flat or paginated) */
 function pickArrayFromResponse(d) {
   if (Array.isArray(d)) return d
-
   const keys = ['sub_department', 'all_sub_department', 'sections']
   for (const k of keys) {
     const v = d?.[k]
@@ -77,16 +72,11 @@ export function useSection() {
     try {
       const res = await axios.get('/managements/get_all_sub_department')
       const arr = pickArrayFromResponse(res?.data ?? {})
-      if (arr) {
-        setSectionsSafe(arr)
-      } else {
-        console.warn('⚠️ Unexpected API response structure:', res?.data)
-        setSectionsSafe([])
-      }
+      if (arr) setSectionsSafe(arr)
+      else { console.warn('⚠️ Unexpected API response structure:', res?.data); setSectionsSafe([]) }
       return { success: true, data: sections.value, count: sections.value.length }
     } catch (err) {
       error.value = err?.response?.data?.message || err?.message || 'Failed to fetch sections'
-      console.error('❌ Error fetching sections:', error.value)
       setSectionsSafe([])
       return { success: false, error: error.value, data: [] }
     } finally {
@@ -107,7 +97,7 @@ export function useSection() {
   const getSectionId = (name) => {
     const s = getSectionByName(name)
     return s ? s.id : null
-    }
+  }
 
   const getSectionsByDepartmentId = (departmentId) =>
     Array.isArray(sections.value)
@@ -128,15 +118,8 @@ export function useSection() {
     return Array.from(m.values())
   })
 
-  const clearSections = () => {
-    setSectionsSafe([])
-    error.value = null
-  }
-
-  const refreshSections = async () => {
-    clearSections()
-    return await getAllSections()
-  }
+  const clearSections = () => { setSectionsSafe([]); error.value = null }
+  const refreshSections = async () => { clearSections(); return await getAllSections() }
 
   const getSectionWithDepartment = (sectionId) => {
     const s = getSectionById(sectionId)
@@ -165,5 +148,3 @@ export function useSection() {
     refreshSections,
   }
 }
-
-// getAllSections() // optional auto-fetch

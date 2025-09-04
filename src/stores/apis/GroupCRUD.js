@@ -36,16 +36,26 @@ export const GroupCRUD = {
 
   /**
    * GET GROUP BY ID
-   * Fetches a single group by its ID
+   * Fetches a single group by its ID with associated students
    * @param {string} groupId - The group's ID
-   * @returns {Promise<Object>} Group object
+   * @returns {Promise<Object>} Group object with students
    */
   async getGroupById(groupId) {
     try {
       const response = await api.get(`groups/get_group_by_id/${groupId}`)
+      
+      // Extract group data from response
+      const groupData = response.data.group || response.data;
+      
+      // Process students data if available
+      if (groupData.students && Array.isArray(groupData.students)) {
+        // Create student_ids array for compatibility
+        groupData.student_ids = groupData.students.map(student => student.id);
+      }
+      
       return {
         success: true,
-        data: response.data,
+        data: groupData,
         message: 'Group fetched successfully'
       }
     } catch (error) {
@@ -54,6 +64,33 @@ export const GroupCRUD = {
         data: null,
         error: error.response?.data || error.message,
         message: `Failed to fetch group with ID: ${groupId}`
+      }
+    }
+  },
+
+  /**
+   * GET GROUP STUDENTS
+   * Fetches students for a specific group
+   * @param {string} groupId - The group's ID
+   * @returns {Promise<Array>} Array of students in the group
+   */
+  async getGroupStudents(groupId) {
+    try {
+      const response = await api.get(`groups/get_group_by_id/${groupId}`)
+      const groupData = response.data.group || response.data;
+      
+      return {
+        success: true,
+        data: groupData.students || [],
+        total: groupData.students ? groupData.students.length : 0,
+        message: 'Group students fetched successfully'
+      }
+    } catch (error) {
+      return {
+        success: false,
+        data: [],
+        error: error.response?.data || error.message,
+        message: `Failed to fetch students for group ID: ${groupId}`
       }
     }
   },
@@ -262,7 +299,7 @@ export const GroupCRUD = {
    */
   async removeStudentsFromGroup(groupId, studentIds) {
     try {
-      const response = await api.patch(`/groups/remove_multiple_from_group/remove_students/${groupId}`, { student_ids: studentIds })
+      const response = await api.patch(`/groups/remove_student_from_group/${groupId}`, { student_ids: studentIds })
       return {
         success: true,
         data: response.data,
@@ -368,6 +405,7 @@ export const GroupCRUD = {
 export const {
   getAllGroups,
   getGroupById,
+  getGroupStudents,
   createGroup,
   createGroupWithStudents,
   updateGroup,
