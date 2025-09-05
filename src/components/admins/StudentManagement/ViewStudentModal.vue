@@ -7,7 +7,7 @@
 
       <!-- Dialog -->
       <div class="absolute inset-0 flex items-center justify-center p-4" @click.stop>
-        <div role="dialog" aria-modal="true" class="w-full max-w-4xl rounded-2xl bg-white shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+        <div role="dialog" aria-modal="true" class="w-full max-w-6xl rounded-2xl bg-white shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
           <!-- Header -->
           <div class="px-6 py-4 border-b bg-gray-50 flex items-center justify-between">
             <div class="flex items-end text-sm text-gray-600 gap-1">
@@ -400,12 +400,45 @@ watch(() => student.value, () => { activeYear.value = '' })
 const fmtDate = (d) => {
   if (!d) return '';
   try {
-    const date = new Date(d);
-    return date.toLocaleDateString('en-GB', { 
-      day: '2-digit', 
-      month: '2-digit', 
-      year: 'numeric' 
-    });
+    let dateValue = d;
+    
+    // Handle different date formats from backend
+    // If it's in DD-MM-YYYY format, convert to a proper date
+    if (typeof dateValue === 'string' && dateValue.includes('-')) {
+      const parts = dateValue.split('-');
+      if (parts.length === 3 && parts[2].length === 4) {
+        // Assume DD-MM-YYYY format, convert to MM/DD/YYYY for Date parsing
+        const day = parts[0];
+        const month = parts[1];
+        const year = parts[2];
+        dateValue = `${month}/${day}/${year}`;
+      }
+    }
+    // If it's in DD/MM/YYYY format, convert to MM/DD/YYYY for Date parsing
+    else if (typeof dateValue === 'string' && dateValue.includes('/')) {
+      const parts = dateValue.split('/');
+      if (parts.length === 3) {
+        // Check if it's DD/MM/YYYY (day > 12 or month <= 12)
+        const first = parseInt(parts[0]);
+        const second = parseInt(parts[1]);
+        if (first > 12 || (first <= 12 && second <= 12 && parts[2].length === 4)) {
+          // Assume DD/MM/YYYY format, convert to MM/DD/YYYY
+          dateValue = `${parts[1]}/${parts[0]}/${parts[2]}`;
+        }
+      }
+    }
+    
+    const date = new Date(dateValue);
+    if (!isNaN(date.getTime())) {
+      return date.toLocaleDateString('en-GB', { 
+        day: '2-digit', 
+        month: '2-digit', 
+        year: 'numeric' 
+      });
+    } else {
+      // If date parsing fails, return the original value
+      return d;
+    }
   } catch (error) {
     console.error('Error formatting date:', error);
     return d; // Return original value if formatting fails

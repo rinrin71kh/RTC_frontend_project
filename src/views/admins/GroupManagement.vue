@@ -100,8 +100,30 @@ const loadGroups = async () => {
   try {
     const result = await GroupCRUD.getAllGroups();
     if (result.success) {
-      groups.value = result.data;
-      console.log("Groups loaded:", result.data);
+      // Enhance groups with student count information
+      const groupsWithStudentCount = await Promise.all(
+        result.data.map(async (group) => {
+          try {
+            // Fetch detailed group info to get student count
+            const groupDetail = await GroupCRUD.getGroupById(group.id);
+            if (groupDetail.success && groupDetail.data) {
+              return {
+                ...group,
+                students: groupDetail.data.students || [],
+                student_ids: groupDetail.data.student_ids || [],
+                student_count: groupDetail.data.students ? groupDetail.data.students.length : 0
+              };
+            }
+            return group;
+          } catch (error) {
+            console.warn(`Failed to fetch details for group ${group.id}:`, error);
+            return group;
+          }
+        })
+      );
+      
+      groups.value = groupsWithStudentCount;
+      console.log("Groups loaded with student counts:", groupsWithStudentCount);
     } else {
       console.error("Failed to load groups:", result.error);
       showNotification("Failed to load groups", 'error');
@@ -247,17 +269,21 @@ const closeViewModal = () => {
 };
 
 const handleStudentRemoved = (data) => {
-  console.log("Student removed from group:", data);
+  // Find and update group immediately - no async operations
+  const group = groups.value.find(g => g.id === data.groupId);
   
-  // Update the local groups data to reflect the change
-  const groupIndex = groups.value.findIndex(g => g.id === data.groupId);
-  if (groupIndex !== -1) {
-    groups.value[groupIndex].student_ids = groups.value[groupIndex].student_ids.filter(
-      id => id !== data.studentId
-    );
+  if (group) {
+    // Update arrays efficiently
+    if (group.student_ids) {
+      group.student_ids = group.student_ids.filter(id => id !== data.studentId);
+    }
+    if (group.students) {
+      group.students = group.students.filter(s => s.id !== data.studentId && s.id_card !== data.studentId);
+    }
   }
   
-  showNotification(`${data.studentName} removed from group successfully`, 'success');
+  // Immediate notification
+  showNotification(`${data.studentName} removed`, 'success');
 };
 
 const editGroup = (group) => {

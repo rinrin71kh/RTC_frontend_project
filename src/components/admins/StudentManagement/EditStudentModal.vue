@@ -751,6 +751,8 @@ const provinces = computed(() => {
 
 /** Form (clone of incoming student) */
 const blank = () => ({
+  id: "",
+  user_id: "",
   id_card: "",
   khmer_name: "",
   latin_name: "",
@@ -818,17 +820,17 @@ const {
   loading: sectionLoading
 } = useSection();
 
-// Watch for data loading and log when available
+// Watch for data loading
 watch(departments, (newDepts) => {
-  console.log('Departments updated:', newDepts);
+  // Departments updated
 }, { immediate: true });
 
 watch(programs, (newPrograms) => {
-  console.log('Programs updated:', newPrograms);
+  // Programs updated
 }, { immediate: true });
 
 watch(subDepartments, (newSections) => {
-  console.log('Sections updated:', newSections);
+  // Sections updated
 }, { immediate: true });
 
 // Computed properties for loading states and data availability
@@ -842,26 +844,21 @@ const hasDataLoaded = computed(() => {
 
 // Ensure data is reactive and available
 const departmentsList = computed(() => {
-  console.log('Computing departments list:', departments.value);
   return Array.isArray(departments.value) ? departments.value : [];
 });
 
 const programsList = computed(() => {
-  console.log('Computing programs list:', programs.value);
   return Array.isArray(programs.value) ? programs.value : [];
 });
 
 const sectionsList = computed(() => {
-  console.log('Computing sections list:', subDepartments.value);
   return Array.isArray(subDepartments.value) ? subDepartments.value : [];
 });
 
 // Load all data when component mounts
 onMounted(async () => {
   try {
-    console.log('Loading departments, programs, and sections...');
-    
-    const results = await Promise.allSettled([
+    await Promise.allSettled([
       getAllDepartments().catch(err => {
         console.error('Failed to load departments:', err);
         return { success: false, error: err };
@@ -875,13 +872,6 @@ onMounted(async () => {
         return { success: false, error: err };
       })
     ]);
-    
-    console.log('Data loading results:', results);
-    console.log('Final data state:', {
-      departments: departments?.value,
-      programs: programs?.value,
-      subDepartments: subDepartments?.value
-    });
   } catch (error) {
     console.error('Failed to load data:', error);
   }
@@ -896,14 +886,49 @@ watch(
     const base = blank();
     const data = JSON.parse(JSON.stringify(props.student || {}));
     
-    console.log('Received student data:', data);
-    
-    // Use date_of_birth as-is from backend
+    // Convert date format for HTML date input (expects YYYY-MM-DD)
     if (data.date_of_birth) {
-      data.date_of_birth = data.date_of_birth;
+      try {
+        // Handle different date formats from backend
+        let dateValue = data.date_of_birth;
+        
+        // If it's in DD-MM-YYYY format, convert to YYYY-MM-DD
+        if (typeof dateValue === 'string' && dateValue.includes('-')) {
+          const parts = dateValue.split('-');
+          if (parts.length === 3 && parts[2].length === 4) {
+            // Assume DD-MM-YYYY format
+            const day = parts[0].padStart(2, '0');
+            const month = parts[1].padStart(2, '0');
+            const year = parts[2];
+            dateValue = `${year}-${month}-${day}`;
+          }
+        }
+        // If it's in DD/MM/YYYY format, convert to YYYY-MM-DD
+        else if (typeof dateValue === 'string' && dateValue.includes('/')) {
+          const parts = dateValue.split('/');
+          if (parts.length === 3) {
+            // Assume DD/MM/YYYY format
+            const day = parts[0].padStart(2, '0');
+            const month = parts[1].padStart(2, '0');
+            const year = parts[2];
+            dateValue = `${year}-${month}-${day}`;
+          }
+        } 
+        // If it's already a valid date string, try to parse and format
+        else if (dateValue) {
+          const date = new Date(dateValue);
+          if (!isNaN(date.getTime())) {
+            // Format as YYYY-MM-DD for HTML date input
+            dateValue = date.toISOString().split('T')[0];
+          }
+        }
+        
+        data.date_of_birth = dateValue;
+      } catch (error) {
+        console.error('Error converting date:', error);
+        data.date_of_birth = data.date_of_birth; // Keep original if conversion fails
+      }
     }
-    
-    console.log('Processed student data:', data);
     
     form.value = { ...base, ...data };
   },
@@ -915,11 +940,22 @@ const emitSave = () => {
   // Create a new formData object
   const formData = { ...form.value };
 
+  // 🔐 Make sure we always have the correct user_id
+  formData.user_id =
+    formData.user_id
+    ?? props.student?.user_id
+    ?? props.student?.id
+    ?? null;
+
+  // (Optional) keep the row id for your local table updates
+  formData.id = formData.id ?? props.student?.id ?? null;
+
   // Ensure required fields are set with proper fallbacks
   formData.name = formData.latin_name || formData.khmer_name || 'Unknown Student'; // backend requires name field
   formData.latin_name = formData.latin_name || '';
   formData.khmer_name = formData.khmer_name || '';
   formData.gender = formData.gender || '';
+  formData.date_of_birth = formData.date_of_birth || '';
   formData.email = formData.email || '';
   formData.phone_number = formData.phone_number || '';
   formData.department_id = formData.department_id || '';
@@ -927,18 +963,18 @@ const emitSave = () => {
   formData.program_id = formData.program_id || '';
   formData.academic_year = formData.academic_year || '';
 
-  // Ensure we have an id field (either id or id_card)
-  formData.id = formData.id || props.modelValue?.id;
-  
+  // Ensure we have a user_id field for backend operations
+  formData.user_id = formData.user_id || props.student?.user_id || props.student?.user_id;
+    // ✅ Hard fail if we still don’t have a user_id
+  if (!formData.user_id) {
+    alert('Missing user_id for update. Please reload the student and try again.');
+    return;
+  }
+
   // Add default values for fields that might be required by backend
   formData.role_key = formData.role_key || 'Student';
   formData.id_prefix = formData.id_prefix || 'e';
 
-  // Use date of birth as-is (backend will handle validation)
-  if (formData.date_of_birth) {
-    // Let backend handle date validation and formatting
-    formData.date_of_birth = formData.date_of_birth;
-  }
 
   // Handle file upload
   if (form.value.file) {
@@ -982,12 +1018,12 @@ const emitSave = () => {
   }
 
   // Log the data being sent
-  console.log('Sending update data:', formData);
-
   emit("save", formData);
 };
+
 const emitPromote = () =>
   emit("promote", {
+    user_id: form.value.user_id || props.student?.user_id || props.student?.id,
     id_card: form.value.id_card,
     promotion: form.value.promotion,
     academic_year: form.value.academic_year,

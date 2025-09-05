@@ -3,11 +3,19 @@ import api from './axios.js'
 
 // Use the backend API endpoint for students (adjust as needed for your backend)
 const STUDENTS_ENDPOINT = '/students';
-const AUTH_ENDPOINT = '/auth'
+const AUTH_ENDPOINT = '/auth';
 
 // generate a temporary password if your backend requires it
 function randomTempPassword() {
   return 'Temp@' + Math.random().toString(36).slice(2, 8)
+}
+
+// Small helper
+function resolveUserId(target) {
+  if (typeof target === 'object' && target !== null) {
+    return target.user_id ?? target.id ?? null
+  }
+  return target ?? null
 }
 
 
@@ -94,6 +102,7 @@ export const StudentCRUD = {
         
         return {
           // Main user fields
+          user_id: student.user_id,
           id: student.id,
           name: student.name,
           email: student.email,
@@ -151,6 +160,7 @@ export const StudentCRUD = {
       
       const transformedStudent = {
         // Main user fields
+        user_id: student.user_id,
         id: student.id,
         name: student.name,
         email: student.email,
@@ -300,14 +310,27 @@ export const StudentCRUD = {
   /**
    * UPDATE STUDENT
    * Updates an existing student record
-   * @param {string} studentId - The student's ID
+   * @param {string|Object} studentTarget - The student's user_id, id, or student object
    * @param {Object} updateData - Data to update
    * @returns {Promise<Object>} Updated student object
    */
-  async updateStudent(studentId, updateData) {
+  async updateStudent(studentTarget, updateData) {
+    let studentId;
     try {
+      // Use the helper function to resolve the user ID
+      studentId = resolveUserId(studentTarget);
+      if (!studentId) {
+        console.error('❌ No valid user ID found in:', studentTarget);
+        return {
+          success: false,
+          data: null,
+          error: 'Invalid student identifier provided',
+          message: 'Could not resolve user ID from provided student data'
+        };
+      }
+
       console.log('🔄 UPDATE STUDENT CALLED');
-      console.log('📋 Student ID:', studentId);
+      console.log('📋 Resolved User ID:', studentId);
       console.log('📝 Update data received:', JSON.stringify(updateData, null, 2));
       
       // Check if essential fields are present
@@ -433,29 +456,42 @@ export const StudentCRUD = {
       }
     } catch (error) {
       console.error('Update error details:', {
+        target: studentTarget,
+        resolvedId: studentId,              // ✅ now available here
         status: error.response?.status,
         statusText: error.response?.statusText,
         data: error.response?.data,
         message: error.message
-      });
+      })
       return {
         success: false,
         data: null,
         error: error.response?.data || error.message,
         message: `Failed to update student with ID: ${studentId}`
-      };
+      }
     }
   },
 
   /**
    * PATCH STUDENT
    * Partially updates a student record
-   * @param {string} studentId - The student's ID
+   * @param {string|Object} studentTarget - The student's user_id, id, or student object
    * @param {Object} patchData - Partial data to update
    * @returns {Promise<Object>} Updated student object
    */
-  async patchStudent(studentId, patchData) {
+  async patchStudent(studentTarget, patchData) {
     try {
+      const studentId = resolveUserId(studentTarget);
+      
+      if (!studentId) {
+        return {
+          success: false,
+          data: null,
+          error: 'Invalid student identifier provided',
+          message: 'Could not resolve user ID from provided student data'
+        };
+      }
+
       const response = await api.patch(`${AUTH_ENDPOINT}/update_user/${studentId}`, patchData)
       return {
         success: true,
@@ -467,7 +503,7 @@ export const StudentCRUD = {
         success: false,
         data: null,
         error: error.response?.data || error.message,
-        message: `Failed to update student with ID: ${studentId}`
+        message: `Failed to update student`
       }
     }
   },
@@ -475,12 +511,23 @@ export const StudentCRUD = {
   /**
    * DELETE STUDENT
    * Deletes a student record
-   * @param {string} studentId - The student's ID
+   * @param {string|Object} studentTarget - The student's user_id, id, or student object
    * @returns {Promise<Object>} Deletion confirmation
    */
-  async deleteStudent(studentId) {
+  async deleteStudent(studentTarget) {
+    let studentId;
     try {
-      await api.delete(`${AUTH_ENDPOINT}/remove_user/${studentId}`)
+      studentId = resolveUserId(studentTarget);
+      if (!studentId) {
+        return {
+          success: false,
+          data: null,
+          error: 'Invalid student identifier provided',
+          message: 'Could not resolve user ID from provided student data'
+        };
+      }
+
+      await api.delete(`users/remove_user/${studentId}`)
       return {
         success: true,
         data: null,
@@ -491,7 +538,7 @@ export const StudentCRUD = {
         success: false,
         data: null,
         error: error.response?.data || error.message,
-        message: `Failed to delete student with ID: ${studentId}`
+        message: `Failed to delete student`
       }
     }
   },
@@ -649,39 +696,38 @@ export const StudentCRUD = {
    * @param {Array<string>} studentIds - Array of student IDs
    * @returns {Promise<Object>} Bulk deletion result
    */
-  async bulkDeleteStudents(studentIds) {
+  async bulkDeleteStudents(studentTargets) {
     try {
-      const deletePromises = studentIds.map(id => 
-        api.delete(`${AUTH_ENDPOINT}/remove_user/${id}`)
-      )
-      
+      const ids = studentTargets.map(t => resolveUserId(t)).filter(Boolean)   // ✅
+      const deletePromises = ids.map(id => api.delete(`users/remove_user/${id}`))
       await Promise.all(deletePromises)
-      
-      return {
-        success: true,
-        data: null,
-        deletedCount: studentIds.length,
-        message: `Successfully deleted ${studentIds.length} students`
-      }
+      return { success: true, data: null, deletedCount: ids.length, message: `Successfully deleted ${ids.length} students` }
     } catch (error) {
-      return {
-        success: false,
-        data: null,
-        error: error.response?.data || error.message,
-        message: 'Failed to delete some or all students'
-      }
+      return { success: false, data: null, error: error.response?.data || error.message, message: 'Failed to delete some or all students' }
     }
   },
+
 
   /**
    * UPDATE STUDENT STATUS
    * Updates student active status
-   * @param {string} studentId - The student's ID
+   * @param {string|Object} studentTarget - The student's user_id, id, or student object
    * @param {boolean} active - Active status
    * @returns {Promise<Object>} Updated student object
    */
-  async updateStudentStatus(studentId, active) {
+  async updateStudentStatus(studentTarget, active) {
     try {
+      const studentId = resolveUserId(studentTarget);
+      
+      if (!studentId) {
+        return {
+          success: false,
+          data: null,
+          error: 'Invalid student identifier provided',
+          message: 'Could not resolve user ID from provided student data'
+        };
+      }
+
       const response = await api.patch(`${AUTH_ENDPOINT}/update_user/${studentId}`, { is_active: active })
       return {
         success: true,
