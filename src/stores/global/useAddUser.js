@@ -1,7 +1,7 @@
 import { reactive, computed } from 'vue'
 
 const baseDefaults = {
-  photo_url: '',
+  profile_picture: '', // Changed from photo_url to profile_picture
   file: null,
   khmer_name: '',
   latin_name: '',
@@ -76,12 +76,12 @@ export function useAddUser(type, options = {}) {
     state.file = file
     const reader = new FileReader()
     reader.onload = () => {
-      state.photo_url = String(reader.result || '')
+      state.profile_picture = String(reader.result || '') // Changed from photo_url to profile_picture
     }
     reader.onerror = () => {
       console.error('Error reading file')
       state.file = null
-      state.photo_url = ''
+      state.profile_picture = '' // Changed from photo_url to profile_picture
     }
     reader.readAsDataURL(file)
   }
@@ -118,9 +118,9 @@ export function useAddUser(type, options = {}) {
       phone_number: state.phone_number || state.phone,
       email: state.email, // leave empty unless user types it
       active: state.active,
-      // Include photo file if present
-      ...(state.file && { photo: state.file }),
-      ...(state.photo_url && { photo_url: state.photo_url })
+      // Include both file and preview URL for profile picture
+      ...(state.file && { file: state.file }), // Changed from photo to file
+      ...(state.profile_picture && { profile_picture: state.profile_picture }) // Changed from photo_url
     }
 
     if (type === 'student') {

@@ -27,7 +27,12 @@
                 <!-- Photo + name -->
                 <div class="flex lg:block items-center gap-4">
                   <div class="w-[120px] h-[140px] rounded-md overflow-hidden border bg-white">
-                    <img v-if="student.photo_url" :src="student.photo_url" class="w-full h-full object-cover" alt="Photo" />
+                    <img
+                      v-if="student?.profile_picture || student?.photo_url || student?.user_detail?.profile_picture"
+                      :src="`https://ccunlms.com/api_smis_hospital/storage/${student.profile_picture}`"
+                      class="w-full h-full object-cover"
+                      alt="Student photo"
+                    />
                   </div>
                 </div>
 

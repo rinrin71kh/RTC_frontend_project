@@ -35,7 +35,7 @@
                     @change="onPhotoChange"
                   />
                   <div
-                    v-if="!newStudent.photo_url"
+                    v-if="!newStudent.profile_picture"
                     class="absolute inset-0 flex flex-col items-center justify-center text-gray-500"
                   >
                     <Plus class="w-8 mb-2" />
@@ -44,13 +44,13 @@
                     </span>
                   </div>
                   <img
-                    v-if="newStudent.photo_url"
-                    :src="newStudent.photo_url"
+                    v-if="newStudent.profile_picture"
+                    :src="newStudent.profile_picture"
                     alt="Preview"
                     class="w-full h-full object-cover"
                   />
                   <div
-                    v-if="newStudent.photo_url"
+                    v-if="newStudent.profile_picture"
                     class="absolute inset-0 bg-opacity-0 hover:bg-opacity-50 transition-all flex items-center justify-center"
                   >
                     <span
@@ -60,10 +60,6 @@
                     </span>
                   </div>
                 </label>
-                <!-- Photo validation feedback -->
-                <div v-if="newStudent.file" class="text-xs text-green-600 mt-1">
-                  ✓ Photo selected: {{ newStudent.file.name }}
-                </div>
               </div>
 
               <!-- two columns -->
@@ -385,7 +381,7 @@ const closeAdd = () => {
     newStudent.date_of_birth = "";
     newStudent.phone_number = "";
     newStudent.email = "";
-    newStudent.photo_url = "";
+    newStudent.profile_picture = "";
     newStudent.file = null;
     
     // 📸 Reset any file input elements
@@ -397,25 +393,50 @@ const closeAdd = () => {
 };
 
 // 🚀 COMPOSABLE-BASED SAVE FUNCTION
-// 🚀 COMPOSABLE-BASED SAVE FUNCTION
 const saveStudent = async () => {
   // Always set academic year
   newStudent.academic_year = getCurrentAcademicYear();
 
   // Debug: Check if photo is properly set
   console.log('📸 Photo debug before save:', {
-    photo_url: newStudent.photo_url,
+    profile_picture: newStudent.profile_picture,
     file: newStudent.file,
     hasFile: !!newStudent.file,
     fileSize: newStudent.file?.size,
     fileType: newStudent.file?.type
   });
 
+  // Validate required fields before processing
+  const requiredFields = {
+    latin_name: 'Latin Name',
+    khmer_name: 'Khmer Name', 
+    gender: 'Gender',
+    date_of_birth: 'Date of Birth',
+    email: 'Email',
+    phone_number: 'Phone Number',
+    department_id: 'Department',
+    academic_year: 'Academic Year'
+  };
+
+  const missingFields = [];
+  Object.entries(requiredFields).forEach(([field, label]) => {
+    const value = newStudent[field];
+    if (!value || (typeof value === 'string' && value.trim() === '')) {
+      missingFields.push(label);
+    }
+  });
+
+  if (missingFields.length > 0) {
+    alert(`Please fill in the following required fields:\n${missingFields.join('\n')}`);
+    return;
+  }
+
   // Since we're now using direct ID binding, we don't need to map names to IDs for department
   // But we still need to map for section and program if they're using names
   console.log('🔍 Before ID mapping:', {
     section: newStudent.section,
-    program: newStudent.program
+    program: newStudent.program,
+    department_id: newStudent.department_id
   });
   
   const sectionId = getSectionId(newStudent.section);
@@ -452,13 +473,17 @@ const saveStudent = async () => {
 
   // 🔎 Log the exact values going out
   console.log('📤 SUBMITTING STUDENT DATA:', {
+    latin_name: newStudent.latin_name,
+    khmer_name: newStudent.khmer_name,
+    gender: newStudent.gender,
+    date_of_birth: newStudent.date_of_birth,
+    email: newStudent.email,
+    phone_number: newStudent.phone_number,
     department_id: newStudent.department_id,
     sub_department_id: newStudent.sub_department_id,
     program_id: newStudent.program_id,
-    name: newStudent.latin_name ?? newStudent.name,
-    email: newStudent.email,
-    phone_number: newStudent.phone_number,
-    photo_url: newStudent.photo_url,
+    academic_year: newStudent.academic_year,
+    profile_picture: newStudent.profile_picture,
     file: newStudent.file,
   });
 
@@ -494,37 +519,35 @@ const saveStudent = async () => {
 
 // 🖼️ IMPROVED PHOTO HANDLING WITH ERROR CHECKING
 const onPhotoChange = (e) => {
-  const file = e.target.files?.[0];
-  console.log('Photo file selected:', file);
+  const f = e.target.files?.[0];
+  e.target.value = '';
+  if (!f) return;
   
-  if (file) {
-    // Validate file type
-    if (!file.type.startsWith('image/')) {
-      alert('Please select a valid image file (JPG, PNG, GIF, etc.)');
-      e.target.value = ''; // Clear the input
-      return;
-    }
-    
-    // Validate file size (max 5MB)
-    const maxSize = 5 * 1024 * 1024; // 5MB
-    if (file.size > maxSize) {
-      alert('File size is too large. Please select an image smaller than 5MB.');
-      e.target.value = ''; // Clear the input
-      return;
-    }
-    
-    console.log('Valid photo file, setting via composable...');
-    setPhotoFile(file); // ✨ Use composable's method
-    
-    // Log the result
-    setTimeout(() => {
-      console.log('Photo URL after setting:', newStudent.photo_url);
-      console.log('File object after setting:', newStudent.file);
-    }, 100);
-  } else {
-    console.log('No file selected');
+  // Validate file type
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+  if (!allowedTypes.includes(f.type)) {
+    alert('Please select a valid image file (JPEG, PNG, GIF, or WebP)');
+    return;
   }
+  
+  // Validate file size (max 2MB)
+  if (f.size > 2 * 1024 * 1024) {
+    alert('Image size should be less than 2MB');
+    return;
+  }
+
+  // Use the composable's setPhotoFile method
+  setPhotoFile(f);
+  
+  console.log('📸 Photo selected:', {
+    name: f.name,
+    size: f.size,
+    type: f.type,
+    file: newStudent.file,
+    profile_picture: newStudent.profile_picture
+  });
 };
+
 
 // ESC key handling
 const onEsc = (e) => {

@@ -82,26 +82,27 @@
                   <div class="grid grid-cols-1 md:grid-cols-[160px_1fr] gap-4">
                     <!-- Photo -->
                     <div class="flex flex-col items-center">
-                      <div
-                        class="w-[120px] h-[150px] border rounded-md overflow-hidden bg-gray-100"
-                      >
+                      <div class="w-[120px] h-[150px] border rounded-md overflow-hidden bg-gray-100">
                         <img
-                          v-if="form.photo_url"
-                          :src="form.photo_url"
+                          v-if="previewSrc"
+                          :src="previewSrc"
                           class="w-full h-full object-cover"
                           alt="Photo preview"
                         />
+                        <div v-else class="w-full h-full grid place-items-center text-xs text-gray-400">
+                          No photo
+                        </div>
                       </div>
                       <label
-                        class="mt-2 inline-flex items-center justify-center px-3 py-1.5 rounded-md border cursor-pointer text-sm"
-                      >
-                        <input
-                          type="file"
-                          accept="image/*"
-                          class="hidden"
-                          @change="onPhotoChange"
-                        />
-                        Choose File
+                          class="mt-2 inline-flex items-center justify-center px-3 py-1.5 rounded-md border cursor-pointer text-sm"
+                        >
+                          <input
+                            type="file"
+                            accept="image/*"
+                            class="hidden"
+                            @change="onPhotoChange"
+                          />
+                          Choose File
                       </label>
                     </div>
 
@@ -726,6 +727,7 @@ const emit = defineEmits(["update:modelValue", "save", "promote"]);
 const open = computed(() => props.modelValue);
 const close = () => emit("update:modelValue", false);
 
+
 /** Tabs / sections */
 const topTab = ref("general"); // 'general' | 'academic'
 const basicOpen = ref(true);
@@ -792,11 +794,48 @@ const blank = () => ({
   redoubles: [],
   scholarships: "",
   branch: props.branches[0] ?? "",
-  photo_url: "",
+  profile_picture: "",
   file: null,
 });
 
 const form = ref(blank());
+
+// Live preview for file or URL, with proper cleanup
+const objectUrl = ref("");
+
+const previewSrc = computed(() => {
+  // Prefer a selected file (temporary URL), else fall back to any URL
+  if (form.value.file instanceof File && objectUrl.value) return objectUrl.value;
+  
+  // Handle backend image URL format similar to ViewStudentModal
+  if (form.value.profile_picture && form.value.profile_picture.startsWith('data:')) {
+    return form.value.profile_picture; // Base64 image from file reader
+  }
+  
+  if (form.value.profile_picture || props.student?.profile_picture || props.student?.photo_url) {
+    const imageFile = form.value.profile_picture || props.student?.profile_picture || props.student?.photo_url;
+    // If it's already a full URL, return as is
+    if (imageFile.startsWith('http')) {
+      return imageFile;
+    }
+    // Otherwise, construct the full URL like in ViewStudentModal
+    return `https://ccunlms.com/api_smis_hospital/storage/${imageFile}`;
+  }
+  
+  return "";
+});
+
+// Recompute object URL whenever file changes
+watch(() => form.value.file, (f) => {
+  if (objectUrl.value) URL.revokeObjectURL(objectUrl.value);
+  objectUrl.value = f instanceof File ? URL.createObjectURL(f) : "";
+});
+
+// Revoke when component unmounts
+onBeforeUnmount(() => {
+  if (objectUrl.value) URL.revokeObjectURL(objectUrl.value);
+});
+
 
 // Use composables for departments, programs, and sections
 const {
@@ -886,6 +925,15 @@ watch(
     const base = blank();
     const data = JSON.parse(JSON.stringify(props.student || {}));
     
+    // Handle profile picture from student data
+    if (props.student?.profile_picture) {
+      data.profile_picture = props.student.profile_picture;
+    } else if (props.student?.photo_url) {
+      data.profile_picture = props.student.photo_url;
+    } else if (props.student?.user_detail?.profile_picture) {
+      data.profile_picture = props.student.user_detail.profile_picture;
+    }
+    
     // Convert date format for HTML date input (expects YYYY-MM-DD)
     if (data.date_of_birth) {
       try {
@@ -935,23 +983,25 @@ watch(
   { immediate: true, deep: true }
 );
 
-/** Save / Promote */
-const emitSave = () => {
-  // Create a new formData object
+const emitSave = async () => {
+  // Clone current form
   const formData = { ...form.value };
 
-  // 🔐 Make sure we always have the correct user_id
+  // 🔐 Ensure we have user_id and id
   formData.user_id =
-    formData.user_id
-    ?? props.student?.user_id
-    ?? props.student?.id
-    ?? null;
-
-  // (Optional) keep the row id for your local table updates
+    formData.user_id ??
+    props.student?.user_id ??
+    props.student?.id ??
+    null;
   formData.id = formData.id ?? props.student?.id ?? null;
 
-  // Ensure required fields are set with proper fallbacks
-  formData.name = formData.latin_name || formData.khmer_name || 'Unknown Student'; // backend requires name field
+  if (!formData.user_id) {
+    alert('Missing user_id for update. Please reload the student and try again.');
+    return;
+  }
+
+  // Required fallbacks
+  formData.name = formData.latin_name || formData.khmer_name || 'Unknown Student';
   formData.latin_name = formData.latin_name || '';
   formData.khmer_name = formData.khmer_name || '';
   formData.gender = formData.gender || '';
@@ -962,64 +1012,58 @@ const emitSave = () => {
   formData.sub_department_id = formData.sub_department_id || '';
   formData.program_id = formData.program_id || '';
   formData.academic_year = formData.academic_year || '';
-
-  // Ensure we have a user_id field for backend operations
-  formData.user_id = formData.user_id || props.student?.user_id || props.student?.user_id;
-    // ✅ Hard fail if we still don’t have a user_id
-  if (!formData.user_id) {
-    alert('Missing user_id for update. Please reload the student and try again.');
-    return;
-  }
-
-  // Add default values for fields that might be required by backend
   formData.role_key = formData.role_key || 'Student';
   formData.id_prefix = formData.id_prefix || 'e';
 
-
-  // Handle file upload
-  if (form.value.file) {
-    formData.file = form.value.file;
-    // Keep the photo_url for preview only
-  }
-
-  // If we have latin_name, split it into first and last name
+  // Split latin_name into first/last
   if (formData.latin_name) {
-    const nameParts = formData.latin_name.trim().split(" ");
-    if (nameParts.length >= 2) {
-      formData.last_name = nameParts[0];
-      formData.first_name = nameParts.slice(1).join(" ");
+    const parts = formData.latin_name.trim().split(' ');
+    if (parts.length >= 2) {
+      formData.last_name = parts[0];
+      formData.first_name = parts.slice(1).join(' ');
     }
   }
 
-  // Validate required fields - check both existence and non-empty values
+  // ✅ Validate required fields
   const requiredFields = [
-    'name',
-    'latin_name',
-    'khmer_name',
-    'gender',
-    'email',
-    'phone_number',
-    'department_id',
-    'sub_department_id',
-    'program_id',
-    'academic_year'
+    'name','latin_name','khmer_name','gender','email','phone_number',
+    'department_id','sub_department_id','program_id','academic_year'
   ];
-
-  const missingFields = requiredFields.filter(field => !formData[field] || formData[field].toString().trim() === '');
-  if (missingFields.length > 0) {
-    alert(`Please fill in all required fields: ${missingFields.join(', ')}`);
+  const missing = requiredFields.filter(f => !formData[f] || String(formData[f]).trim() === '');
+  if (missing.length) {
+    alert(`Please fill in all required fields: ${missing.join(', ')}`);
     return;
   }
-
-  // Additional validation for name field specifically
   if (!formData.name || formData.name.trim() === '') {
     alert('Name field is required and cannot be empty');
     return;
   }
 
-  // Log the data being sent
-  emit("save", formData);
+  // ---- Normalize image fields BEFORE emitting ----
+  const isFileLike = v => v && typeof v === 'object' && (v instanceof File || v instanceof Blob);
+  if (isFileLike(formData.profile_picture)) {
+    // User picked a NEW file → send as `file`, not as `profile_picture`
+    formData.file = formData.profile_picture;
+    delete formData.profile_picture;
+  } else {
+    // No new file → ensure we DO NOT emit profile_picture at all (avoid sending a URL string)
+    delete formData.profile_picture;
+  }
+
+  console.log('💾 Edit save - form data before emit:', {
+    user_id: formData.user_id,
+    file: formData.file,
+    // profile_picture: formData.profile_picture,
+    profile_picture: undefined,
+    hasFile: formData.file instanceof File,
+    // hasProfilePicture: !!formData.profile_picture
+    hasProfilePicture: false,
+  });
+
+  // Hand back to parent for actual API call
+  emit('save', formData);
 };
+
 
 const emitPromote = () =>
   emit("promote", {
@@ -1032,17 +1076,20 @@ const emitPromote = () =>
 /** Image preview */
 const onPhotoChange = (e) => {
   const file = e.target.files?.[0];
-  if (!file) {
-    // User canceled file selection
-    e.target.value = '';
-    return;
-  }
+  e.target.value = ""; // reset input so picking same file again still triggers change
+
+  if (!file) return;
+  
+  console.log('📸 Edit modal - Photo change started:', {
+    fileName: file.name,
+    fileSize: file.size,
+    fileType: file.type
+  });
   
   // Validate file type using a more specific check
   const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
   if (!allowedTypes.includes(file.type)) {
     alert('Please select a valid image file (JPEG, PNG, GIF, or WebP)');
-    e.target.value = ''; // Clear the file input
     return;
   }
   
@@ -1050,7 +1097,7 @@ const onPhotoChange = (e) => {
   const maxSize = 2 * 1024 * 1024; // 2MB in bytes
   if (file.size > maxSize) {
     alert('Image size should be less than 2MB');
-    e.target.value = ''; // Clear the file input
+    e.target.value = '';
     return;
   }
 
@@ -1064,13 +1111,14 @@ const onPhotoChange = (e) => {
     const img = new Image();
     img.onload = () => {
       // Store the preview URL
-      form.value.photo_url = reader.result;
+      form.value.profile_picture = reader.result;
+      console.log('📸 Edit modal - Photo preview created successfully');
     };
     img.onerror = () => {
       alert('The selected file is not a valid image');
       e.target.value = '';
       form.value.file = null;
-      form.value.photo_url = '';
+      form.value.profile_picture = '';
     };
     img.src = reader.result;
   };
@@ -1078,7 +1126,7 @@ const onPhotoChange = (e) => {
     alert('Error reading file');
     e.target.value = '';
     form.value.file = null;
-    form.value.photo_url = '';
+    form.value.profile_picture = '';
   };
   reader.readAsDataURL(file);
 };
