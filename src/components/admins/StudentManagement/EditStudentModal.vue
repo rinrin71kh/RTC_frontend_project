@@ -87,14 +87,18 @@
                           v-if="previewSrc"
                           :src="previewSrc"
                           class="w-full h-full object-cover"
-                          alt="Photo preview"
+                          alt="Student photo"
+                          @error="handleImageError"
                         />
                         <div v-else class="w-full h-full grid place-items-center text-xs text-gray-400">
-                          No photo
+                          <div class="text-center">
+                            <div>Photo preview</div>
+                            <div class="text-[10px] mt-1">No image</div>
+                          </div>
                         </div>
                       </div>
                       <label
-                          class="mt-2 inline-flex items-center justify-center px-3 py-1.5 rounded-md border cursor-pointer text-sm"
+                          class="mt-2 inline-flex items-center justify-center px-3 py-1.5 rounded-md border cursor-pointer text-sm hover:bg-gray-50"
                         >
                           <input
                             type="file"
@@ -585,11 +589,19 @@
                     <label class="block text-sm text-gray-600 mb-1">
                       {{$t('group')}}
                     </label>
-                    <input
-                      v-model="form.group"
-                      type="text"
-                      class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                    />
+
+                    <div class="mt-1 min-h-[32px] flex flex-wrap gap-2 p-2 border rounded-md bg-gray-50">
+                      <span
+                        v-for="g in form.groups"
+                        :key="g.id ?? g.name"
+                        class="inline-flex items-center px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded-md border"
+                      >
+                        {{ g.name || g.group_name || `Group ${g.id}` }}
+                      </span>
+                      <span v-if="!form.groups?.length" class="text-xs text-gray-500 py-1">
+                        {{$t('no_groups') || 'No groups assigned'}}
+                      </span>
+                    </div>
                   </div>
 
                   <div class="md:col-span-2">
@@ -806,6 +818,7 @@ const blank = () => ({
   branch: props.branches[0] ?? "",
   profile_picture: "",
   file: null,
+  place_of_birth: "",
 });
 
 const form = ref(blank());
@@ -814,21 +827,25 @@ const form = ref(blank());
 const objectUrl = ref("");
 
 const previewSrc = computed(() => {
-  // Prefer a selected file (temporary URL), else fall back to any URL
-  if (form.value.file instanceof File && objectUrl.value) return objectUrl.value;
-  
-  // Handle backend image URL format similar to ViewStudentModal
-  if (form.value.profile_picture && form.value.profile_picture.startsWith('data:')) {
-    return form.value.profile_picture; // Base64 image from file reader
+  // 1. If user selected a new file, show the file preview
+  if (form.value.file instanceof File && objectUrl.value) {
+    return objectUrl.value;
   }
   
-  if (form.value.profile_picture || props.student?.profile_picture || props.student?.photo_url) {
-    const imageFile = form.value.profile_picture || props.student?.profile_picture || props.student?.photo_url;
+  // 2. If form has a base64 preview (from file reader), show that
+  if (form.value.profile_picture && form.value.profile_picture.startsWith('data:')) {
+    return form.value.profile_picture;
+  }
+  
+  // 3. Otherwise, construct the backend URL like ViewStudentModal does
+  const imageFile = form.value.profile_picture || props.student?.profile_picture || props.student?.photo_url || props.student?.user_detail?.profile_picture;
+  
+  if (imageFile) {
     // If it's already a full URL, return as is
     if (imageFile.startsWith('http')) {
       return imageFile;
     }
-    // Otherwise, construct the full URL like in ViewStudentModal
+    // Otherwise, construct the full URL exactly like ViewStudentModal
     return `https://ccunlms.com/api_smis_hospital/storage/${imageFile}`;
   }
   
@@ -840,6 +857,18 @@ watch(() => form.value.file, (f) => {
   if (objectUrl.value) URL.revokeObjectURL(objectUrl.value);
   objectUrl.value = f instanceof File ? URL.createObjectURL(f) : "";
 });
+
+watch(
+  () => form.value?.groups_ids,
+  (ids) => {
+    const map = new Map((allGroups.value || []).map(g => [String(g.id), g]));
+    form.value.groups = (ids || [])
+      .map(id => map.get(String(id)))
+      .filter(Boolean)
+      .map(g => ({ id: g.id, name: g.name }));
+  }
+);
+
 
 // Revoke when component unmounts
 onBeforeUnmount(() => {
@@ -955,6 +984,7 @@ watch(
   () => props.student,
   (newVal) => {
     if (!newVal) return;
+
     const base = blank();
     const data = JSON.parse(JSON.stringify(props.student || {}));
 
@@ -962,61 +992,46 @@ watch(
     console.log('🟡 Raw props.student:', props.student);
     console.log('🟡 Cloned data from props.student:', data);
 
-    // handle special cases
-    // handle special cases
+    // ── Date of birth → YYYY-MM-DD (for <input type="date">)
     {
-      const rawDob =
-        data.user_detail?.date_of_birth ??
-        data.date_of_birth ??
-        '';
+      const rawDob = data.user_detail?.date_of_birth ?? data.date_of_birth ?? '';
       const normalized = toDateInputValue(rawDob);
       console.log('📅 Edit DOB raw → normalized:', rawDob, '→', normalized);
-      data.date_of_birth = normalized; // <-- string 'YYYY-MM-DD' for <input type="date">
+      data.date_of_birth = normalized;
     }
 
-
-    if (data.profile_picture && typeof data.profile_picture === 'string') {
-      data.profile_picture = data.profile_picture.startsWith('http')
-        ? data.profile_picture
-        : `${import.meta.env.VITE_API_BASE_URL}/${data.profile_picture}`;
+    // ── Profile picture - DON'T modify the URL here, let previewSrc handle it
+    // Just keep the original backend path
+    if (data.profile_picture) {
+      // Keep the original path from backend, don't modify it
+      data.profile_picture = data.profile_picture;
+    } else if (data.user_detail?.profile_picture) {
+      data.profile_picture = data.user_detail.profile_picture;
     }
 
-    // 🔁 Normalize backend → form keys
+    // ── Normalize backend → form keys
     {
-      // Active flag
+      // Active flag → boolean
       if (data.is_active !== undefined && data.active === undefined) {
-        data.active =
-          data.is_active === 1 ||
-          data.is_active === true ||
-          data.is_active === '1';
+        data.active = data.is_active === 1 || data.is_active === true || data.is_active === '1';
       }
 
       // Guardian
-      if (!data.guardian_name && data.guardian) {
-        data.guardian_name = String(data.guardian);
-      }
-      if (!data.guardian_phone) {
-        data.guardian_phone = '';
-      }
+      if (!data.guardian_name && data.guardian) data.guardian_name = String(data.guardian);
+      if (!data.guardian_phone) data.guardian_phone = '';
 
-      // Addresses
-      if (!data.permanent_address) {
-        data.permanent_address = data.address || '';
-      }
-      if (!data.current_address) {
-        data.current_address = data.current_address || data.address || '';
-      }
+      // Addresses (corrected fallback)
+      data.permanent_address = data.permanent_address ?? data.address ?? '';
+      data.current_address   = data.current_address   ?? data.address ?? '';
 
-      // Coerce booleans
-      const toBool = (v) =>
-        v === true || v === 1 || v === '1' || v === 'true';
+      // Booleans
+      const toBool = (v) => v === true || v === 1 || v === '1' || v === 'true';
       if (data.is_radie !== undefined) data.is_radie = toBool(data.is_radie);
+      if (data.special  !== undefined) data.special  = toBool(data.special);
 
-      // Coerce IDs to strings (for <select>)
+      // IDs to strings for <select>
       ['department_id', 'sub_department_id', 'program_id'].forEach((k) => {
-        if (data[k] !== undefined && data[k] !== null) {
-          data[k] = String(data[k]);
-        }
+        if (data[k] !== undefined && data[k] !== null) data[k] = String(data[k]);
       });
 
       // Ensure redoubles is an array
@@ -1028,17 +1043,39 @@ watch(
         }
       }
 
-      // Ensure optional academic fields exist
       data.degree = data.degree ?? '';
       data.option = data.option ?? '';
+    }
+
+    // ── GROUPS: normalize [{id,name}] and build groups_ids (strings)
+    {
+      const rawGroups = Array.isArray(data.groups) ? data.groups : [];
+      data.groups = rawGroups
+        .filter(g => g && (g.id != null || g.group_id != null || g.name))
+        .map(g => ({
+          id: g.id ?? g.group_id ?? null,
+          name: g.name ?? String(g.label ?? g.text ?? g.id ?? g.group_id ?? '').trim()
+        }))
+        .filter(g => g.id != null && g.name);
+
+      data.groups_ids = data.groups.map(g => String(g.id));
+
+      console.log('👥 groups from backend:', rawGroups);
+      console.log('✅ normalized groups:', data.groups);
+      console.log('✅ groups_ids (strings):', data.groups_ids);
     }
 
     // Debug after normalization
     console.log('🟢 Normalized data ready for form:', data);
 
     form.value = { ...base, ...data };
-    // Debug final form
+
+    // Final debug
     console.log('✅ Final form.value set in modal:', form.value);
+    console.log('🖼️ Image data:', {
+      profile_picture: form.value.profile_picture,
+      computed_preview: previewSrc.value
+    });
   },
   { immediate: true }
 );
@@ -1136,6 +1173,12 @@ const emitPromote = () =>
   });
 
 /** Image preview */
+const handleImageError = (event) => {
+  console.error('Failed to load image:', previewSrc.value);
+  event.target.style.display = 'none';
+  // You could set a fallback image here if needed
+};
+
 const onPhotoChange = (e) => {
   const file = e.target.files?.[0];
   e.target.value = ""; // reset input so picking same file again still triggers change
