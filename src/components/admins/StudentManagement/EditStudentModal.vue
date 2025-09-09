@@ -704,6 +704,8 @@ import { useSection } from "@/stores/global/useSection.js";
 const props = defineProps({
   modelValue: { type: Boolean, default: false }, // v-model
   student: { type: Object, default: () => ({}) }, // initial data
+  // OPTIONAL: pass all groups from parent (if you have them). Fallback uses student's groups.
+  groupsOptions: { type: Array, default: () => [] },
   academicYears: {
     type: Array,
     default: () => ["2022-2023", "2023-2024", "2024-2025"],
@@ -726,6 +728,13 @@ const emit = defineEmits(["update:modelValue", "save", "promote"]);
 
 const open = computed(() => props.modelValue);
 const close = () => emit("update:modelValue", false);
+
+// All groups available to select/display
+const allGroups = computed(() => {
+  return (props.groupsOptions && props.groupsOptions.length)
+    ? props.groupsOptions
+    : (props.student?.groups || []);
+});
 
 
 /** Tabs / sections */
@@ -789,7 +798,8 @@ const blank = () => ({
   program_id: "", // Changed from program to program_id for API consistency
   department_id: "", // Changed from department to department_id for API consistency
   sub_department_id: "", // Changed from section to sub_department_id for API consistency
-  group: "",
+  groups_ids: [],
+  groups: [],
   history: "",
   redoubles: [],
   scholarships: "",
@@ -916,71 +926,121 @@ onMounted(async () => {
   }
 });
 
+function toDateInputValue(v) {
+  if (!v) return '';
+  if (v instanceof Date && !isNaN(v)) return v.toISOString().slice(0, 10);
+
+  const s = String(v).trim();
+
+  // DD-MM-YYYY → YYYY-MM-DD
+  let m = s.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+
+  // DD/MM/YYYY → YYYY-MM-DD
+  m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+
+  // YYYY-MM-DD (already correct)
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return s.slice(0, 10);
+
+  // Last resort: try to parse and format
+  const d = new Date(s);
+  return isNaN(d) ? '' : d.toISOString().slice(0, 10);
+}
+
+
 /** hydrate form when opening / when student changes */
 watch(
-  () => [props.modelValue, props.student],
-  () => {
-    if (!props.modelValue) return;
-    // deep clone props.student into form, with defaults
+  () => props.student,
+  (newVal) => {
+    if (!newVal) return;
     const base = blank();
     const data = JSON.parse(JSON.stringify(props.student || {}));
-    
-    // Handle profile picture from student data
-    if (props.student?.profile_picture) {
-      data.profile_picture = props.student.profile_picture;
-    } else if (props.student?.photo_url) {
-      data.profile_picture = props.student.photo_url;
-    } else if (props.student?.user_detail?.profile_picture) {
-      data.profile_picture = props.student.user_detail.profile_picture;
+
+    // Debug raw input
+    console.log('🟡 Raw props.student:', props.student);
+    console.log('🟡 Cloned data from props.student:', data);
+
+    // handle special cases
+    // handle special cases
+    {
+      const rawDob =
+        data.user_detail?.date_of_birth ??
+        data.date_of_birth ??
+        '';
+      const normalized = toDateInputValue(rawDob);
+      console.log('📅 Edit DOB raw → normalized:', rawDob, '→', normalized);
+      data.date_of_birth = normalized; // <-- string 'YYYY-MM-DD' for <input type="date">
     }
-    
-    // Convert date format for HTML date input (expects YYYY-MM-DD)
-    if (data.date_of_birth) {
-      try {
-        // Handle different date formats from backend
-        let dateValue = data.date_of_birth;
-        
-        // If it's in DD-MM-YYYY format, convert to YYYY-MM-DD
-        if (typeof dateValue === 'string' && dateValue.includes('-')) {
-          const parts = dateValue.split('-');
-          if (parts.length === 3 && parts[2].length === 4) {
-            // Assume DD-MM-YYYY format
-            const day = parts[0].padStart(2, '0');
-            const month = parts[1].padStart(2, '0');
-            const year = parts[2];
-            dateValue = `${year}-${month}-${day}`;
-          }
-        }
-        // If it's in DD/MM/YYYY format, convert to YYYY-MM-DD
-        else if (typeof dateValue === 'string' && dateValue.includes('/')) {
-          const parts = dateValue.split('/');
-          if (parts.length === 3) {
-            // Assume DD/MM/YYYY format
-            const day = parts[0].padStart(2, '0');
-            const month = parts[1].padStart(2, '0');
-            const year = parts[2];
-            dateValue = `${year}-${month}-${day}`;
-          }
-        } 
-        // If it's already a valid date string, try to parse and format
-        else if (dateValue) {
-          const date = new Date(dateValue);
-          if (!isNaN(date.getTime())) {
-            // Format as YYYY-MM-DD for HTML date input
-            dateValue = date.toISOString().split('T')[0];
-          }
-        }
-        
-        data.date_of_birth = dateValue;
-      } catch (error) {
-        console.error('Error converting date:', error);
-        data.date_of_birth = data.date_of_birth; // Keep original if conversion fails
+
+
+    if (data.profile_picture && typeof data.profile_picture === 'string') {
+      data.profile_picture = data.profile_picture.startsWith('http')
+        ? data.profile_picture
+        : `${import.meta.env.VITE_API_BASE_URL}/${data.profile_picture}`;
+    }
+
+    // 🔁 Normalize backend → form keys
+    {
+      // Active flag
+      if (data.is_active !== undefined && data.active === undefined) {
+        data.active =
+          data.is_active === 1 ||
+          data.is_active === true ||
+          data.is_active === '1';
       }
+
+      // Guardian
+      if (!data.guardian_name && data.guardian) {
+        data.guardian_name = String(data.guardian);
+      }
+      if (!data.guardian_phone) {
+        data.guardian_phone = '';
+      }
+
+      // Addresses
+      if (!data.permanent_address) {
+        data.permanent_address = data.address || '';
+      }
+      if (!data.current_address) {
+        data.current_address = data.current_address || data.address || '';
+      }
+
+      // Coerce booleans
+      const toBool = (v) =>
+        v === true || v === 1 || v === '1' || v === 'true';
+      if (data.is_radie !== undefined) data.is_radie = toBool(data.is_radie);
+
+      // Coerce IDs to strings (for <select>)
+      ['department_id', 'sub_department_id', 'program_id'].forEach((k) => {
+        if (data[k] !== undefined && data[k] !== null) {
+          data[k] = String(data[k]);
+        }
+      });
+
+      // Ensure redoubles is an array
+      if (!Array.isArray(data.redoubles)) {
+        if (typeof data.redoubles === 'string' && data.redoubles.trim() !== '') {
+          data.redoubles = data.redoubles.split(',').map((s) => s.trim());
+        } else {
+          data.redoubles = [];
+        }
+      }
+
+      // Ensure optional academic fields exist
+      data.degree = data.degree ?? '';
+      data.option = data.option ?? '';
     }
-    
+
+    // Debug after normalization
+    console.log('🟢 Normalized data ready for form:', data);
+
     form.value = { ...base, ...data };
+    // Debug final form
+    console.log('✅ Final form.value set in modal:', form.value);
   },
-  { immediate: true, deep: true }
+  { immediate: true }
 );
 
 const emitSave = async () => {
@@ -1043,7 +1103,9 @@ const emitSave = async () => {
   const isFileLike = v => v && typeof v === 'object' && (v instanceof File || v instanceof Blob);
   if (isFileLike(formData.profile_picture)) {
     // User picked a NEW file → send as `file`, not as `profile_picture`
-    formData.file = formData.profile_picture;
+    // formData.file = formData.profile_picture;
+    formData.file = selectedFile;
+    // form.profile_picture = null;
     delete formData.profile_picture;
   } else {
     // No new file → ensure we DO NOT emit profile_picture at all (avoid sending a URL string)

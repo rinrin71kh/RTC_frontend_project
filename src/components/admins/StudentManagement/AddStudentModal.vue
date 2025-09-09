@@ -81,8 +81,10 @@
                         v-model="newStudent.latin_name"
                         type="text"
                         class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.latin_name }"
                         :placeholder="$t('enter_name_latin')"
                       />
+                      <p v-if="errors.latin_name" class="text-red-500 text-xs mt-1">{{ errors.latin_name }}</p>
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -92,8 +94,10 @@
                         v-model="newStudent.khmer_name"
                         type="text"
                         class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.khmer_name }"
                         :placeholder="$t('enter_name_khmer')"
                       />
+                      <p v-if="errors.khmer_name" class="text-red-500 text-xs mt-1">{{ errors.khmer_name }}</p>
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -103,6 +107,7 @@
                         <select
                           v-model="newStudent.gender"
                           class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.gender }"
                         >
                           <option value="" disabled>{{$t('select_gender')}}</option>
                           <option
@@ -117,6 +122,7 @@
                           class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
                         />
                       </div>
+                      <p v-if="errors.gender" class="text-red-500 text-xs mt-1">{{ errors.gender }}</p>
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -126,8 +132,10 @@
                         v-model="newStudent.date_of_birth"
                         type="date"
                         class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.date_of_birth }"
                         :placeholder="$t('select_date_of_birth')"
                       />
+                      <p v-if="errors.date_of_birth" class="text-red-500 text-xs mt-1">{{ errors.date_of_birth }}</p>
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -137,8 +145,10 @@
                         v-model="newStudent.email"
                         type="email"
                         class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.email }"
                         :placeholder="$t('enter_email_address')"
                       />
+                      <p v-if="errors.email" class="text-red-500 text-xs mt-1">{{ errors.email }}</p>
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -148,8 +158,10 @@
                         v-model="newStudent.phone_number"
                         type="tel"
                         class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.phone_number }"
                         :placeholder="$t('enter_phone_number')"
                       />
+                      <p v-if="errors.phone_number" class="text-red-500 text-xs mt-1">{{ errors.phone_number }}</p>
                     </div>
                   </div>
                 </div>
@@ -186,6 +198,7 @@
                         <select
                           v-model="newStudent.program"
                           class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.program }"
                         >
                           <option value="" disabled>{{$t('select_program')}}</option>
                           <option
@@ -200,6 +213,7 @@
                           class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
                         />
                       </div>
+                      <p v-if="errors.program" class="text-red-500 text-xs mt-1">{{ errors.program }}</p>
                     </div>
 
                     <!-- Department -->
@@ -211,6 +225,7 @@
                         <select
                           v-model="newStudent.department_id"
                           class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.department_id }"
                         >
                           <option value="" disabled>{{$t('select_department')}}</option>
                           <option
@@ -225,6 +240,7 @@
                           class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
                         />
                       </div>
+                      <p v-if="errors.department_id" class="text-red-500 text-xs mt-1">{{ errors.department_id }}</p>
                     </div>
 
                     <!-- Section -->
@@ -236,6 +252,7 @@
                         <select
                           v-model="newStudent.section"
                           class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.section }"
                         >
                           <option value="" disabled>{{$t('select_section')}}</option>
                           <option
@@ -250,6 +267,7 @@
                           class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
                         />
                       </div>
+                      <p v-if="errors.section" class="text-red-500 text-xs mt-1">{{ errors.section }}</p>
                     </div>
                   </div>
                 </div>
@@ -308,6 +326,84 @@ const { state: newStudent, setPhotoFile, submit, reset } = useAddStudent({
   createFn: StudentCRUD.createStudent,
   studentFullNameFromKhmer: true
 });
+
+const form = ref({
+  latin_name: "",
+  khmer_name: "",
+  phone_number: "",
+  email: "",
+  gender: "",
+  date_of_birth: "",
+  department_id: "",
+  sub_department_id: "",
+  program_id: "",
+})
+
+const errors = ref({})
+
+// Add validation function
+function validateForm() {
+  errors.value = {}
+
+  // Create a validation object based on current newStudent values
+  const formData = {
+    latin_name: newStudent.latin_name,
+    khmer_name: newStudent.khmer_name,
+    phone_number: newStudent.phone_number,
+    email: newStudent.email,
+    gender: newStudent.gender,
+    date_of_birth: newStudent.date_of_birth,
+    department_id: newStudent.department_id,
+    program: newStudent.program,
+    section: newStudent.section,
+  }
+
+  // Require all fields
+  for (const [key, value] of Object.entries(formData)) {
+    if (!value || (typeof value === 'string' && value.trim() === '')) {
+      errors.value[key] = "This field is required"
+    }
+  }
+
+  // Phone number validation: must start with 0 and be up to 11 digits total
+  if (formData.phone_number) {
+    if (!/^0[0-9]{0,10}$/.test(formData.phone_number)) {
+      errors.value.phone_number = "Phone number must start with 0 and contain up to 11 digits"
+    } else if (formData.phone_number.length < 9) {
+      errors.value.phone_number = "Phone number must be at least 9 digits"
+    }
+  }
+
+  // Khmer name must be in Khmer Unicode range
+  if (formData.khmer_name && !/^[\u1780-\u17FF\s]+$/.test(formData.khmer_name)) {
+    errors.value.khmer_name = "Khmer name must contain Khmer characters only"
+  }
+
+  // Email validation
+  if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    errors.value.email = "Please enter a valid email address"
+  }
+
+  // Latin name should not contain Khmer characters
+  if (formData.latin_name && /[\u1780-\u17FF]/.test(formData.latin_name)) {
+    errors.value.latin_name = "Latin name should not contain Khmer characters"
+  }
+
+  // Date of birth validation (must be in the past and reasonable age)
+  if (formData.date_of_birth) {
+    const birthDate = new Date(formData.date_of_birth)
+    const today = new Date()
+    const age = (today - birthDate) / (1000 * 60 * 60 * 24 * 365.25)
+    
+    if (birthDate > today) {
+      errors.value.date_of_birth = "Date of birth cannot be in the future"
+    } else if (age < 16 || age > 100) {
+      errors.value.date_of_birth = "Please enter a valid age (16-100 years)"
+    }
+  }
+
+  return Object.keys(errors.value).length === 0
+}
 
 // 🎯 USE THE NEW API COMPOSABLES
 const { 
@@ -368,6 +464,9 @@ const closeAdd = () => {
   emit("close");
   reset(); // ✨ Use composable's reset function
   
+  // Clear validation errors
+  errors.value = {};
+  
   // 🔧 FORCE PROPER RESET OF FORM FIELDS
   // Ensure all form fields are properly cleared
   setTimeout(() => {
@@ -392,10 +491,23 @@ const closeAdd = () => {
   }, 0);
 };
 
-// 🚀 COMPOSABLE-BASED SAVE FUNCTION
+// 🚀 ENHANCED SAVE FUNCTION WITH VALIDATION
 const saveStudent = async () => {
   // Always set academic year
   newStudent.academic_year = getCurrentAcademicYear();
+
+  // Run validation first
+  if (!validateForm()) {
+    console.log('❌ Validation failed:', errors.value);
+    
+    // Show validation errors in a more user-friendly way
+    const errorMessages = Object.entries(errors.value)
+      .map(([field, message]) => `${field.replace('_', ' ')}: ${message}`)
+      .join('\n');
+    
+    alert(`Please fix the following validation errors:\n\n${errorMessages}`);
+    return;
+  }
 
   // Debug: Check if photo is properly set
   console.log('📸 Photo debug before save:', {
@@ -405,31 +517,6 @@ const saveStudent = async () => {
     fileSize: newStudent.file?.size,
     fileType: newStudent.file?.type
   });
-
-  // Validate required fields before processing
-  const requiredFields = {
-    latin_name: 'Latin Name',
-    khmer_name: 'Khmer Name', 
-    gender: 'Gender',
-    date_of_birth: 'Date of Birth',
-    email: 'Email',
-    phone_number: 'Phone Number',
-    department_id: 'Department',
-    academic_year: 'Academic Year'
-  };
-
-  const missingFields = [];
-  Object.entries(requiredFields).forEach(([field, label]) => {
-    const value = newStudent[field];
-    if (!value || (typeof value === 'string' && value.trim() === '')) {
-      missingFields.push(label);
-    }
-  });
-
-  if (missingFields.length > 0) {
-    alert(`Please fill in the following required fields:\n${missingFields.join('\n')}`);
-    return;
-  }
 
   // Since we're now using direct ID binding, we don't need to map names to IDs for department
   // But we still need to map for section and program if they're using names

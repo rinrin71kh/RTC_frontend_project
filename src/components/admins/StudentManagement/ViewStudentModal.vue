@@ -392,6 +392,22 @@ watch(() => props.student, (newStudent) => {
   console.log('ViewStudentModal: Student data received:', newStudent);
 }, { immediate: true });
 
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (open && props.student) {
+      console.log('👀 ViewStudent RAW student:', props.student)
+      console.log(
+        '👀 ViewStudent DOB raw:',
+        props.student.date_of_birth,
+        '→ shown as:',
+        fmtDate(props.student.date_of_birth)
+      )
+    }
+  },
+  { immediate: false }
+)
+
 /* Academic history */
 const history = computed(() => (student.value.academic_history || {}))
 const years = computed(() => Object.keys(history.value).sort((a, b) => a.localeCompare(b)))

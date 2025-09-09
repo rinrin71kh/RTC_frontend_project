@@ -438,8 +438,9 @@ const createGroupWithStudents = () => {
     department_id: selectedDepartment?.id,
     section_id: selectedSection?.id,
     program_id: selectedProgram?.id,
-    students: props.students, // Include the selected students
-    student_ids: props.students.map(s => s.id), // Array of student IDs
+    students: props.students, // Include the selected students with full objects
+    // Use user_id for student IDs array, with fallback to id
+    student_ids: props.students.map(s => s.user_id || s.id), 
     academic_year: new Date().getFullYear() + '-' + (new Date().getFullYear() + 1), // Auto-generate academic year
     created_at: new Date().toISOString(),
     status: "Active",
@@ -449,6 +450,7 @@ const createGroupWithStudents = () => {
   console.log('Selected department:', selectedDepartment);
   console.log('Selected program:', selectedProgram);
   console.log('Selected section:', selectedSection);
+  console.log('Student user IDs:', newGroup.student_ids);
 
   emit("create-group", newGroup);
   closeModal();

@@ -578,16 +578,9 @@ const remove = async (row) => {
 // Group Management Event Handlers
 const handleAddStudentsToExistingGroup = async (data) => {
   try {
-    console.log("Adding students to existing group:", data);
+    console.log("Handling add students to existing group event:", data);
     
-    // Extract student IDs from the students array
-    const studentIds = data.students.map(student => student.id);
-    const groupId = data.group.id;
-    
-    // Call the GroupCRUD API to add students to the group
-    const result = await GroupCRUD.addStudentsToGroup(groupId, studentIds);
-    
-    if (result.success) {
+    if (data.success) {
       console.log("Students added to group successfully");
       
       // Update local student data to reflect the group assignment
@@ -596,15 +589,17 @@ const handleAddStudentsToExistingGroup = async (data) => {
       // Clear selection after successful operation
       selectedIds.value = [];
       
-      // Show success message
-      showNotification(result.message || `Students added to "${data.group.name}" successfully!`, 'success');
+      // Don't show additional notification - AddToExistGroup already showed one
     } else {
-      console.error("Failed to add students to group:", result.error);
-      showNotification(result.message || "Failed to add students to group. Please try again.", 'error');
+      console.error("Failed to add students to group:", data.error);
+      // Only show error notification if the modal didn't already show one
+      if (data.message && !data.message.includes('already')) {
+        showNotification(data.message || "Failed to add students to group. Please try again.", 'error');
+      }
     }
   } catch (error) {
-    console.error("Error handling add students to group:", error);
-    showNotification("An error occurred while adding students to the group. Please try again.", 'error');
+    console.error("Error handling add students to group event:", error);
+    showNotification("An error occurred while processing the group assignment.", 'error');
   }
 };
 
