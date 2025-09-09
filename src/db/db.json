@@ -840,10 +840,10 @@
       "name": "Information Technology",
       "description": "ITC Department",
       "headId": "HOD001",
-      "programId": "1001",
+      "programId": "cacc",
       "active": true,
       "created_at": "2024-09-01T00:00:00.000Z",
-      "updated_at": "2024-12-10T00:00:00.000Z"
+      "updated_at": "2025-09-09T21:05:38.481Z"
     },
     {
       "id": "2",
@@ -851,17 +851,18 @@
       "name": "Business Administration",
       "description": "Business Department",
       "headId": "HOD002",
-      "programId": "1002",
-      "active": true
+      "programId": "306f",
+      "active": true,
+      "updated_at": "2025-09-09T21:21:18.418Z"
     },
     {
       "code": "ENG",
       "name": "Engineering",
       "description": "Engineering Department",
       "headId": "HOD004",
-      "programId": "1002",
+      "programId": "306f",
       "active": true,
-      "updated_at": "2025-09-09T06:28:27.717Z",
+      "updated_at": "2025-09-09T21:21:18.418Z",
       "id": "3"
     },
     {
@@ -870,7 +871,7 @@
       "code": "hello",
       "description": "dfasdf",
       "headId": "HOD005",
-      "programId": "1001",
+      "programId": null,
       "active": true,
       "created_at": "2025-09-04T16:19:29.174Z",
       "updated_at": "2025-09-04T16:19:29.174Z"
@@ -1140,24 +1141,61 @@
   ],
   "programs": [
     {
-      "id": "1001",
-      "code": "BSE",
-      "name": "BSc in Software Engineering",
-      "degree": "Bachelor",
-      "duration_years": 4,
-      "description": "4-year program with software focus.",
-      "departmentId": 1,
-      "created_at": "2024-09-01T00:00:00.000Z",
-      "updated_at": "2024-12-10T00:00:00.000Z"
-    },
-    {
       "id": "1002",
       "code": "BBM",
       "name": "BBA in Marketing",
       "degree": "Bachelor",
       "duration_years": 4,
       "description": "Business program with marketing focus.",
-      "departmentId": 2
+      "departmentId": 2,
+      "departmentIds": [],
+      "semestersByDepartment": [],
+      "updated_at": "2025-09-09T21:29:39.784Z"
+    },
+    {
+      "id": "feed",
+      "code": "hedahfsl",
+      "name": "Program1",
+      "departmentIds": [
+        "1",
+        "2"
+      ],
+      "semesters": {
+        "sem1": [],
+        "sem2": []
+      },
+      "created_at": "2025-09-09T20:55:21.776Z",
+      "updated_at": "2025-09-09T20:55:21.776Z"
+    },
+    {
+      "id": "cacc",
+      "code": "PRGR25-001",
+      "name": "Program2",
+      "departmentIds": [
+        "1",
+        "1"
+      ],
+      "semesters": {
+        "sem1": [],
+        "sem2": []
+      },
+      "created_at": "2025-09-09T21:05:38.432Z",
+      "updated_at": "2025-09-09T21:05:38.432Z"
+    },
+    {
+      "id": "306f",
+      "code": "PRGR25-002",
+      "name": "Program3",
+      "departmentIds": [
+        "2",
+        "3"
+      ],
+      "semesters": {
+        "sem1": [],
+        "sem2": []
+      },
+      "created_at": "2025-09-09T21:21:18.368Z",
+      "updated_at": "2025-09-09T21:21:18.368Z"
     }
   ],
   "programSubDepartments": [

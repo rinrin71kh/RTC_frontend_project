@@ -1,3 +1,4 @@
+// /src/stores/apis/ProgramCRUD.js
 import axios from 'axios'
 
 const API_BASE_URL = 'http://localhost:3000'
@@ -42,6 +43,7 @@ const ProgramCRUD = {
       return fail(e, 'Failed to fetch programs')
     }
   },
+
   async getById(id) {
     try {
       const { data } = await api.get(`${ENDPOINTS.PROGRAMS}/${id}`)
@@ -50,6 +52,25 @@ const ProgramCRUD = {
       return fail(e, `Failed to fetch program with ID: ${id}`)
     }
   },
+
+  // ✅ NEW
+  async create(payload) {
+    try {
+      const body = {
+        code: payload.code ?? null,
+        name: payload.name ?? '',
+        departmentIds: Array.isArray(payload.departmentIds) ? payload.departmentIds : [],
+        semesters: payload.semesters ?? { sem1: [], sem2: [] },
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }
+      const { data } = await api.post(ENDPOINTS.PROGRAMS, body)
+      return ok(data, 'Program created')
+    } catch (e) {
+      return fail(e, 'Failed to create program')
+    }
+  },
+
   async delete(id) {
     try {
       await api.delete(`${ENDPOINTS.PROGRAMS}/${id}`)
@@ -82,6 +103,22 @@ const ProgramCRUD = {
       return ok(Array.isArray(data) ? data : [], 'Program-SubDept relations fetched')
     } catch (e) {
       return fail(e, 'Failed to fetch program-subDepartment relations')
+    }
+  },
+
+  // ✅ NEW helper: set programId on each selected department
+  async attachDepartments(programId, departmentIds = []) {
+    try {
+      const tasks = departmentIds.map((id) =>
+        api.patch(`${ENDPOINTS.DEPARTMENTS}/${id}`, {
+          programId,
+          updated_at: new Date().toISOString(),
+        })
+      )
+      await Promise.all(tasks)
+      return ok(true, 'Departments attached to program')
+    } catch (e) {
+      return fail(e, 'Failed to attach departments to program')
     }
   },
 }
