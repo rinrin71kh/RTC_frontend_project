@@ -101,9 +101,6 @@
                           title="Delete" @click="requestDelete(d)" :disabled="deletingId === d.id">
                     <X class="w-4 h-4" />
                   </button>
-                  <!-- <button class="p-1.5 rounded bg-blue-100 text-blue-700 hover:bg-blue-200" title="Edit" @click="onEdit(d)">
-                    <Edit class="w-4 h-4" />
-                  </button> -->
                 </div>
               </td>
             </tr>
@@ -156,14 +153,22 @@
       </div>
     </div>
 
+    <!-- Add / Edit as you had -->
     <AddDepartmentModal v-model="showAdd" @saved="handleDeptSaved" />
-    <ViewDepartmentModal v-model="showView" :department="viewRow" />
     <EditDepartmentModal v-model="showEdit" :department="editRow" @saved="load" />
+
+    <!-- View modal is route-driven: opens when :deptId exists -->
+    <ViewDepartmentModal
+      :model-value="isViewOpen"
+      :department="viewRow"
+      @update:modelValue="val => { if (!val) closeView() }"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, watchEffect, onMounted, onBeforeUnmount } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { Plus, Download, Search, Eye, Edit, X } from 'lucide-vue-next'
 import Pagination from '@/components/features/Pagination.vue'
 import AddDepartmentModal from '@/components/admins/department/AddDepartmentModal.vue'
@@ -175,14 +180,17 @@ import DepartmentCRUD from '@/stores/apis/DepartmentCRUD'
 import ProgramCRUD   from '@/stores/apis/ProgramCRUD'
 import HODCRUD       from '@/stores/apis/HeadOfDepartmentCRUD'
 
+const route = useRoute()
+const router = useRouter()
+
 /* ---------------- State ---------------- */
 const loading = ref(false)
 const error = ref(null)
-const raw = ref([]) // rows straight from server (one page)
+const raw = ref([])
 const meta = ref({ current_page: 1, per_page: 25, total: 0, last_page: 1, from: 0, to: 0 })
 
 const search = ref('')
-const programFilter = ref('') // "" = all
+const programFilter = ref('')
 const selectedIds = ref([])
 const page = ref(1)
 const pageSize = ref(25)
@@ -193,10 +201,35 @@ const showAdd = ref(false)
 const showDeleteDialog = ref(false)
 const deletingItem = ref(null)
 
+/* Route-driven View state */
+const isViewOpen = computed(() => !!route.params.deptId)
+const viewRow = ref(null)
+
+function onView(d){
+  router.push({ name: 'AdminDepartmentDetails', params: { lang: route.params.lang, deptId: d.id } })
+}
+function closeView(){
+  router.push({ name: 'AdminDepartmentManagement', params: { lang: route.params.lang } })
+}
+
+/* Resolve the selected department when :deptId changes */
+watchEffect(async () => {
+  const id = route.params.deptId
+  if (!id) { viewRow.value = null; return }
+  const found = raw.value.find(r => String(r.id) === String(id))
+  if (found) { viewRow.value = found; return }
+  try {
+    const { success, data } = await DepartmentCRUD.getById(id)
+    viewRow.value = success ? data : null
+  } catch {
+    viewRow.value = null
+  }
+})
+
 /* ---------------- Lookups ---------------- */
-const programMap = ref(new Map())         // programId -> program object
-const programsForDept = ref(new Map())    // departmentId -> [programs]
-const hodMap = ref(new Map())             // hod key -> display name
+const programMap = ref(new Map())
+const programsForDept = ref(new Map())
+const hodMap = ref(new Map())
 
 async function buildProgramLookups() {
   try {
@@ -205,19 +238,14 @@ async function buildProgramLookups() {
     const pm = new Map()
     const byDept = new Map()
     for (const p of arr) {
-      const pid = String(p.id)
-      pm.set(pid, p)
+      pm.set(String(p.id), p)
       const depKey = String(p.departmentId ?? '')
       if (!byDept.has(depKey)) byDept.set(depKey, [])
       byDept.get(depKey).push(p)
     }
     programMap.value = pm
     programsForDept.value = byDept
-  } catch (e) {
-    console.warn('Program lookup failed:', e?.message || e)
-    programMap.value = new Map()
-    programsForDept.value = new Map()
-  }
+  } catch { programMap.value = new Map(); programsForDept.value = new Map() }
 }
 
 async function buildHodLookup() {
@@ -233,10 +261,7 @@ async function buildHodLookup() {
       }
     }
     hodMap.value = m
-  } catch (e) {
-    console.warn('HOD lookup failed:', e?.message || e)
-    hodMap.value = new Map()
-  }
+  } catch { hodMap.value = new Map() }
 }
 
 const programLabel = (dept) => {
@@ -249,11 +274,9 @@ const programLabel = (dept) => {
   if (candidates.length) return candidates[0].name || candidates[0].code || 'N/A'
   return 'N/A'
 }
-
 const hodLabel = (headId) => {
   if (headId == null || headId === '') return 'Not Assigned'
-  const key = String(headId)
-  return hodMap.value.get(key) || `Head of Department ${key}`
+  return hodMap.value.get(String(headId)) || `Head of Department ${headId}`
 }
 
 /* options for the program dropdown */
@@ -273,7 +296,6 @@ async function load() {
     const { success, data, message, meta: m } = await DepartmentCRUD.getDepartments({
       page: page.value,
       per_page: pageSize.value,
-      // still send q to server if you want, but client filter below is what user sees
       q: search.value.trim() || undefined,
     })
     if (!success) throw new Error(message || 'Failed')
@@ -297,23 +319,19 @@ async function load() {
 }
 onMounted(load)
 
-/* If you want to re-query the server when the user types, keep this.
-   If you prefer purely client-side filter on current page, comment it out. */
+/* search debounce (client-side filter below) */
 let searchTimer
 watch(search, () => {
   clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => { page.value = 1; /* load(); */ }, 250)
+  searchTimer = setTimeout(() => { page.value = 1 }, 250)
 })
 
-/* -------- Client-side FILTER (department-only search + program dropdown) -------- */
+/* -------- Client-side FILTER -------- */
 const filteredRows = computed(() => {
   const q = search.value.trim().toLowerCase()
   const pid = programFilter.value
   return raw.value.filter(r => {
-    // program filter
     if (pid && String(r.programId ?? '') !== String(pid)) return false
-
-    // department-only text search (no derived fields)
     if (!q) return true
     const name = String(r.name ?? '').toLowerCase()
     const code = String(r.code ?? '').toLowerCase()
@@ -321,11 +339,10 @@ const filteredRows = computed(() => {
     return name.includes(q) || code.includes(q) || desc.includes(q)
   })
 })
-
-/* Data shown (server paginates; we filter the current page) */
 const pagedRows = computed(() => filteredRows.value)
 
 /* selection */
+// const selectedIds = ref([])
 const allOnPageSelected = computed(
   () => pagedRows.value.length > 0 && pagedRows.value.every(d => selectedIds.value.includes(d.id))
 )
@@ -366,6 +383,7 @@ async function confirmDelete() {
 }
 
 /* Export */
+// const exporting = ref(false)
 function onExport() {
   try {
     exporting.value = true
@@ -401,32 +419,16 @@ function onExport() {
 function sanitizeCSV(v){ return v == null ? '' : String(v) }
 function fieldToCSV(v){ const s = String(v ?? ''); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s }
 
-/* misc */
-
-const showView = ref(false)
-const viewRow  = ref(null)
-
-function onView(d){
-  viewRow.value = d
-  showView.value = true
-}
+/* Edit (unchanged) */
 const showEdit = ref(false)
 const editRow  = ref(null)
-function onEdit(row){
-  editRow.value = { ...row }         // pass a shallow copy so edits don’t mutate the table row until saved
-  showEdit.value = true
-}
-// open the modal
-function onAdd() {
-  showAdd.value = true
-}
+function onEdit(row){ editRow.value = { ...row }; showEdit.value = true }
 
-// after the modal emits "saved", refresh the list (and optionally jump to page 1)
-async function handleDeptSaved() {
-  // page.value = 1   // uncomment if you want to jump back to the first page
-  await load()
-}
+/* Add (unchanged) */
+function onAdd() { showAdd.value = true }
+async function handleDeptSaved() { await load() }
 
+/* clicks outside (unchanged) */
 const openChip = ref(null)
 function handleClickOutside(e) {
   const inMenuOrChip = e.target.closest('.rounded-lg.shadow-lg, .rounded-full')
