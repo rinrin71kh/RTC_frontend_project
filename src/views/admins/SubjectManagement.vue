@@ -67,62 +67,33 @@
           </select>
         </div>
 
-        <!-- Total Time filter (Hours or H:M:S) -->
+        <!-- Total Time (Hours only) -->
         <div class="relative">
           <div class="flex items-center justify-between mb-1">
-            <span class="text-sm text-gray-700">Total Time</span>
-            <div class="flex items-center gap-1 text-xs">
-              <button
-                type="button"
-                class="px-2 py-1 rounded border"
-                :class="filterTimeMode==='h' ? 'bg-gray-100' : 'bg-white'"
-                @click="setTimeMode('h')"
-              >Hours</button>
-              <button
-                type="button"
-                class="px-2 py-1 rounded border"
-                :class="filterTimeMode==='hms' ? 'bg-gray-100' : 'bg-white'"
-                @click="setTimeMode('hms')"
-              >H:M:S</button>
-            </div>
+            <span class="text-sm text-gray-700">Total Time (hours)</span>
           </div>
 
-          <!-- Hours (decimal) -->
-          <div v-if="filterTimeMode==='h'" class="flex items-center gap-2">
+          <div class="flex items-center gap-2">
             <input
-              v-model.number="filterHoursDecimal"
-              type="number" min="0" step="0.25"
-              placeholder="e.g., 1.5"
+              v-model="filterHours"
+              type="number"
+              min="0"
+              step="0.25"
+              placeholder="e.g., 1"
               class="w-40 rounded-lg border border-gray-300 px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
             />
-          </div>
-
-          <!-- H:M:S -->
-          <div v-else class="flex items-center gap-2">
-            <input
-              v-model.number="fH"
-              type="number" min="0"
-              placeholder="h"
-              class="w-20 rounded-lg border border-gray-300 px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            <span>:</span>
-            <input
-              v-model.number="fM"
-              type="number" min="0" max="59"
-              placeholder="m"
-              class="w-20 rounded-lg border border-gray-300 px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            <span>:</span>
-            <input
-              v-model.number="fS"
-              type="number" min="0" max="59"
-              placeholder="s"
-              class="w-20 rounded-lg border border-gray-300 px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
-            />
+            <button
+              v-if="filters.total_hours !== '' && filters.total_hours != null"
+              class="px-2 py-1 rounded border text-xs"
+              @click="clearFilter('total_hours')"
+              title="Clear total hours filter"
+            >
+              Clear
+            </button>
           </div>
 
           <p v-if="filters.total_hours !== '' && filters.total_hours != null" class="mt-1 text-xs text-gray-500">
-            Filtering by <strong>{{ filters.total_hours }}</strong> minutes.
+            Filtering by <strong>{{ hourLabel(filters.total_hours) }}</strong>.
           </p>
         </div>
       </div>
@@ -161,13 +132,13 @@
           <X class="w-3 h-3" />
         </button>
 
-        <!-- Total time -->
+        <!-- Total time (hours) -->
         <button
           v-if="filters.total_hours !== '' && filters.total_hours != null"
           class="inline-flex items-center gap-1 rounded-full bg-blue-50 text-blue-700 px-3 py-1 text-xs"
           @click="clearFilter('total_hours')"
         >
-          Total: {{ filters.total_hours }} min
+          Total: {{ hourLabel(filters.total_hours) }}
           <X class="w-3 h-3" />
         </button>
 
@@ -214,8 +185,8 @@
 
               <td class="px-4 py-3 text-sm">{{ formatCredit(s.credit) }}</td>
 
-              <td class="px-4 py-3 text-sm">{{ formatHourish(s.total_hours) }}</td>
-              <td class="px-4 py-3 text-sm">{{ formatHourish(s.practice_hours) }}</td>
+              <td class="px-4 py-3 text-sm">{{ formatHour(s.total_hours) }}</td>
+              <td class="px-4 py-3 text-sm">{{ formatHour(s.practice_hours) }}</td>
 
               <td class="px-4 py-3 text-sm">{{ departmentNameFromSubject(s) }}</td>
               <td class="px-4 py-3">
@@ -338,14 +309,8 @@ const pageSize = ref(25)
 /* Filters */
 const filters = ref({ department_id: '', credit: '', total_hours: '' })
 
-/* Total time filter mode + inputs */
-const filterTimeMode = ref('h') // 'h' | 'hms'
-const filterHoursDecimal = ref('')
-const fH = ref(''); const fM = ref(''); const fS = ref('')
-
-function setTimeMode(mode) {
-  filterTimeMode.value = mode
-}
+/* Total time (hours only) */
+const filterHours = ref('') // keep as string to detect empty precisely
 
 /* delete dialog */
 const subjectToDelete = ref(null)
@@ -373,21 +338,16 @@ function formatCredit (n) {
   if (hundred === 50) return (Math.floor(num) + 0.5).toString()
   return num.toFixed(2).replace(/\.?0+$/, '')
 }
-function formatHourish (v) {
+function formatHour (v) {
   const n = Number(v ?? 0)
-  if (!Number.isFinite(n) || n <= 0) return '0'
-  if (Number.isInteger(n) && n >= 24) {
-    const h = Math.floor(n / 60)
-    const m = n % 60
-    if (h && m) return `${h}h${m}mn`
-    if (h) return `${h}h`
-    return `${m}mn`
-  }
-  const h = Math.floor(n)
-  const m = Math.round((n - h) * 60)
-  if (h && m) return `${h}h${m}mn`
-  if (h) return `${h}h`
-  return `${m}mn`
+  if (!Number.isFinite(n)) return '0'
+  return n % 1 === 0 ? String(n) : n.toFixed(2).replace(/\.00$/, '')
+}
+function hourLabel(v) {
+  const n = Number(v)
+  if (!Number.isFinite(n)) return '0 hr'
+  const pretty = Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.00$/, '')
+  return `${pretty} ${n === 1 ? 'hr' : 'hrs'}`
 }
 
 /* load depts + sub-depts */
@@ -465,8 +425,8 @@ async function fetchSubjects (page = 1) {
     const normalized = rows.map(r => {
       const code = r.subject_code ?? r.code ?? r.subjectCode ?? r.course_code
       const name = r.subject_name ?? r.name ?? r.title ?? r.subject ?? r.subjectName
-      const totalMinutes = r.total_hours ?? r.total_hour ?? r.totalTime ?? r.totalHours ?? 0
-      const practiceMinutes = r.practice_hours ?? r.practice_hour ?? r.practiceTime ?? r.practiceHours ?? 0
+      const totalHours = r.total_hours ?? r.total_hour ?? r.totalTime ?? r.totalHours ?? 0
+      const practiceHours = r.practice_hours ?? r.practice_hour ?? r.practiceTime ?? r.practiceHours ?? 0
       return {
         ...r,
         subject_code: code || '',
@@ -474,8 +434,8 @@ async function fetchSubjects (page = 1) {
         program_id: r.program_id ?? r.programId ?? r.program?.id ?? null,
         sub_department_id: r.sub_department_id ?? r.subDepartmentId ?? r.subDepartment?.id ?? null,
         department_id: r.department_id ?? r.departmentId ?? r.department?.id ?? null,
-        total_hours: totalMinutes,
-        practice_hours: practiceMinutes,
+        total_hours: totalHours,
+        practice_hours: practiceHours,
         __code: code || '-',
         __name: name || '-',
       }
@@ -588,28 +548,32 @@ function onCreated () { fetchSubjects(1) }
 function viewSubject (s) { activeSubject.value = { ...s }; nextTick(() => { openView.value = true }) }
 function editSubject (s) { activeSubject.value = { ...s }; nextTick(() => { openEdit.value = true }) }
 
-/* ----- Total time auto-apply ----- */
+/* ----- Total time auto-apply (hours only, empty clears) ----- */
 let timeDebounce
-function applyTotalTimeAuto () {
+watch(filterHours, (val) => {
   clearTimeout(timeDebounce)
   timeDebounce = setTimeout(() => {
-    let minutes = ''
-    if (filterTimeMode.value === 'h') {
-      const h = Number(filterHoursDecimal.value)
-      if (Number.isFinite(h) && h >= 0) minutes = Math.round(h * 60)
-    } else {
-      const H = Math.max(0, Number(fH.value) || 0)
-      let M = Math.max(0, Number(fM.value) || 0)
-      let S = Math.max(0, Number(fS.value) || 0)
-      if (M > 59) M = 59
-      if (S > 59) S = 59
-      minutes = H * 60 + M + Math.floor(S / 60)
+    const isEmpty =
+      val === '' ||
+      val == null ||
+      (typeof val === 'string' && val.trim() === '')
+
+    if (isEmpty) {
+      // clear filter when input is empty
+      filters.value.total_hours = ''
+      fetchSubjects(1)
+      return
     }
-    filters.value.total_hours = minutes === '' ? '' : minutes
+
+    const parsed = typeof val === 'number' ? val : parseFloat(String(val))
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      filters.value.total_hours = parsed
+    } else {
+      filters.value.total_hours = ''
+    }
     fetchSubjects(1)
   }, 250)
-}
-watch([filterHoursDecimal, fH, fM, fS, filterTimeMode], applyTotalTimeAuto)
+})
 
 /* filter chips */
 function clearFilter (key) {
@@ -618,16 +582,14 @@ function clearFilter (key) {
   if (key === 'credit') filters.value.credit = ''
   if (key === 'total_hours') {
     filters.value.total_hours = ''
-    filterHoursDecimal.value = ''
-    fH.value = ''; fM.value = ''; fS.value = ''
+    filterHours.value = ''
   }
   fetchSubjects(1)
 }
 function clearAllFilters () {
   search.value = ''
   filters.value = { department_id: '', credit: '', total_hours: '' }
-  filterHoursDecimal.value = ''
-  fH.value = ''; fM.value = ''; fS.value = ''
+  filterHours.value = ''
   fetchSubjects(1)
 }
 

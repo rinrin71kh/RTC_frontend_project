@@ -26,8 +26,26 @@ api.interceptors.response.use(
 
 const ok   = (data, message='OK', extra={}) => ({ success: true, data, message, ...extra })
 const fail = (error, fallback='Request failed') => {
-  const message = error?.response?.data?.message || error?.message || fallback
+  const message = typeof error === 'string'
+    ? error
+    : error?.response?.data?.message || error?.message || fallback
   return { success: false, data: null, message, error }
+}
+
+/* ---------- Helpers ---------- */
+const norm = (s) => String(s ?? '').trim().toLowerCase()
+
+/**
+ * Check if a sub-department with the same normalized name exists inside the same department.
+ * - excludeId: skip this id (for updates)
+ */
+async function existsByNameInDepartment(name, departmentId, excludeId = null) {
+  // json-server exact-match is case-sensitive, so fetch by department first then compare locally
+  const { data } = await api.get(ENDPOINT, { params: { departmentId } })
+  const target = norm(name)
+  return (Array.isArray(data) ? data : []).some(s =>
+    norm(s.name) === target && String(s.id) !== String(excludeId ?? '')
+  )
 }
 
 const SubDepartmentCRUD = {
@@ -42,7 +60,7 @@ const SubDepartmentCRUD = {
         _page: page,
         _limit: per_page,
         ...(q ? { q } : {}),
-        ...(department_id ? { department_id } : {}),
+        ...(department_id ? { departmentId: department_id } : {}), // ← key is departmentId in JSON
         ...(_sort ? { _sort } : {}),
         ...(_order ? { _order } : {}),
       }
@@ -64,9 +82,9 @@ const SubDepartmentCRUD = {
   },
 
   /** Quick list without pagination (useful for dropdowns) */
-  async listAll() {
+  async listAll(params = {}) {
     try {
-      const { data } = await api.get(ENDPOINT)
+      const { data } = await api.get(ENDPOINT, { params })
       return ok(Array.isArray(data) ? data : [], 'Sub-departments fetched (all)')
     } catch (e) {
       return fail(e, 'Failed to fetch sub-departments (all)')
@@ -84,8 +102,25 @@ const SubDepartmentCRUD = {
 
   async create(payload) {
     try {
-      // Expected payload: { name, department_id }
-      const { data } = await api.post(ENDPOINT, payload)
+      const name = payload?.name
+      const departmentId = payload?.departmentId ?? payload?.department_id
+      if (!norm(name) || !departmentId) {
+        return fail('Name and department are required')
+      }
+
+      // 🔒 Uniqueness guard
+      const dup = await existsByNameInDepartment(name, departmentId)
+      if (dup) {
+        return fail(`Sub-department "${name}" already exists in this department`)
+      }
+
+      const { data } = await api.post(ENDPOINT, {
+        ...payload,
+        departmentId,
+        name: String(name).trim(),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
       return ok(data, 'Sub-department created')
     } catch (e) {
       return fail(e, 'Failed to create sub-department')
@@ -94,6 +129,26 @@ const SubDepartmentCRUD = {
 
   async update(id, payload) {
     try {
+      const name = payload?.name
+      const departmentId = payload?.departmentId ?? payload?.department_id
+
+      // Only check when name/department changes (or if either is provided)
+      if (name != null || departmentId != null) {
+        // Need the current row to know the department if not provided
+        const current = (await api.get(`${ENDPOINT}/${id}`)).data
+        const deptToUse = departmentId ?? current?.departmentId
+        const nameToUse = name ?? current?.name
+
+        if (!norm(nameToUse) || !deptToUse) {
+          return fail('Name and department are required')
+        }
+
+        const dup = await existsByNameInDepartment(nameToUse, deptToUse, id)
+        if (dup) {
+          return fail(`Sub-department "${nameToUse}" already exists in this department`)
+        }
+      }
+
       const { data } = await api.put(`${ENDPOINT}/${id}`, {
         ...payload,
         updated_at: new Date().toISOString(),

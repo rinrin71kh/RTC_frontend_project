@@ -49,21 +49,23 @@ export function getDefaultGradebooks () {
 /** ---------- CSV helpers ---------- */
 function csvEscape(v){ if(v==null) return ''; const s=String(v); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s }
 function toCSV(rows, resolveNames) {
-  const header = ['Subject Code','Subject Name','Credit','Total Hour','Practice Hour','Department','Sub-Department','Description']
-  const out = [header.join(',')]
-  for (const r of rows) {
-    const names = resolveNames(r.sub_department_id ?? r.subDepartmentId, r.department_id ?? r.departmentId)
-    out.push([
-      csvEscape(r.subject_code || r.code || r.subjectCode || r.course_code || ''),
-      csvEscape(r.subject_name || r.name || r.title || r.subject || r.subjectName || ''),
-      csvEscape(r.credit ?? 0),
-      csvEscape((r.total_hours ?? r.total_hour ?? r.totalTime ?? r.totalHours ?? 0)),
-      csvEscape((r.practice_hours ?? r.practice_hour ?? r.practiceTime ?? r.practiceHours ?? 0)),
-      csvEscape(names.departmentName),
-      csvEscape(names.subDepartmentName),
-      csvEscape(r.description || ''),
-    ].join(','))
-  }
+ // inside toCSV
+const header = ['Subject Code','Subject Name','Credit','Total Hours','Practice Hours','Department','Sub-Department','Description']
+const out = [header.join(',')]
+for (const r of rows) {
+  const names = resolveNames(r.sub_department_id ?? r.subDepartmentId, r.department_id ?? r.departmentId)
+  out.push([
+    csvEscape(r.subject_code || r.code || r.subjectCode || r.course_code || ''),
+    csvEscape(r.subject_name || r.name || r.title || r.subject || r.subjectName || ''),
+    csvEscape(r.credit ?? 0),
+    csvEscape(r.total_hours ?? r.totalHours ?? 0),        // use hours directly
+    csvEscape(r.practice_hours ?? r.practiceHours ?? 0),  // use hours directly
+    csvEscape(names.departmentName),
+    csvEscape(names.subDepartmentName),
+    csvEscape(r.description || ''),
+  ].join(','))
+}
+
   return '\uFEFF' + out.join('\n')
 }
 function downloadTextFile(content, filename) {

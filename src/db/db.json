@@ -855,13 +855,14 @@
       "active": true
     },
     {
-      "id": "3",
       "code": "ENG",
       "name": "Engineering",
       "description": "Engineering Department",
-      "headId": "HOD002",
+      "headId": "HOD004",
       "programId": "1002",
-      "active": true
+      "active": true,
+      "updated_at": "2025-09-09T06:28:27.717Z",
+      "id": "3"
     },
     {
       "id": "38d0",
@@ -877,11 +878,14 @@
   ],
   "subDepartments": [
     {
-      "id": "21",
       "code": "MKT",
       "name": "Marketing",
-      "departmentId": 2,
-      "active": true
+      "description": "",
+      "departmentId": "2",
+      "active": true,
+      "subjectIds": [],
+      "updated_at": "2025-09-09T03:50:15.753Z",
+      "id": "21"
     },
     {
       "id": "22",
@@ -898,11 +902,16 @@
       "active": true
     },
     {
-      "id": "31",
       "code": "CIV",
       "name": "Civil",
-      "departmentId": 3,
-      "active": true
+      "description": "Forces, moments, equilibrium.",
+      "departmentId": "3",
+      "active": false,
+      "subjectIds": [
+        "301"
+      ],
+      "updated_at": "2025-09-09T06:28:12.026Z",
+      "id": "31"
     },
     {
       "id": "32",
@@ -934,7 +943,7 @@
     },
     {
       "code": "123445",
-      "name": "sub department 1",
+      "name": "sub department 12",
       "description": "234",
       "departmentId": "1",
       "active": true,
@@ -942,43 +951,48 @@
         "201",
         "301"
       ],
-      "updated_at": "2025-09-08T09:47:57.421Z",
+      "updated_at": "2025-09-09T03:49:06.903Z",
       "id": "899f"
     },
     {
-      "id": "1d8f",
       "code": "123",
       "name": "sub department 1",
       "description": "dfdsfs",
       "departmentId": "1",
       "active": true,
       "subjectIds": [
-        "202"
-      ]
+        "202",
+        "cc65"
+      ],
+      "updated_at": "2025-09-09T06:27:13.579Z",
+      "id": "1d8f"
     },
     {
-      "id": "391a",
-      "code": "ITC-01",
-      "name": "hyel",
-      "description": "Limits, derivatives, applications.",
-      "departmentId": "1",
+      "id": "0d43",
+      "code": "HELLO-01",
+      "name": "sub department 12",
+      "description": "Forces, moments, equilibrium.",
+      "departmentId": "38d0",
       "active": true,
       "subjectIds": [
-        "cc65",
+        "202",
         "301"
-      ]
+      ],
+      "created_at": "2025-09-09T06:19:11.943Z",
+      "updated_at": "2025-09-09T06:19:11.943Z"
     }
   ],
   "subjects": [
     {
+      "id": "201",
       "subject_name": "Principles of Marketing12323",
-      "sub_department_id": 21,
       "subject_code": "BA11012",
-      "total_hours": 90,
-      "practice_hours": 15,
       "credit": 2,
       "description": "Market segmentation, 4Ps, strategy.",
       "program_id": 1002,
+      "sub_department_id": 21,
+      "total_hours": 15,
+      "practice_hours": 10,
       "gradebooks": [
         {
           "name": "Attendance",
@@ -993,24 +1007,18 @@
           "percent": 50
         }
       ],
-      "subjectName": "Principles of Marketing12323",
-      "subDepartmentId": 21,
-      "subjectCode": "BA11012",
-      "totalHours": 90,
-      "practiceHours": 15,
-      "programId": 1002,
-      "updated_at": "2025-09-08T09:46:17.117Z",
-      "id": "201"
+      "updated_at": "2025-09-08T09:46:17.117Z"
     },
     {
+      "id": "202",
       "subject_name": "Corporate Finance2",
-      "sub_department_id": 22,
       "subject_code": "FIN2101",
-      "total_hours": 60,
-      "practice_hours": 0,
       "credit": 3,
       "description": "Time value of money, CAPM, capital structure.",
       "program_id": 1001,
+      "sub_department_id": 22,
+      "total_hours": 15,
+      "practice_hours": 3,
       "gradebooks": [
         {
           "name": "Attendance",
@@ -1025,24 +1033,18 @@
           "percent": 50
         }
       ],
-      "subjectName": "Corporate Finance2",
-      "subDepartmentId": 22,
-      "subjectCode": "FIN2101",
-      "totalHours": 60,
-      "practiceHours": 0,
-      "programId": 1001,
-      "updated_at": "2025-09-03T16:47:33.419Z",
-      "id": "202"
+      "updated_at": "2025-09-03T16:47:33.419Z"
     },
     {
+      "id": "301",
       "subject_name": "Statics",
-      "sub_department_id": 31,
       "subject_code": "ENG120",
-      "total_hours": 60,
-      "practice_hours": 15,
       "credit": 3,
       "description": "Forces, moments, equilibrium.",
       "program_id": 1002,
+      "sub_department_id": 31,
+      "total_hours": 8,
+      "practice_hours": 4,
       "gradebooks": [
         {
           "name": "Attendance",
@@ -1061,17 +1063,43 @@
           "percent": 50
         }
       ],
-      "subjectName": "Statics",
-      "subDepartmentId": 31,
-      "subjectCode": "ENG120",
-      "totalHours": 60,
-      "practiceHours": 15,
-      "programId": 1002,
-      "updated_at": "2025-09-04T19:19:44.300Z",
-      "id": "301"
+      "updated_at": "2025-09-04T19:19:44.300Z"
     },
     {
       "id": "cc65",
+      "subject_name": "Principles of Marketing1232323",
+      "subject_code": "E100",
+      "credit": 2,
+      "description": "ITC Department",
+      "program_id": 1001,
+      "sub_department_id": 31,
+      "total_hours": 1,
+      "practice_hours": 1,
+      "gradebooks": [
+        {
+          "name": "Attendance",
+          "percent": 10
+        },
+        {
+          "name": "Assignment",
+          "percent": 20
+        },
+        {
+          "name": "Homework",
+          "percent": 10
+        },
+        {
+          "name": "Midterm",
+          "percent": 20
+        },
+        {
+          "name": "Final Exam",
+          "percent": 40
+        }
+      ]
+    },
+    {
+      "id": "63a4",
       "gradebooks": [
         {
           "name": "Attendance",
@@ -1094,20 +1122,20 @@
           "percent": 40
         }
       ],
-      "subject_name": "Principles of Marketing1232323",
-      "sub_department_id": 31,
-      "subject_code": "E100",
+      "subject_name": "dfdfa",
+      "sub_department_id": 23,
+      "subject_code": "BA11013",
       "total_hours": 60,
-      "practice_hours": 30,
-      "credit": 2,
+      "practice_hours": 60,
+      "credit": 3,
       "description": "ITC Department",
-      "program_id": 1001,
-      "subjectName": "Principles of Marketing1232323",
-      "subDepartmentId": 31,
-      "subjectCode": "E100",
+      "program_id": 1002,
+      "subjectName": "dfdfa",
+      "subDepartmentId": 23,
+      "subjectCode": "BA11013",
       "totalHours": 60,
-      "practiceHours": 30,
-      "programId": 1001
+      "practiceHours": 60,
+      "programId": 1002
     }
   ],
   "programs": [

@@ -9,7 +9,6 @@
 
       <!-- Tools row -->
       <div class="flex flex-col gap-2 md:flex-row md:items-center">
-        <!-- Search cluster -->
         <div class="flex flex-wrap items-center gap-2">
           <input
             v-model="searchTerm"
@@ -18,8 +17,6 @@
             placeholder="Search program…"
             class="h-10 rounded border px-3 outline-none focus:ring-2 focus:ring-[#235AA6] w-56"
           />
-
-          <!-- Outline/ghost-style Search button -->
           <button
             @click="doSearch"
             :disabled="searching"
@@ -54,7 +51,7 @@
           </button>
         </div>
 
-        <!-- Create (fixed size, no stretching) -->
+        <!-- Create -->
         <button
           type="button"
           @click="openCreate = true"
@@ -97,7 +94,7 @@
           <AccordionTrigger class="group flex w-full items-center justify-between px-3 py-2 [&>svg]:hidden">
             <div class="text-2xl font-semibold">
               {{ item.title }}
-              <span class="text-sm text-gray-500 ml-2">(#{{ item.rows[0]?.id }})</span>
+              <span class="text-sm text-gray-500 ml-2">(#{{ item.programId }})</span>
             </div>
 
             <div class="flex items-center gap-2">
@@ -105,10 +102,10 @@
               <AlertDialog>
                 <AlertDialogTrigger as-child>
                   <button
-                    @click.stop="programToDelete = item.rows[0]?.id"
-                    :disabled="deletingIds.has(item.rows[0]?.id)"
+                    @click.stop="programToDelete = item.programId"
+                    :disabled="deletingIds.has(item.programId)"
                     class="inline-flex h-8 w-8 items-center justify-center rounded bg-red-500 text-white hover:bg-red-600 disabled:opacity-50"
-                    :title="deletingIds.has(item.rows[0]?.id) ? 'Deleting…' : 'Delete program'"
+                    :title="deletingIds.has(item.programId) ? 'Deleting…' : 'Delete program'"
                   >
                     <X class="h-4 w-4" />
                   </button>
@@ -129,7 +126,7 @@
 
               <!-- Header edit -->
               <button
-                @click.stop="openEditFor(item.rows[0])"
+                @click.stop="openEditFor(item.baseProgram)"
                 class="inline-flex h-8 w-8 items-center justify-center rounded bg-blue-500 text-white hover:bg-blue-600"
                 title="Edit program"
               >
@@ -150,34 +147,48 @@
                       <span>ID</span>
                     </div>
                   </TableHead>
-                  <TableHead><div class="text-center">Sub-department</div></TableHead>
-                  <TableHead><div class="text-center">Department</div></TableHead>
+                  <TableHead><div class="text-center">Sub-department(s)</div></TableHead>
+                  <TableHead><div class="text-center">Department(s)</div></TableHead>
                   <TableHead><div class="text-right mr-8">Action</div></TableHead>
                 </TableRow>
               </TableHeader>
 
               <TableBody>
-                <TableRow v-for="row in item.rows" :key="row.id">
+                <!-- one row per department for this program -->
+                <TableRow
+                  v-for="row in item.rows"
+                  :key="row.rowKey"
+                >
                   <TableCell>
                     <div class="flex items-center gap-2 ml-3">
                       <Checkbox v-model:checked="checked" />
-                      <span>#{{ row.id }}</span>
+                      <span>#{{ item.programId }}</span>
                     </div>
                   </TableCell>
 
-                  <TableCell><div class="text-center">{{ row.sub_department?.name || '—' }}</div></TableCell>
-                  <TableCell><div class="text-center">{{ row.department?.department_name || deptNameById(row.department_id) || '—' }}</div></TableCell>
+                  <TableCell>
+                    <div class="text-center">
+                      <span v-if="row.subNames && row.subNames.length">
+                        {{ compactNames(row.subNames) }}
+                      </span>
+                      <span v-else>—</span>
+                    </div>
+                  </TableCell>
+
+                  <TableCell>
+                    <div class="text-center">{{ row.departmentName || '—' }}</div>
+                  </TableCell>
 
                   <TableCell class="text-right">
                     <div class="flex gap-2 justify-end mr-5">
-                      <!-- Row delete -->
+                      <!-- Row delete (still deletes the whole program) -->
                       <AlertDialog>
                         <AlertDialogTrigger as-child>
                           <button
-                            :disabled="deletingIds.has(row.id)"
-                            @click.stop="programToDelete = row.id"
+                            :disabled="deletingIds.has(item.programId)"
+                            @click.stop="programToDelete = item.programId"
                             class="inline-flex h-8 w-8 items-center justify-center rounded bg-red-500 text-white hover:bg-red-600 disabled:opacity-50"
-                            :title="deletingIds.has(row.id) ? 'Deleting…' : 'Delete program'"
+                            :title="deletingIds.has(item.programId) ? 'Deleting…' : 'Delete program'"
                           >
                             <X class="h-4 w-4" />
                           </button>
@@ -199,7 +210,7 @@
                       <!-- Row edit -->
                       <button
                         class="inline-flex h-8 w-8 items-center justify-center rounded bg-blue-500 text-white hover:bg-blue-600"
-                        @click="openEditFor(row)"
+                        @click="openEditFor(item.baseProgram)"
                         title="Edit program"
                       >
                         <Pencil class="h-4 w-4" />
@@ -235,46 +246,33 @@
     </DialogContent>
   </Dialog>
 
- <!-- Update dialog -->
-<Dialog v-model:open="openEdit">
-  <DialogContent
-    class="max-w-none w-[80vw] sm:w-[80vw] sm:!max-w-[1000px] rounded-sm p-0"
-  >
-    <div
-      class="flex flex-col bg-gray-50 rounded-sm overflow-hidden max-h-[85vh]"  
-    >
-      <!-- Sticky header -->
-      <div
-        class="sticky top-0 z-10 bg-white border-b rounded-t-sm flex items-center justify-between px-6 py-4"
-      >
-        <button
-          @click="openEdit = false"
-          class="p-1 rounded hover:bg-gray-100"
-          aria-label="Close"
-        >
-          <X class="w-5 h-5" />
-        </button>
-        <DialogHeader class="p-0">
-          <DialogTitle>Edit Program</DialogTitle>
-        </DialogHeader>
-        <div class="w-5"></div>
+  <!-- Update dialog -->
+  <Dialog v-model:open="openEdit">
+    <DialogContent class="max-w-none w-[80vw] sm:w-[80vw] sm:!max-w-[1000px] rounded-sm p-0">
+      <div class="flex flex-col bg-gray-50 rounded-sm overflow-hidden max-h-[85vh]">
+        <div class="sticky top-0 z-10 bg-white border-b rounded-t-sm flex items-center justify-between px-6 py-4">
+          <button @click="openEdit = false" class="p-1 rounded hover:bg-gray-100" aria-label="Close">
+            <X class="w-5 h-5" />
+          </button>
+          <DialogHeader class="p-0">
+            <DialogTitle>Edit Program</DialogTitle>
+          </DialogHeader>
+          <div class="w-5"></div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-6 py-4">
+          <UpdateProgramModal
+            v-if="editingProgram"
+            :program="editingProgram"
+            @success="onUpdated"
+            @cancel="openEdit = false"
+          />
+        </div>
       </div>
+    </DialogContent>
+  </Dialog>
 
-      <!-- Scrollable content -->
-      <div class="flex-1 overflow-y-auto px-6 py-4">
-        <UpdateProgramModal
-          v-if="editingProgram"
-          :program="editingProgram"
-          @success="onUpdated"
-          @cancel="openEdit = false"
-        />
-      </div>
-    </div>
-  </DialogContent>
-</Dialog>
-
-
-  <!-- Filter dialog (compact) -->
+  <!-- Filter dialog -->
   <Dialog v-model:open="openFilter">
     <DialogContent class="max-w-none w-[90vw] sm:w-[500px] rounded-sm p-0">
       <div class="flex flex-col bg-gray-50 rounded-sm overflow-hidden">
@@ -297,7 +295,7 @@
             >
               <option value="">All departments</option>
               <option v-for="d in departments" :key="d.id" :value="String(d.id)">
-                {{ d.department_name }}
+                {{ d.department_name || d.name }}
               </option>
             </select>
           </div>
@@ -359,255 +357,258 @@ import {
   AlertDialogFooter, AlertDialogHeader,
   AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-
-import CreateProgramModal from '@/components/admins/program/CreateProgramModal.vue'
 import UpdateProgramModal from '@/components/admins/program/UpdateProgramModal.vue'
+import ProgramCRUD from '@/stores/apis/ProgramCRUD.js'
 
 const defaultValue = ref('')
 const openCreate = ref(false)
 const openEdit = ref(false)
 const checked = ref(false)
+
+const allPrograms = ref([])
 const programs = ref([])
 
 const deletingIds = ref(new Set())
 const programToDelete = ref(null)
 const editingProgram = ref(null)
 
-/* search/filter state */
+/* search/filter */
 const searchTerm = ref('')
 const searching = ref(false)
 
+/* resources from JSON server */
 const departments = ref([])
-const deptMap = ref(new Map())
+const deptMap = ref(new Map())              // id -> department
+const subDepts = ref([])
+const subDeptMap = ref(new Map())           // id -> subDept
+const progSubLinks = ref([])                // [{ programId, subDepartmentId }]
+
+/* derived relations */
+const departmentsByProgram = ref(new Map()) // programId -> [departments]
+const subDeptsByProgram = ref(new Map())    // programId -> [subDepartments]
+
+/* filter dialog */
+const subDepsByDept = ref(new Map())
 const loadingDepartments = ref(false)
-
-const subDepsByDept = ref(new Map())     // deptId -> array of subs (for filter dialog only)
 const loadingSubDepartments = ref(false)
-
-/* applied filters (live) */
-const filterDeptId = ref('')     // string
-const filterSubDeptId = ref('')  // string
-
-/* dialog filters (staged) */
+const filterDeptId = ref('')
+const filterSubDeptId = ref('')
 const openFilter = ref(false)
 const tempFilterDeptId = ref('')
 const tempFilterSubDeptId = ref('')
 
-/* chips / counters */
 const activeFilterCount = computed(() =>
   (searchTerm.value ? 1 : 0) + (filterDeptId.value ? 1 : 0) + (filterSubDeptId.value ? 1 : 0)
 )
 const hasAnyFilter = computed(() => activeFilterCount.value > 0)
 
-/* ---------- Data ---------- */
-async function fetchDepartments() {
-  loadingDepartments.value = true
-  try {
-    const res = await axios.get('/api/managements/get_all_department')
-    departments.value = Array.isArray(res?.data?.all_department) ? res.data.all_department : []
-    deptMap.value = new Map(departments.value.map(d => [d.id, d]))
-  } finally {
-    loadingDepartments.value = false
-  }
-}
+/* load everything needed to render */
+async function fetchCatalog () {
+  const [progRes, deptRes, subRes, linkRes] = await Promise.all([
+    ProgramCRUD.listAll(),
+    ProgramCRUD.listDepartments(),
+    ProgramCRUD.listSubDepartments(),
+    ProgramCRUD.listProgramSubDepartments(),
+  ])
 
-async function fetchPrograms() {
-  // Ensure dept map is ready before we attach department fallbacks
-  if (!departments.value.length) {
-    await fetchDepartments()
-  }
-  const res = await axios.get('/api/managements/get_all_program')
-  const list = Array.isArray(res?.data?.programs) ? res.data.programs : []
-  // Only enrich department if backend left it null; leave sub_department as provided
-  programs.value = list.map(p => ({
-    ...p,
-    department: p.department ?? deptMap.value.get(p.department_id) ?? null,
+  programs.value = allPrograms.value = progRes.success ? progRes.data : []
+
+  departments.value = (deptRes.success ? deptRes.data : []).map(d => ({ ...d, id: String(d.id) }))
+  deptMap.value = new Map(departments.value.map(d => [String(d.id), d]))
+
+  subDepts.value = (subRes.success ? subRes.data : []).map(s => ({ ...s, id: String(s.id), departmentId: String(s.departmentId) }))
+  subDeptMap.value = new Map(subDepts.value.map(s => [String(s.id), s]))
+
+  progSubLinks.value = (linkRes.success ? linkRes.data : []).map(r => ({
+    programId: String(r.programId),
+    subDepartmentId: String(r.subDepartmentId),
   }))
-  if (programs.value.length) {
-    // keep first item open by default if nothing is selected yet
-    if (!defaultValue.value) defaultValue.value = `program-${programs.value[0].id}`
-  } else {
-    defaultValue.value = ''
-  }
+
+  buildDerivedRelations()
+  applyFiltersToList()
 }
 
-async function fetchSubDepartments(deptId) {
-  if (!deptId) return
-  if (subDepsByDept.value.has(deptId)) return
-  const { data } = await axios.get('/api/managements/get_all_sub_department', { params: { department_id: deptId } })
-  const arr = Array.isArray(data?.all_sub_departments) ? data.all_sub_departments : []
-  subDepsByDept.value.set(deptId, arr)
+function buildDerivedRelations () {
+  // program -> departments
+  const deptsByProg = new Map()
+  for (const d of departments.value) {
+    const pid = String(d.programId || '')
+    if (!pid) continue
+    if (!deptsByProg.has(pid)) deptsByProg.set(pid, [])
+    deptsByProg.get(pid).push(d)
+  }
+  departmentsByProgram.value = deptsByProg
+
+  // program -> subDepartments (via explicit relations; if none, fallback via its departments)
+  const explicit = new Map()
+  for (const rel of progSubLinks.value) {
+    const pid = rel.programId
+    const sub = subDeptMap.value.get(rel.subDepartmentId)
+    if (!sub) continue
+    if (!explicit.has(pid)) explicit.set(pid, [])
+    explicit.get(pid).push(sub)
+  }
+
+  const fallback = new Map()
+  for (const [pid, deptList] of deptsByProg.entries()) {
+    const subs = []
+    for (const d of deptList) {
+      subs.push(...subDepts.value.filter(s => s.departmentId === String(d.id)))
+    }
+    fallback.set(pid, subs)
+  }
+
+  const result = new Map()
+  for (const p of allPrograms.value) {
+    const pid = String(p.id)
+    const list = (explicit.get(pid) && explicit.get(pid).length) ? explicit.get(pid) : (fallback.get(pid) || [])
+    // dedupe
+    const seen = new Set()
+    result.set(pid, list.filter(s => !seen.has(s.id) && seen.add(s.id)))
+  }
+  subDeptsByProgram.value = result
 }
 
-/* ---------- Search ---------- */
-async function doSearch() {
-  const q = searchTerm.value.trim()
-  if (!q) {
-    await applyFiltersOrAll()
-    return
+/* filters + search */
+function applyFiltersToList () {
+  let rows = [...allPrograms.value]
+
+  if (filterDeptId.value) {
+    const wanted = String(filterDeptId.value)
+    rows = rows.filter(p => (departmentsByProgram.value.get(String(p.id)) || []).some(d => String(d.id) === wanted))
   }
-  searching.value = true
-  try {
-    if (!departments.value.length) await fetchDepartments()
-    const { data } = await axios.get('/api/managements/search_paginate_program', { params: { search: q } })
-    const list = Array.isArray(data?.programs?.data) ? data.programs.data : []
-    programs.value = list.map(p => ({ ...p, department: p.department ?? deptMap.value.get(p.department_id) ?? null }))
-    if (programs.value.length) defaultValue.value = `program-${programs.value[0].id}`
-  } catch (err) {
-    console.error('❌ Search failed:', err?.response?.data || err)
-  } finally {
-    searching.value = false
+
+  if (filterSubDeptId.value) {
+    const sid = String(filterSubDeptId.value)
+    rows = rows.filter(p => (subDeptsByProgram.value.get(String(p.id)) || []).some(sd => sd.id === sid))
   }
+
+  const q = searchTerm.value.trim().toLowerCase()
+  if (q) {
+    rows = rows.filter(p => {
+      const name = String(p.name ?? p.program_name ?? '').toLowerCase()
+      const code = String(p.code ?? p.program_code ?? '').toLowerCase()
+      return name.includes(q) || code.includes(q)
+    })
+  }
+
+  programs.value = rows
+  defaultValue.value = programs.value.length ? `program-${programs.value[0].id}` : ''
 }
 
-/* Debounced auto-search as user types */
+/* compact names helper: first 3 + “ … ” */
+function compactNames (arr) {
+  if (!arr || !arr.length) return ''
+  const names = arr.slice(0, 3)
+  const s = names.join(', ')
+  return arr.length > 3 ? `${s}, …` : s
+}
+
+/* lookups for chips */
+function deptNameById (id) {
+  return deptMap.value.get(String(id))?.name || deptMap.value.get(String(id))?.department_name
+}
+function subNameById (id) {
+  return subDeptMap.value.get(String(id))?.name
+}
+
+/* search UX */
+async function doSearch() { searching.value = true; try { applyFiltersToList() } finally { searching.value = false } }
 const SEARCH_DEBOUNCE_MS = 350
 let searchTimeout = null
-watch(searchTerm, (q) => {
+watch(searchTerm, () => {
   clearTimeout(searchTimeout)
-  searchTimeout = setTimeout(async () => {
-    const v = (q || '').trim()
-    if (v) {
-      await doSearch()
-    } else {
-      await applyFiltersOrAll()
-    }
-  }, SEARCH_DEBOUNCE_MS)
+  searchTimeout = setTimeout(() => applyFiltersToList(), SEARCH_DEBOUNCE_MS)
 })
 onBeforeUnmount(() => clearTimeout(searchTimeout))
 
-/* ---------- Filters ---------- */
+/* filter dialog helpers (uses your admin endpoints to fetch options for a chosen dept) */
 const tempSubOptions = computed(() => {
   const id = Number(tempFilterDeptId.value || 0)
   return id && subDepsByDept.value.get(id) ? subDepsByDept.value.get(id) : []
 })
-
-function seedTempFilters() {
-  tempFilterDeptId.value = filterDeptId.value || ''
-  tempFilterSubDeptId.value = filterSubDeptId.value || ''
-}
-
-async function loadTempSubs() {
+function seedTempFilters(){ tempFilterDeptId.value = filterDeptId.value || ''; tempFilterSubDeptId.value = filterSubDeptId.value || '' }
+async function loadTempSubs(){
   tempFilterSubDeptId.value = ''
   const id = Number(tempFilterDeptId.value || 0)
   if (!id) return
   loadingSubDepartments.value = true
   try {
-    await fetchSubDepartments(id)
-  } finally {
-    loadingSubDepartments.value = false
-  }
+    const { data } = await axios.get('/api/managements/get_all_sub_department', { params: { department_id: id } })
+    const arr = Array.isArray(data?.all_sub_departments) ? data.all_sub_departments : []
+    subDepsByDept.value.set(id, arr)
+  } finally { loadingSubDepartments.value = false }
 }
+async function applyTempFilters(){ filterDeptId.value = tempFilterDeptId.value || ''; filterSubDeptId.value = tempFilterSubDeptId.value || ''; openFilter.value = false; applyFiltersToList() }
+async function clearSearch(){ searchTerm.value = ''; applyFiltersToList() }
+async function clearDeptFilter(){ filterDeptId.value = ''; filterSubDeptId.value = ''; applyFiltersToList() }
+async function clearSubFilter(){ filterSubDeptId.value = ''; applyFiltersToList() }
+async function resetAll(){ searchTerm.value=''; filterDeptId.value=''; filterSubDeptId.value=''; await fetchCatalog() }
 
-async function applyTempFilters() {
-  filterDeptId.value = tempFilterDeptId.value || ''
-  filterSubDeptId.value = tempFilterSubDeptId.value || ''
-  openFilter.value = false
-  await applyFiltersOrAll()
-}
+/* Accordion binding: build rows per department */
+const accordionItems = computed(() =>
+  programs.value.map(p => {
+    const pid = String(p.id)
+    const deptList = departmentsByProgram.value.get(pid) || []
+    const subsForProgram = subDeptsByProgram.value.get(pid) || []
 
-async function applyFiltersOrAll() {
-  // Sub-dept filter (server)
-  if (filterSubDeptId.value) {
-    if (!departments.value.length) await fetchDepartments()
-    const { data } = await axios.get('/api/managements/get_program_by', {
-      params: { sub_department_id: Number(filterSubDeptId.value) }
+    // One row per department; sub-depts filtered to that department
+    const rows = (deptList.length ? deptList : [null]).map(d => {
+      const subNames = (d
+        ? subsForProgram.filter(s => s.departmentId === String(d.id))
+        : subsForProgram
+      ).map(s => s.name).filter(Boolean)
+
+      return {
+        rowKey: `${pid}-${d ? d.id : 'nodept'}`,
+        departmentName: d ? (d.name || d.department_name) : (deptList[0]?.name || deptList[0]?.department_name || ''),
+        subNames
+      }
     })
-    const list = Array.isArray(data?.programs) ? data.programs : []
-    programs.value = list.map(p => ({ ...p, department: p.department ?? deptMap.value.get(p.department_id) ?? null }))
-    if (programs.value.length) defaultValue.value = `program-${programs.value[0].id}`
-    return
-  }
-  // Dept-only filter (client)
-  if (filterDeptId.value && !filterSubDeptId.value) {
-    await fetchPrograms()
-    programs.value = programs.value.filter(p => String(p.department_id) === String(filterDeptId.value))
-    if (programs.value.length) defaultValue.value = `program-${programs.value[0].id}`
-    return
-  }
-  // No filters → all
-  await fetchPrograms()
-}
 
-/* chips actions */
-async function clearSearch() {
-  searchTerm.value = ''
-  await applyFiltersOrAll()
-}
-async function clearDeptFilter() {
-  filterDeptId.value = ''
-  filterSubDeptId.value = ''
-  await applyFiltersOrAll()
-}
-async function clearSubFilter() {
-  filterSubDeptId.value = ''
-  await applyFiltersOrAll()
-}
-async function resetAll() {
-  searchTerm.value = ''
-  filterDeptId.value = ''
-  filterSubDeptId.value = ''
-  await fetchPrograms()
-}
+    return {
+      value: `program-${pid}`,
+      title: p.name || p.program_name || '—',
+      programId: pid,
+      baseProgram: p,
+      rows
+    }
+  })
+)
 
-/* ---------- Accordion + CRUD ---------- */
-const accordionItems = computed(() => {
-  return programs.value.map((p) => ({
-    value: `program-${p.id}`,
-    title: p.program_name || '—',
-    rows: [p],
-  }))
-})
-
-function deptNameById(id) {
-  return deptMap.value.get(Number(id))?.department_name
-}
-function subNameById(id) {
-  // Use current filter options list if present; otherwise look into each program's sub_department first
-  const numId = Number(id)
-  const fromPrograms = programs.value.find(p => p.sub_department?.id === numId)?.sub_department?.name
-  if (fromPrograms) return fromPrograms
-  for (const arr of subDepsByDept.value.values()) {
-    const hit = (arr || []).find(s => s.id === numId)
-    if (hit) return hit.name
-  }
-  return undefined
-}
-
+/* DELETE via CRUD */
 async function confirmDelete() {
   if (!programToDelete.value) return
   const id = programToDelete.value
   try {
     const set = new Set(deletingIds.value); set.add(id); deletingIds.value = set
-    await axios.delete(`/api/managements/remove_program/${id}`)
-    await applyFiltersOrAll()
+    const { success, message } = await ProgramCRUD.delete(id)
+    if (!success) throw new Error(message || 'Delete failed')
+    await fetchCatalog()
   } catch (err) {
-    alert(err?.response?.data?.message || 'Delete failed. Check console for details.')
-    console.error('❌ Delete failed:', err?.response?.data || err)
+    alert(err?.message || 'Delete failed. Check console for details.')
+    console.error('❌ Delete failed:', err)
   } finally {
     const set = new Set(deletingIds.value); set.delete(id); deletingIds.value = set
     programToDelete.value = null
   }
 }
 
-function openEditFor(p) {
-  editingProgram.value = { ...p }
-  openEdit.value = true
-}
+function openEditFor(p){ editingProgram.value = { ...p }; openEdit.value = true }
+function onCreated(newProgram){ fetchCatalog(); openCreate.value = false; if (newProgram?.id) defaultValue.value = `program-${newProgram.id}` }
+function onUpdated(){ fetchCatalog(); openEdit.value = false }
 
-function onCreated(newProgram) {
-  applyFiltersOrAll()
-  openCreate.value = false
-  if (newProgram?.id) defaultValue.value = `program-${newProgram.id}`
-}
-
-function onUpdated() {
-  applyFiltersOrAll()
-  openEdit.value = false
-}
-
+/* mount */
 onMounted(async () => {
-  await fetchDepartments()
-  await fetchPrograms()
+  // (optional) preload list for filter dialog labels
+  try {
+    loadingDepartments.value = true
+    const res = await axios.get('/api/managements/get_all_department')
+    const arr = Array.isArray(res?.data?.all_department) ? res.data.all_department : []
+    departments.value = [...departments.value, ...arr.map(d => ({ ...d, id: String(d.id) }))] // merge labels if needed
+  } finally {
+    loadingDepartments.value = false
+  }
+  await fetchCatalog()
 })
 </script>
