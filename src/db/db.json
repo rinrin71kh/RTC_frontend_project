@@ -840,6 +840,7 @@
       "name": "Information Technology",
       "description": "ITC Department",
       "headId": "HOD001",
+      "programId": "1001",
       "active": true,
       "created_at": "2024-09-01T00:00:00.000Z",
       "updated_at": "2024-12-10T00:00:00.000Z"
@@ -850,6 +851,7 @@
       "name": "Business Administration",
       "description": "Business Department",
       "headId": "HOD002",
+      "programId": "1002",
       "active": true
     },
     {
@@ -857,26 +859,23 @@
       "code": "ENG",
       "name": "Engineering",
       "description": "Engineering Department",
-      "headId": null,
+      "headId": "HOD002",
+      "programId": "1002",
       "active": true
     },
     {
-      "id": "4",
-      "code": "MATH",
-      "name": "Mathematics",
-      "description": "Mathematics Department",
-      "headId": null,
-      "active": true
+      "id": "38d0",
+      "name": "1dfasdf",
+      "code": "hello",
+      "description": "dfasdf",
+      "headId": "HOD005",
+      "programId": "1001",
+      "active": true,
+      "created_at": "2025-09-04T16:19:29.174Z",
+      "updated_at": "2025-09-04T16:19:29.174Z"
     }
   ],
   "subDepartments": [
-    {
-      "id": "11",
-      "code": "SE",
-      "name": "Software Engineering",
-      "departmentId": 1,
-      "active": true
-    },
     {
       "id": "12",
       "code": "NS",
@@ -885,11 +884,16 @@
       "active": true
     },
     {
-      "id": "13",
       "code": "DS",
       "name": "Data Science",
-      "departmentId": 1,
-      "active": true
+      "description": "",
+      "departmentId": "1",
+      "active": true,
+      "subjectIds": [
+        "201"
+      ],
+      "updated_at": "2025-09-04T19:43:57.844Z",
+      "id": "13"
     },
     {
       "id": "21",
@@ -946,6 +950,39 @@
       "name": "Applied Math",
       "departmentId": 4,
       "active": true
+    },
+    {
+      "id": "8034",
+      "code": "123",
+      "name": "hyel",
+      "description": "fdsfasfas",
+      "active": true,
+      "subjectIds": [
+        "301",
+        "202"
+      ]
+    },
+    {
+      "id": "1cd0",
+      "code": "hello",
+      "name": "123",
+      "description": "fdfafa",
+      "active": true,
+      "subjectIds": [
+        "401",
+        "202"
+      ]
+    },
+    {
+      "id": "4ec7",
+      "code": "122",
+      "name": "dfsdf",
+      "description": "fdsfaf",
+      "active": true,
+      "subjectIds": [
+        "202",
+        "201"
+      ]
     }
   ],
   "subjects": [
@@ -1014,43 +1051,50 @@
       "id": "202"
     },
     {
-      "id": "301",
-      "subjectCode": "ENG120",
-      "subjectName": "Statics",
+      "subject_name": "Statics",
+      "sub_department_id": 31,
+      "subject_code": "ENG120",
+      "total_hours": 60,
+      "practice_hours": 15,
       "credit": 3,
+      "description": "Forces, moments, equilibrium.",
+      "program_id": 1002,
+      "gradebooks": [
+        {
+          "name": "Attendance",
+          "percent": 10
+        },
+        {
+          "name": "Assignment",
+          "percent": 20
+        },
+        {
+          "name": "Midterm",
+          "percent": 20
+        },
+        {
+          "name": "Final",
+          "percent": 50
+        }
+      ],
+      "subjectName": "Statics",
+      "subDepartmentId": 31,
+      "subjectCode": "ENG120",
       "totalHours": 60,
       "practiceHours": 15,
-      "subDepartmentId": 31,
-      "description": "Forces, moments, equilibrium.",
-      "gradebooks": [
-        {
-          "name": "Attendance",
-          "percent": 10
-        },
-        {
-          "name": "Assignment",
-          "percent": 20
-        },
-        {
-          "name": "Midterm",
-          "percent": 20
-        },
-        {
-          "name": "Final",
-          "percent": 50
-        }
-      ],
-      "active": true
+      "programId": 1002,
+      "updated_at": "2025-09-04T19:19:44.300Z",
+      "id": "301"
     },
     {
-      "id": "401",
-      "subjectCode": "MATH101",
-      "subjectName": "Calculus I",
+      "subject_name": "Calculus I",
+      "sub_department_id": 13,
+      "subject_code": "MATH101",
+      "total_hours": 75,
+      "practice_hours": 30,
       "credit": 4,
-      "totalHours": 75,
-      "practiceHours": 30,
-      "subDepartmentId": 41,
       "description": "Limits, derivatives, applications.",
+      "program_id": 1002,
       "gradebooks": [
         {
           "name": "Attendance",
@@ -1069,7 +1113,14 @@
           "percent": 50
         }
       ],
-      "active": true
+      "subjectName": "Calculus I",
+      "subDepartmentId": 13,
+      "subjectCode": "MATH101",
+      "totalHours": 75,
+      "practiceHours": 30,
+      "programId": 1002,
+      "updated_at": "2025-09-04T19:19:07.812Z",
+      "id": "401"
     }
   ],
   "programs": [

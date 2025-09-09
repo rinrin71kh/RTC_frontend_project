@@ -30,6 +30,18 @@ const fail = (error, fallback='Request failed') => {
   return { success: false, data: null, message, error }
 }
 
+const normalizeCreatePayload = (p = {}) => ({
+  // map "department_name" to "name" if someone passes that in
+  name: p.name ?? p.department_name ?? '',
+  code: p.code ?? null,
+  description: p.description ?? '',
+  headId: p.headId ?? null,
+  programId: p.programId ?? null,
+  active: p.active ?? true,
+  created_at: p.created_at ?? new Date().toISOString(),
+  updated_at: p.updated_at ?? new Date().toISOString(),
+})
+
 const DepartmentCRUD = {
   /**
    * List departments (server-side pagination + search)
@@ -83,8 +95,8 @@ const DepartmentCRUD = {
 
   async create(payload) {
     try {
-      // json-server needs an id or will auto-generate; we let it auto-gen
-      const { data } = await api.post(ENDPOINT, payload)
+      const body = normalizeCreatePayload(payload)
+      const { data } = await api.post(ENDPOINT, body)
       return ok(data, 'Department created')
     } catch (e) {
       return fail(e, 'Failed to create department')
@@ -110,6 +122,11 @@ const DepartmentCRUD = {
     } catch (e) {
       return fail(e, `Failed to delete department with ID: ${id}`)
     }
+  },
+
+  // Optional convenience
+  async search(term = '', params = {}) {
+    return this.getDepartments({ ...params, q: term })
   },
 }
 
