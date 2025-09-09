@@ -36,6 +36,15 @@ const routes = [
         component: () => import('@/views/Authentication/OTP.vue'),
         beforeEnter: redirectIfAuthenticated,
     },
+    
+    // Testing route (for development/testing only)
+    {
+        path: '/:lang(en|fr|kh)/test-student-management',
+        name: 'TestStudentManagement',
+        component: () => import('@/views/TestStudentManagement.vue'),
+        meta: { requiresAuth: false } // Remove this in production
+    },
+    
     // Role-specific routes
     ...adminRoutes,
     ...hodRoutes,

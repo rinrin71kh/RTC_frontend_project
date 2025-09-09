@@ -128,7 +128,7 @@
           <tbody class="bg-white divide-y divide-gray-200">
             <tr
               v-for="student in studentsList"
-              :key="student.id"
+              :key="`student-${student.id}-${student.user_id}`"
               class="hover:bg-gray-50"
             >
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
@@ -141,17 +141,17 @@
                 {{ student.latin_name || 'N/A' }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ formatDate(student.date_of_birth) }}
+                {{ student.date_of_birth || 'N/A' }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ student.gender === 'M' ? 'Male' : student.gender === 'F' ? 'Female' : student.gender }}
+                {{ student.gender === 'M' ? 'Male' : student.gender === 'F' ? 'Female' : student.gender || 'N/A' }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                 <button
                   @click="removeStudentFromGroup(student)"
-                  :disabled="removingStudents.includes(student.id)"
-                  class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-red-100 text-red-600 hover:bg-red-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                  title="Remove from group"
+                  :disabled="isRemoving || removingStudents.includes(student.id)"
+                  class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-red-100 text-red-600 hover:bg-red-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  :title="isRemoving ? 'Processing...' : 'Remove from group'"
                 >
                   <div v-if="removingStudents.includes(student.id)" class="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
                   <X v-else class="w-4 h-4" />
@@ -219,6 +219,7 @@ const { getSectionById, getAllSections } = useSection();
 const studentsList = ref([]);
 const loading = ref(false);
 const removingStudents = ref([]);
+const isRemoving = ref(false); // Prevent multiple simultaneous removals
 
 // Computed properties for dynamic data resolution
 const resolvedGroupData = computed(() => {
@@ -262,17 +263,8 @@ const resolvedGroupData = computed(() => {
 
 // Enhanced student count with multiple sources
 const studentCount = computed(() => {
-  // Priority: actual loaded students > student_ids array > students array > 0
-  if (studentsList.value.length > 0) {
-    return studentsList.value.length;
-  }
-  if (props.group?.student_ids?.length) {
-    return props.group.student_ids.length;
-  }
-  if (props.group?.students?.length) {
-    return props.group.students.length;
-  }
-  return 0;
+  // Always prioritize the actual loaded students count after operations
+  return studentsList.value.length;
 });
 
 // Methods
@@ -284,6 +276,7 @@ const closeModal = () => {
 const resetData = () => {
   studentsList.value = [];
   removingStudents.value = [];
+  isRemoving.value = false;
 };
 
 // Load composable data on mount
@@ -307,17 +300,20 @@ const loadGroupStudents = async () => {
     const result = await GroupCRUD.getGroupStudents(props.group.id);
     if (result.success) {
       // Use the students data directly from the group
-      studentsList.value = result.data.map(student => ({
+      studentsList.value = result.data.map((student, index) => ({
+        id: student.id || student.user_id || `temp-${index}`, // Ensure we always have an ID
+        user_id: student.user_id || student.id,
         id_card: student.id_card || student.id,
         khmer_name: student.khmer_name || student.name,
         latin_name: student.latin_name || student.name,
+        full_name: student.full_name || student.khmer_name || student.latin_name,
         email: student.email,
-        date_of_birth: student.date_of_birth,
+        date_of_birth: student.date_of_birth || student.birth_date || 'N/A',
         gender: student.gender,
         pivot: student.pivot
       }));
       
-      console.log("Group students loaded:", studentsList.value);
+      console.log("Students loaded:", studentsList.value.length);
     } else {
       console.error("Failed to load group students:", result.error);
       showNotification("Failed to load group students", 'error');
@@ -330,55 +326,54 @@ const loadGroupStudents = async () => {
   }
 };
 
-const removeStudentFromGroup = async (student) => {
-  const studentName = student.full_name || student.khmer_name || student.latin_name || `Student #${student.id_card || student.id}`;
-  
-  if (!confirm(`Are you sure you want to remove "${studentName}" from this group?`)) {
-    return;
-  }
-
-  // Add to removing state
-  removingStudents.value.push(student.id);
-
+// Separate async function for the actual removal
+const performRemoval = async (studentId, userId, studentName) => {
   try {
-    // Remove student from group
-    const result = await GroupCRUD.removeStudentsFromGroup(props.group.id, [student.id]);
-    
+    const result = await GroupCRUD.removeStudentsFromGroup(props.group.id, [userId]);
+
     if (result.success) {
-      // Remove from local list
-      studentsList.value = studentsList.value.filter(s => s.id !== student.id);
+      // Update local state
+      studentsList.value = studentsList.value.filter(s => s.id !== studentId);
       
-      // Update the group's student_ids in the parent component
+      // Emit to parent
       emit("student-removed", {
         groupId: props.group.id,
-        studentId: student.id_card || student.id,
-        studentName: student.full_name || student.khmer_name || student.latin_name,
+        studentId: studentId,
+        studentName,
         remainingCount: studentsList.value.length
       });
 
-      const studentName = student.full_name || student.khmer_name || student.latin_name || `Student #${student.id}`;
-      showNotification(`${studentName} removed from group successfully`, 'success');
+      showNotification(`${studentName} removed`, 'success');
     } else {
-      console.error("Failed to remove student from group:", result.error);
-      showNotification("Failed to remove student from group", 'error');
+      showNotification("Failed to remove student", 'error');
     }
   } catch (error) {
-    console.error("Error removing student from group:", error);
-    showNotification("Error removing student from group", 'error');
+    showNotification("Error removing student", 'error');
   } finally {
-    // Remove from removing state
-    removingStudents.value = removingStudents.value.filter(id => id !== student.id);
+    // Cleanup
+    isRemoving.value = false;
+    removingStudents.value = removingStudents.value.filter(id => id !== studentId);
   }
 };
 
-const formatDate = (dateString) => {
-  if (!dateString) return 'N/A';
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-GB', { 
-    day: 'numeric', 
-    month: 'short', 
-    year: 'numeric' 
-  });
+const removeStudentFromGroup = (student) => {
+  // Immediate validation and return
+  if (isRemoving.value || !student?.id || !props.group?.id) return;
+  
+  const studentName = student.khmer_name || student.latin_name || `Student #${student.id_card}`;
+  const studentId = student.id;
+  const userId = student.user_id || student.id;
+
+  // Quick confirm - if cancelled, return immediately
+  if (!confirm(`Remove "${studentName}"?`)) return;
+
+  // Immediate UI state update
+  isRemoving.value = true;
+  if (!removingStudents.value) removingStudents.value = [];
+  removingStudents.value.push(studentId);
+
+  // Schedule async work for next tick
+  setTimeout(() => performRemoval(studentId, userId, studentName), 0);
 };
 
 // Watch for modal open/close and group changes

@@ -27,7 +27,12 @@
                 <!-- Photo + name -->
                 <div class="flex lg:block items-center gap-4">
                   <div class="w-[120px] h-[140px] rounded-md overflow-hidden border bg-white">
-                    <img v-if="student.photo_url" :src="student.photo_url" class="w-full h-full object-cover" alt="Photo" />
+                    <img
+                      v-if="student?.profile_picture || student?.photo_url || student?.user_detail?.profile_picture"
+                      :src="`https://ccunlms.com/api_smis_hospital/storage/${student.profile_picture}`"
+                      class="w-full h-full object-cover"
+                      alt="Student photo"
+                    />
                   </div>
                 </div>
 
@@ -261,7 +266,6 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { X, ChevronLeft, Clock, User2, GraduationCap } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
-import { formatDateForDisplay } from '@/lib/dateUtils.js'
 // Import composables for departments, programs, and sections
 import { useDepartment } from "@/stores/global/useDepartment.js";
 import { useProgram } from "@/stores/global/useProgram.js";
@@ -398,9 +402,52 @@ const openYear = (y) => (activeYear.value = y)
 watch(() => student.value, () => { activeYear.value = '' })
 
 /* Utilities */
-/* Utilities */
 const fmtDate = (d) => {
-  return formatDateForDisplay(d) || ''
+  if (!d) return '';
+  try {
+    let dateValue = d;
+    
+    // Handle different date formats from backend
+    // If it's in DD-MM-YYYY format, convert to a proper date
+    if (typeof dateValue === 'string' && dateValue.includes('-')) {
+      const parts = dateValue.split('-');
+      if (parts.length === 3 && parts[2].length === 4) {
+        // Assume DD-MM-YYYY format, convert to MM/DD/YYYY for Date parsing
+        const day = parts[0];
+        const month = parts[1];
+        const year = parts[2];
+        dateValue = `${month}/${day}/${year}`;
+      }
+    }
+    // If it's in DD/MM/YYYY format, convert to MM/DD/YYYY for Date parsing
+    else if (typeof dateValue === 'string' && dateValue.includes('/')) {
+      const parts = dateValue.split('/');
+      if (parts.length === 3) {
+        // Check if it's DD/MM/YYYY (day > 12 or month <= 12)
+        const first = parseInt(parts[0]);
+        const second = parseInt(parts[1]);
+        if (first > 12 || (first <= 12 && second <= 12 && parts[2].length === 4)) {
+          // Assume DD/MM/YYYY format, convert to MM/DD/YYYY
+          dateValue = `${parts[1]}/${parts[0]}/${parts[2]}`;
+        }
+      }
+    }
+    
+    const date = new Date(dateValue);
+    if (!isNaN(date.getTime())) {
+      return date.toLocaleDateString('en-GB', { 
+        day: '2-digit', 
+        month: '2-digit', 
+        year: 'numeric' 
+      });
+    } else {
+      // If date parsing fails, return the original value
+      return d;
+    }
+  } catch (error) {
+    console.error('Error formatting date:', error);
+    return d; // Return original value if formatting fails
+  }
 }
 </script>
 
