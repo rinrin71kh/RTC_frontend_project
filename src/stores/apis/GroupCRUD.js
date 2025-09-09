@@ -4,6 +4,17 @@ import api from './axios.js'
 // Use the backend API endpoint for groups (adjust as needed for your backend)
 const GROUPS_ENDPOINT = '/groups';
 
+// Helper function to resolve user_id from student data (similar to StudentCRUD)
+function resolveUserId(target) {
+  if (typeof target === 'string' || typeof target === 'number') {
+    return target; // Assume it's already a user_id
+  }
+  if (typeof target === 'object' && target !== null) {
+    return target.user_id ?? target.id ?? null;
+  }
+  return null;
+}
+
 /**
  * Group CRUD Operations API
  */
@@ -142,8 +153,8 @@ export const GroupCRUD = {
     try {
       console.log('Creating group with students:', groupData);
       
-      // Extract student IDs from students array
-      const studentIds = groupData.students ? groupData.students.map(student => student.id) : []
+      // Extract student user_ids from students array using the helper function
+      const studentUserIds = groupData.students ? groupData.students.map(resolveUserId).filter(id => id !== null) : []
       
       // Prepare group data for creation
       const groupToCreate = {
@@ -175,17 +186,17 @@ export const GroupCRUD = {
       // Create the group first
       const response = await api.post('/groups/create_group', groupToCreate)
       
-      if (response.data && studentIds.length > 0) {
+      if (response.data && studentUserIds.length > 0) {
         // If group was created successfully and we have students, assign them
         const groupId = response.data.id || response.data.group?.id || response.data.data?.id;
-        console.log('Group created with ID:', groupId, 'Now assigning students:', studentIds);
+        console.log('Group created with ID:', groupId, 'Now assigning students:', studentUserIds);
         
         if (groupId) {
           try {
             // Use the assign_multiple_users endpoint to add students
             await api.post(`/groups/assign_multiple_users`, {
               group_id: groupId,
-              id: studentIds
+              id: studentUserIds
             });
             console.log('Students assigned successfully');
           } catch (assignError) {
@@ -200,8 +211,8 @@ export const GroupCRUD = {
       return {
         success: true,
         data: response.data,
-        message: studentIds.length > 0 
-          ? `Group created successfully with ${studentIds.length} students` 
+        message: studentUserIds.length > 0 
+          ? `Group created successfully with ${studentUserIds.length} students` 
           : 'Group created successfully'
       }
     } catch (error) {
@@ -242,13 +253,27 @@ export const GroupCRUD = {
 
   /**
    * ASSIGN MULTIPLE USERS TO GROUP
-   * Uses the assign_multiple_users endpoint to add students to a group
+   * Uses the assign_students endpoint to add students to a group
    * @param {string} groupId - The group's ID
-   * @param {Array<string>} userIds - Array of user/student IDs to assign
+   * @param {Array<string|Object>} students - Array of user/student IDs or student objects to assign
    * @returns {Promise<Object>} Assignment result
    */
-  async assignMultipleUsers(groupId, userIds) {
+  async assignMultipleUsers(groupId, students) {
     try {
+      // Convert all students to user_ids using the helper function
+      const userIds = students.map(resolveUserId).filter(id => id !== null);
+      
+      if (userIds.length === 0) {
+        return {
+          success: false,
+          data: null,
+          error: 'No valid user IDs found in provided student data',
+          message: 'Could not resolve user IDs from provided student data'
+        };
+      }
+
+      console.log('Assigning students to group:', { groupId, userIds });
+
       const response = await api.post('/groups/assign_students', {
         group_id: groupId,
         id: userIds
@@ -260,6 +285,7 @@ export const GroupCRUD = {
         message: `Successfully assigned ${userIds.length} students to group`
       }
     } catch (error) {
+      console.error('Error assigning students to group:', error.response?.data || error.message);
       return {
         success: false,
         data: null,
@@ -273,13 +299,13 @@ export const GroupCRUD = {
    * ADD STUDENTS TO GROUP
    * Adds students to an existing group
    * @param {string} groupId - The group's ID
-   * @param {Array<string>} studentIds - Array of student IDs to add
+   * @param {Array<string|Object>} students - Array of student IDs or student objects to add
    * @returns {Promise<Object>} Updated group object
    */
-  async addStudentsToGroup(groupId, studentIds) {
+  async addStudentsToGroup(groupId, students) {
     try {
-      // Use the new assignMultipleUsers function
-      return await this.assignMultipleUsers(groupId, studentIds);
+      // Use the assignMultipleUsers function with proper user ID resolution
+      return await this.assignMultipleUsers(groupId, students);
     } catch (error) {
       return {
         success: false,
@@ -292,20 +318,57 @@ export const GroupCRUD = {
 
   /**
    * REMOVE STUDENTS FROM GROUP
-   * Removes students from a group
+   * Removes students from a group using user_id and group_id
    * @param {string} groupId - The group's ID
-   * @param {Array<string>} studentIds - Array of student IDs to remove
+   * @param {Array<string|Object>} students - Array of student IDs, user_ids, or student objects to remove
    * @returns {Promise<Object>} Updated group object
    */
-  async removeStudentsFromGroup(groupId, studentIds) {
+  async removeStudentsFromGroup(groupId, students) {
     try {
-      const response = await api.patch(`/groups/remove_student_from_group/${groupId}`, { student_ids: studentIds })
+      // Helper function to resolve user_id from student data
+      const resolveUserId = (student) => {
+        if (typeof student === 'string' || typeof student === 'number') {
+          return student; // Assume it's already a user_id
+        }
+        if (typeof student === 'object' && student !== null) {
+          return student.user_id ?? student.id ?? null;
+        }
+        return null;
+      };
+
+      // Convert all students to user_ids
+      const userIds = students.map(resolveUserId).filter(id => id !== null);
+      
+      if (userIds.length === 0) {
+        return {
+          success: false,
+          data: null,
+          error: 'No valid user IDs found in provided student data',
+          message: 'Could not resolve user IDs from provided student data'
+        };
+      }
+
+      console.log('Removing students from group:', { groupId, userIds });
+
+      // Make individual API calls for each student (backend expects individual requests)
+      const removePromises = userIds.map(userId => 
+        api.delete('/groups/remove_student_from_group', {
+          data: {
+            user_id: userId,
+            group_id: groupId
+          }
+        })
+      );
+
+      await Promise.all(removePromises);
+      
       return {
         success: true,
-        data: response.data,
-        message: 'Students removed from group successfully'
+        data: null,
+        message: `Successfully removed ${userIds.length} student(s) from group`
       }
     } catch (error) {
+      console.error('Error removing students from group:', error.response?.data || error.message);
       return {
         success: false,
         data: null,

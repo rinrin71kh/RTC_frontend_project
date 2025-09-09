@@ -279,8 +279,9 @@ const closeEditModal = () => {
 const handleEditSave = async (updatedStudent) => {
   try {
     // Add better error handling and user feedback
+    // Use user_id for update operations instead of id
     const result = await StudentCRUD.updateStudent(
-      updatedStudent.id,
+      updatedStudent.user_id || updatedStudent.id,
       updatedStudent
     );
     if (result.success) {
@@ -308,7 +309,8 @@ const handleEditSave = async (updatedStudent) => {
 
 const handlePromoteStudent = async (promotionData) => {
   try {
-    const result = await StudentCRUD.patchStudent(promotionData.id, {
+    // Use user_id for patch operations instead of id
+    const result = await StudentCRUD.patchStudent(promotionData.user_id || promotionData.id, {
       academic_year: promotionData.academic_year,
       promotion: promotionData.promotion,
     });
@@ -494,6 +496,14 @@ const filteredRows = computed(() => {
       list = list.filter((r) => r.sub_department_id === sectionId);
     }
   }
+
+  if (filters.value.program !== "All") {
+    const programId = getProgramIdByName(filters.value.program);
+    if (programId !== null) {
+      list = list.filter((r) => r.program_id === programId);
+    }
+  }
+
   if (filters.value.origin !== "All")
     list = list.filter(
       (r) =>
@@ -551,7 +561,8 @@ function edit(row) {
 
 const remove = async (row) => {
   try {
-    const result = await StudentCRUD.deleteStudent(row.id);
+    // Use user_id for deletion instead of id
+    const result = await StudentCRUD.deleteStudent(row.user_id || row.id);
     if (result.success) {
       // Remove from local data
       rows.value = rows.value.filter((r) => r.id !== row.id);
@@ -632,6 +643,7 @@ function exportCsv() {
     "Latin Fullname",
     "DOB",
     "Gender",
+    "Program",
     "Department",
     "Section",
   ];
@@ -641,8 +653,9 @@ function exportCsv() {
     r.latin_name,
     r.date_of_birth,
     r.gender,
-    r.department_id,
-    r.sub_department_id,
+    r.program_name || r.program_id,
+    r.department_name || r.department_id,
+    r.sub_department_id || r.section || "N/A",
   ]);
   const csv = [header, ...body]
     .map((r) => r.map((x) => `"${String(x).replaceAll('"', '""')}"`).join(","))

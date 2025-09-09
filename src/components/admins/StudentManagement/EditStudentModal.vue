@@ -82,26 +82,27 @@
                   <div class="grid grid-cols-1 md:grid-cols-[160px_1fr] gap-4">
                     <!-- Photo -->
                     <div class="flex flex-col items-center">
-                      <div
-                        class="w-[120px] h-[150px] border rounded-md overflow-hidden bg-gray-100"
-                      >
+                      <div class="w-[120px] h-[150px] border rounded-md overflow-hidden bg-gray-100">
                         <img
-                          v-if="form.photo_url"
-                          :src="form.photo_url"
+                          v-if="previewSrc"
+                          :src="previewSrc"
                           class="w-full h-full object-cover"
                           alt="Photo preview"
                         />
+                        <div v-else class="w-full h-full grid place-items-center text-xs text-gray-400">
+                          No photo
+                        </div>
                       </div>
                       <label
-                        class="mt-2 inline-flex items-center justify-center px-3 py-1.5 rounded-md border cursor-pointer text-sm"
-                      >
-                        <input
-                          type="file"
-                          accept="image/*"
-                          class="hidden"
-                          @change="onPhotoChange"
-                        />
-                        Choose File
+                          class="mt-2 inline-flex items-center justify-center px-3 py-1.5 rounded-md border cursor-pointer text-sm"
+                        >
+                          <input
+                            type="file"
+                            accept="image/*"
+                            class="hidden"
+                            @change="onPhotoChange"
+                          />
+                          Choose File
                       </label>
                     </div>
 
@@ -698,8 +699,6 @@ import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
 import { useDepartment } from "@/stores/global/useDepartment.js";
 import { useProgram } from "@/stores/global/useProgram.js";
 import { useSection } from "@/stores/global/useSection.js";
-// Import date utilities
-import { convertToApiDateFormat, isValidPastDate, formatDateForInput } from "@/lib/dateUtils.js";
 
 /** Props / Emits */
 const props = defineProps({
@@ -728,6 +727,7 @@ const emit = defineEmits(["update:modelValue", "save", "promote"]);
 const open = computed(() => props.modelValue);
 const close = () => emit("update:modelValue", false);
 
+
 /** Tabs / sections */
 const topTab = ref("general"); // 'general' | 'academic'
 const basicOpen = ref(true);
@@ -753,6 +753,8 @@ const provinces = computed(() => {
 
 /** Form (clone of incoming student) */
 const blank = () => ({
+  id: "",
+  user_id: "",
   id_card: "",
   khmer_name: "",
   latin_name: "",
@@ -792,11 +794,48 @@ const blank = () => ({
   redoubles: [],
   scholarships: "",
   branch: props.branches[0] ?? "",
-  photo_url: "",
+  profile_picture: "",
   file: null,
 });
 
 const form = ref(blank());
+
+// Live preview for file or URL, with proper cleanup
+const objectUrl = ref("");
+
+const previewSrc = computed(() => {
+  // Prefer a selected file (temporary URL), else fall back to any URL
+  if (form.value.file instanceof File && objectUrl.value) return objectUrl.value;
+  
+  // Handle backend image URL format similar to ViewStudentModal
+  if (form.value.profile_picture && form.value.profile_picture.startsWith('data:')) {
+    return form.value.profile_picture; // Base64 image from file reader
+  }
+  
+  if (form.value.profile_picture || props.student?.profile_picture || props.student?.photo_url) {
+    const imageFile = form.value.profile_picture || props.student?.profile_picture || props.student?.photo_url;
+    // If it's already a full URL, return as is
+    if (imageFile.startsWith('http')) {
+      return imageFile;
+    }
+    // Otherwise, construct the full URL like in ViewStudentModal
+    return `https://ccunlms.com/api_smis_hospital/storage/${imageFile}`;
+  }
+  
+  return "";
+});
+
+// Recompute object URL whenever file changes
+watch(() => form.value.file, (f) => {
+  if (objectUrl.value) URL.revokeObjectURL(objectUrl.value);
+  objectUrl.value = f instanceof File ? URL.createObjectURL(f) : "";
+});
+
+// Revoke when component unmounts
+onBeforeUnmount(() => {
+  if (objectUrl.value) URL.revokeObjectURL(objectUrl.value);
+});
+
 
 // Use composables for departments, programs, and sections
 const {
@@ -820,17 +859,17 @@ const {
   loading: sectionLoading
 } = useSection();
 
-// Watch for data loading and log when available
+// Watch for data loading
 watch(departments, (newDepts) => {
-  console.log('Departments updated:', newDepts);
+  // Departments updated
 }, { immediate: true });
 
 watch(programs, (newPrograms) => {
-  console.log('Programs updated:', newPrograms);
+  // Programs updated
 }, { immediate: true });
 
 watch(subDepartments, (newSections) => {
-  console.log('Sections updated:', newSections);
+  // Sections updated
 }, { immediate: true });
 
 // Computed properties for loading states and data availability
@@ -844,26 +883,21 @@ const hasDataLoaded = computed(() => {
 
 // Ensure data is reactive and available
 const departmentsList = computed(() => {
-  console.log('Computing departments list:', departments.value);
   return Array.isArray(departments.value) ? departments.value : [];
 });
 
 const programsList = computed(() => {
-  console.log('Computing programs list:', programs.value);
   return Array.isArray(programs.value) ? programs.value : [];
 });
 
 const sectionsList = computed(() => {
-  console.log('Computing sections list:', subDepartments.value);
   return Array.isArray(subDepartments.value) ? subDepartments.value : [];
 });
 
 // Load all data when component mounts
 onMounted(async () => {
   try {
-    console.log('Loading departments, programs, and sections...');
-    
-    const results = await Promise.allSettled([
+    await Promise.allSettled([
       getAllDepartments().catch(err => {
         console.error('Failed to load departments:', err);
         return { success: false, error: err };
@@ -877,13 +911,6 @@ onMounted(async () => {
         return { success: false, error: err };
       })
     ]);
-    
-    console.log('Data loading results:', results);
-    console.log('Final data state:', {
-      departments: departments?.value,
-      programs: programs?.value,
-      subDepartments: subDepartments?.value
-    });
   } catch (error) {
     console.error('Failed to load data:', error);
   }
@@ -898,110 +925,149 @@ watch(
     const base = blank();
     const data = JSON.parse(JSON.stringify(props.student || {}));
     
-    console.log('Received student data:', data);
-    
-    // Format date_of_birth for HTML date input (yyyy-MM-dd format)
-    if (data.date_of_birth) {
-      data.date_of_birth = formatDateForInput(data.date_of_birth);
+    // Handle profile picture from student data
+    if (props.student?.profile_picture) {
+      data.profile_picture = props.student.profile_picture;
+    } else if (props.student?.photo_url) {
+      data.profile_picture = props.student.photo_url;
+    } else if (props.student?.user_detail?.profile_picture) {
+      data.profile_picture = props.student.user_detail.profile_picture;
     }
     
-    console.log('Processed student data:', data);
+    // Convert date format for HTML date input (expects YYYY-MM-DD)
+    if (data.date_of_birth) {
+      try {
+        // Handle different date formats from backend
+        let dateValue = data.date_of_birth;
+        
+        // If it's in DD-MM-YYYY format, convert to YYYY-MM-DD
+        if (typeof dateValue === 'string' && dateValue.includes('-')) {
+          const parts = dateValue.split('-');
+          if (parts.length === 3 && parts[2].length === 4) {
+            // Assume DD-MM-YYYY format
+            const day = parts[0].padStart(2, '0');
+            const month = parts[1].padStart(2, '0');
+            const year = parts[2];
+            dateValue = `${year}-${month}-${day}`;
+          }
+        }
+        // If it's in DD/MM/YYYY format, convert to YYYY-MM-DD
+        else if (typeof dateValue === 'string' && dateValue.includes('/')) {
+          const parts = dateValue.split('/');
+          if (parts.length === 3) {
+            // Assume DD/MM/YYYY format
+            const day = parts[0].padStart(2, '0');
+            const month = parts[1].padStart(2, '0');
+            const year = parts[2];
+            dateValue = `${year}-${month}-${day}`;
+          }
+        } 
+        // If it's already a valid date string, try to parse and format
+        else if (dateValue) {
+          const date = new Date(dateValue);
+          if (!isNaN(date.getTime())) {
+            // Format as YYYY-MM-DD for HTML date input
+            dateValue = date.toISOString().split('T')[0];
+          }
+        }
+        
+        data.date_of_birth = dateValue;
+      } catch (error) {
+        console.error('Error converting date:', error);
+        data.date_of_birth = data.date_of_birth; // Keep original if conversion fails
+      }
+    }
     
     form.value = { ...base, ...data };
   },
   { immediate: true, deep: true }
 );
 
-/** Save / Promote */
-const emitSave = () => {
-  // Create a new formData object
+const emitSave = async () => {
+  // Clone current form
   const formData = { ...form.value };
 
-  // Ensure required fields are set with proper fallbacks
-  formData.name = formData.latin_name || formData.khmer_name || 'Unknown Student'; // backend requires name field
+  // 🔐 Ensure we have user_id and id
+  formData.user_id =
+    formData.user_id ??
+    props.student?.user_id ??
+    props.student?.id ??
+    null;
+  formData.id = formData.id ?? props.student?.id ?? null;
+
+  if (!formData.user_id) {
+    alert('Missing user_id for update. Please reload the student and try again.');
+    return;
+  }
+
+  // Required fallbacks
+  formData.name = formData.latin_name || formData.khmer_name || 'Unknown Student';
   formData.latin_name = formData.latin_name || '';
   formData.khmer_name = formData.khmer_name || '';
   formData.gender = formData.gender || '';
+  formData.date_of_birth = formData.date_of_birth || '';
   formData.email = formData.email || '';
   formData.phone_number = formData.phone_number || '';
   formData.department_id = formData.department_id || '';
   formData.sub_department_id = formData.sub_department_id || '';
   formData.program_id = formData.program_id || '';
   formData.academic_year = formData.academic_year || '';
-
-  // Ensure we have an id field (either id or id_card)
-  formData.id = formData.id || props.modelValue?.id;
-  
-  // Add default values for fields that might be required by backend
   formData.role_key = formData.role_key || 'Student';
   formData.id_prefix = formData.id_prefix || 'e';
 
-  // Format date of birth if present
-  if (formData.date_of_birth) {
-    const formattedDate = convertToApiDateFormat(formData.date_of_birth);
-    
-    if (!formattedDate) {
-      alert('Invalid date format. Please use dd/mm/yyyy format');
-      return;
-    }
-    
-    // Validate the date is not in the future
-    if (!isValidPastDate(formattedDate)) {
-      alert('Date of birth cannot be in the future');
-      return;
-    }
-    
-    formData.date_of_birth = formattedDate;
-  }
-
-  // Handle file upload
-  if (form.value.file) {
-    formData.file = form.value.file;
-    // Keep the photo_url for preview only
-  }
-
-  // If we have latin_name, split it into first and last name
+  // Split latin_name into first/last
   if (formData.latin_name) {
-    const nameParts = formData.latin_name.trim().split(" ");
-    if (nameParts.length >= 2) {
-      formData.last_name = nameParts[0];
-      formData.first_name = nameParts.slice(1).join(" ");
+    const parts = formData.latin_name.trim().split(' ');
+    if (parts.length >= 2) {
+      formData.last_name = parts[0];
+      formData.first_name = parts.slice(1).join(' ');
     }
   }
 
-  // Validate required fields - check both existence and non-empty values
+  // ✅ Validate required fields
   const requiredFields = [
-    'name',
-    'latin_name',
-    'khmer_name',
-    'gender',
-    'email',
-    'phone_number',
-    'department_id',
-    'sub_department_id',
-    'program_id',
-    'academic_year'
+    'name','latin_name','khmer_name','gender','email','phone_number',
+    'department_id','sub_department_id','program_id','academic_year'
   ];
-
-  const missingFields = requiredFields.filter(field => !formData[field] || formData[field].toString().trim() === '');
-  if (missingFields.length > 0) {
-    alert(`Please fill in all required fields: ${missingFields.join(', ')}`);
+  const missing = requiredFields.filter(f => !formData[f] || String(formData[f]).trim() === '');
+  if (missing.length) {
+    alert(`Please fill in all required fields: ${missing.join(', ')}`);
     return;
   }
-
-  // Additional validation for name field specifically
   if (!formData.name || formData.name.trim() === '') {
     alert('Name field is required and cannot be empty');
     return;
   }
 
-  // Log the data being sent
-  console.log('Sending update data:', formData);
+  // ---- Normalize image fields BEFORE emitting ----
+  const isFileLike = v => v && typeof v === 'object' && (v instanceof File || v instanceof Blob);
+  if (isFileLike(formData.profile_picture)) {
+    // User picked a NEW file → send as `file`, not as `profile_picture`
+    formData.file = formData.profile_picture;
+    delete formData.profile_picture;
+  } else {
+    // No new file → ensure we DO NOT emit profile_picture at all (avoid sending a URL string)
+    delete formData.profile_picture;
+  }
 
-  emit("save", formData);
+  console.log('💾 Edit save - form data before emit:', {
+    user_id: formData.user_id,
+    file: formData.file,
+    // profile_picture: formData.profile_picture,
+    profile_picture: undefined,
+    hasFile: formData.file instanceof File,
+    // hasProfilePicture: !!formData.profile_picture
+    hasProfilePicture: false,
+  });
+
+  // Hand back to parent for actual API call
+  emit('save', formData);
 };
+
+
 const emitPromote = () =>
   emit("promote", {
+    user_id: form.value.user_id || props.student?.user_id || props.student?.id,
     id_card: form.value.id_card,
     promotion: form.value.promotion,
     academic_year: form.value.academic_year,
@@ -1010,17 +1076,20 @@ const emitPromote = () =>
 /** Image preview */
 const onPhotoChange = (e) => {
   const file = e.target.files?.[0];
-  if (!file) {
-    // User canceled file selection
-    e.target.value = '';
-    return;
-  }
+  e.target.value = ""; // reset input so picking same file again still triggers change
+
+  if (!file) return;
+  
+  console.log('📸 Edit modal - Photo change started:', {
+    fileName: file.name,
+    fileSize: file.size,
+    fileType: file.type
+  });
   
   // Validate file type using a more specific check
   const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
   if (!allowedTypes.includes(file.type)) {
     alert('Please select a valid image file (JPEG, PNG, GIF, or WebP)');
-    e.target.value = ''; // Clear the file input
     return;
   }
   
@@ -1028,7 +1097,7 @@ const onPhotoChange = (e) => {
   const maxSize = 2 * 1024 * 1024; // 2MB in bytes
   if (file.size > maxSize) {
     alert('Image size should be less than 2MB');
-    e.target.value = ''; // Clear the file input
+    e.target.value = '';
     return;
   }
 
@@ -1042,13 +1111,14 @@ const onPhotoChange = (e) => {
     const img = new Image();
     img.onload = () => {
       // Store the preview URL
-      form.value.photo_url = reader.result;
+      form.value.profile_picture = reader.result;
+      console.log('📸 Edit modal - Photo preview created successfully');
     };
     img.onerror = () => {
       alert('The selected file is not a valid image');
       e.target.value = '';
       form.value.file = null;
-      form.value.photo_url = '';
+      form.value.profile_picture = '';
     };
     img.src = reader.result;
   };
@@ -1056,7 +1126,7 @@ const onPhotoChange = (e) => {
     alert('Error reading file');
     e.target.value = '';
     form.value.file = null;
-    form.value.photo_url = '';
+    form.value.profile_picture = '';
   };
   reader.readAsDataURL(file);
 };

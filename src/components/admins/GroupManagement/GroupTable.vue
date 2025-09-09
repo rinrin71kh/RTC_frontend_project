@@ -38,7 +38,9 @@
 		
 		<!-- Students count slot -->
 		<template #column-students="{ row }">
-			<span class="font-semibold">{{ row.student_ids ? row.student_ids.length : 0 }}</span>
+			<div class="flex justify-center">
+				<span class="text-gray-900 font-semibold text-lg">{{ getStudentCount(row) }}</span>
+			</div>
 		</template>
 		<!-- Created date slot -->
 		<template #column-created_at="{ value }">
@@ -142,6 +144,23 @@ const columns = [
 	{ key: 'students', label: 'Students' },
 	{ key: 'created_at', label: 'Created Date', type: 'date' },
 ];
+
+// Helper function to get student count from different data structures
+function getStudentCount(group) {
+	// Try multiple data sources to get the most accurate count
+	if (group.students && Array.isArray(group.students)) {
+		return group.students.length;
+	}
+	if (group.student_ids && Array.isArray(group.student_ids)) {
+		return group.student_ids.length;
+	}
+	// Fallback to explicit count field if available
+	if (typeof group.student_count === 'number') {
+		return group.student_count;
+	}
+	// Default to 0
+	return 0;
+}
 
 function formatDate(dateString) {
 	if (!dateString) return 'N/A';

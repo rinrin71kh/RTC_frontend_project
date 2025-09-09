@@ -44,7 +44,7 @@
                 :key="group.id"
                 :value="group"
               >
-                {{ group.name }} - {{ group.department }} {{ group.section ? `(${group.section})` : '' }}
+                {{ group.name }} {{ group.department }} {{ group.section ? `(${group.section})` : '' }}
               </option>
             </select>
             <ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
