@@ -173,7 +173,11 @@
                     <input v-model.number="pracS" @input="syncPracticeFromHMS" type="number" min="0" max="59" class="w-20 rounded-lg border px-3 py-2.5" placeholder="s" />
                   </div>
 
-                  <p v-if="errors.practice_hours" class="text-xs text-red-600">{{ errors.practice_hours }}</p>
+                  <!-- Live rule: practice must not exceed total -->
+                  <p v-if="practiceExceedsTotal" class="text-xs text-red-600">
+                    Practice time cannot be greater than total time.
+                  </p>
+                  <p v-else-if="errors.practice_hours" class="text-xs text-red-600">{{ errors.practice_hours }}</p>
                 </div>
 
                 <!-- Description -->
@@ -260,7 +264,11 @@
             <button class="rounded-md bg-red-500 hover:bg-red-600 text-white px-4 py-2.5" @click="close" :disabled="submitting">
               Cancel
             </button>
-            <button class="rounded-md bg-[#235AA6] hover:bg-[#1e4a94] text-white px-4 py-2.5 inline-flex items-center gap-2 disabled:opacity-60" @click="submit" :disabled="submitting">
+            <button
+              class="rounded-md bg-[#235AA6] hover:bg-[#1e4a94] text-white px-4 py-2.5 inline-flex items-center gap-2 disabled:opacity-60"
+              @click="submit"
+              :disabled="submitting || practiceExceedsTotal"
+            >
               <span v-if="submitting" class="animate-pulse">Saving…</span>
               <span v-else>Save</span>
             </button>
@@ -397,18 +405,21 @@ function addGradebook () { gradebooks.value.push({ name: 'New Item', percent: 0 
 function removeGradebook (i) { gradebooks.value.splice(i, 1) }
 const totalPercent = computed(() => gradebooks.value.reduce((s, g) => s + (Number(g.percent) || 0), 0))
 
+/* 🔴 Rule: practice must not exceed total */
+const practiceExceedsTotal = computed(() => {
+  const total = Number(form.value.total_hours) || 0
+  const prac  = Number(form.value.practice_hours) || 0
+  return prac > total
+})
+
 /* watches */
 watch(() => props.subject, (v) => {
   const norm = normalizeIncoming(v)
   form.value = norm
-  // gradebooks
   gradebooks.value = norm.gradebooks?.length ? norm.gradebooks : [{ name: 'Attendance', percent: 10 }, { name: 'Midterm', percent: 40 }, { name: 'Final', percent: 50 }]
-  // credit input
   creditInput.value = form.value.credit !== '' && form.value.credit != null ? String(form.value.credit) : ''
-  // hydrate sub-dept label (if we already loaded them)
   const sd = subDepartments.value.find(s => String(s.id) === String(form.value.sub_department_id))
   selectedSubDeptLabel.value = sd?.name || ''
-  // times
   syncTotalToHMS()
   syncPracticeToHMS()
 }, { immediate: true })
@@ -428,10 +439,10 @@ function validate () {
   if (form.value.credit === '' || form.value.credit == null) e.credit = 'Credit is required'
   if (form.value.total_hours === '' || form.value.total_hours == null) e.total_hours = 'Total hour is required'
   if (form.value.practice_hours === '' || form.value.practice_hours == null) e.practice_hours = 'Practice hour is required'
+  if (practiceExceedsTotal.value) e.practice_hours = 'Practice time cannot be greater than total time'
   if (!form.value.sub_department_id) e.sub_department_id = 'Sub-Department is required'
   if (!form.value.program_id) e.program_id = 'Program is required'
 
-  // gradebooks
   if (!gradebooks.value.length) e.gradebooks = 'Add at least one grade item'
   if (gradebooks.value.some(g => !g.name?.trim())) e.gradebooks = 'Grade item name cannot be empty'
   if (totalPercent.value !== 100) e.gradebooks = 'Total percentage must equal 100%'
@@ -503,7 +514,6 @@ onMounted(async () => {
     __label: String(p.name ?? p.program_name ?? p.title ?? 'Program'),
   })).filter(p => Number.isFinite(p.__id))
 
-  // hydrate labels/times/credit after lists load
   const sd = subDepartments.value.find(s => String(s.id) === String(form.value.sub_department_id))
   selectedSubDeptLabel.value = sd?.name || ''
   syncTotalToHMS(); syncPracticeToHMS()

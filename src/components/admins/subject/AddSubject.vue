@@ -189,7 +189,11 @@
                     <input v-model.number="pracS" @input="syncPracticeFromHMS" type="number" min="0" max="59" class="w-20 rounded-lg border px-3 py-2.5" placeholder="s" />
                   </div>
 
-                  <p v-if="errors.practice_hours" class="text-xs text-red-600">{{ errors.practice_hours }}</p>
+                  <!-- LIVE rule: practice cannot exceed total -->
+                  <p v-if="practiceExceedsTotal" class="text-xs text-red-600">
+                    Practice time cannot be greater than total time.
+                  </p>
+                  <p v-else-if="errors.practice_hours" class="text-xs text-red-600">{{ errors.practice_hours }}</p>
                 </div>
 
                 <!-- Description -->
@@ -249,7 +253,13 @@
           <!-- Footer -->
           <div class="px-6 py-4 border-t flex items-center justify-end gap-2 bg-gray-50">
             <button class="rounded-md bg-red-500 hover:bg-red-600 text-white px-4 py-2.5" @click="onClose" :disabled="submitting">Cancel</button>
-            <button class="rounded-md bg-[#235AA6] hover:bg-[#1e4a94] text-white px-4 py-2.5 inline-flex items-center gap-2 disabled:opacity-60" @click="submit" :disabled="submitting">
+            <button
+              class="rounded-md bg-[#235AA6] hover:bg-[#1e4a94] text-white px-4 py-2.5 inline-flex items-center gap-2 disabled:opacity-60"
+              @click="submit"
+              :disabled="submitting || practiceExceedsTotal"
+              :aria-disabled="submitting || practiceExceedsTotal"
+              title="Save"
+            >
               <span v-if="submitting" class="animate-pulse">Saving…</span>
               <span v-else>Save</span>
             </button>
@@ -298,41 +308,30 @@ function removeGradebook (idx) { gradebooks.value.splice(idx, 1) }
 const totalPercent = computed(() => gradebooks.value.reduce((s, g) => s + (Number(g.percent) || 0), 0))
 
 /* CREDIT (input + suggestions) */
-const creditInput = ref('')            // raw string for the input
+const creditInput = ref('')
 const showCreditSuggest = ref(false)
 const creditSuggestions = computed(() => {
   const suggestions = new Set()
-
-  // Parse typed number loosely
   const raw = creditInput.value?.toString().trim()
   if (raw === '') return []
-
   const n = Number(raw)
   if (Number.isFinite(n) && n >= 0) {
-    // Floor to nearest integer for base; suggest base.00 and base.50
     const base = Math.floor(n)
-    suggestions.add(base)           // e.g., 1 -> 1.00
-    suggestions.add(base + 0.5)     //       -> 1.50
-
-    // If user is near the next integer, also suggest next.00 and next.50
+    suggestions.add(base)
+    suggestions.add(base + 0.5)
     const next = base + 1
     suggestions.add(next)
     suggestions.add(next + 0.5)
   }
-
-  // Always include a few common presets around small values
   ;[0.5, 1, 1.5, 2, 2.5, 3].forEach(v => suggestions.add(v))
-
-  // Return sorted unique numbers with .00/.50 precision only
   return Array.from(suggestions)
-    .filter(v => Math.abs(v * 2 - Math.round(v * 2)) < 1e-9) // keep .00 or .50
+    .filter(v => Math.abs(v * 2 - Math.round(v * 2)) < 1e-9)
     .sort((a, b) => a - b)
     .slice(0, 8)
 })
 function formatCredit(n) { const x = Number(n ?? 0); return Number.isFinite(x) ? x.toFixed(2) : '0.00' }
 function onCreditInput () {
   showCreditSuggest.value = true
-  // Keep form.credit in sync if the typed value is valid
   const v = Number(creditInput.value)
   form.value.credit = Number.isFinite(v) ? v : ''
 }
@@ -346,10 +345,7 @@ function applyCreditFromInput () {
   if (Number.isFinite(v)) form.value.credit = v
   showCreditSuggest.value = false
 }
-function hideCreditSuggest () {
-  // small delay so click on suggestion still registers
-  setTimeout(() => (showCreditSuggest.value = false), 120)
-}
+function hideCreditSuggest () { setTimeout(() => (showCreditSuggest.value = false), 120) }
 
 /* Sub-dept grouping */
 const groupedSubDepts = computed(() => {
@@ -451,6 +447,13 @@ function syncPracticeToHMS() {
   practiceHoursDecimal.value = m / 60
 }
 
+/* LIVE guard: practice must not exceed total */
+const practiceExceedsTotal = computed(() => {
+  const total = Number(form.value.total_hours) || 0
+  const prac  = Number(form.value.practice_hours) || 0
+  return prac > total
+})
+
 /* Submit / validate */
 function onClose () { subDeptOpen.value = false; emit('update:modelValue', false); emit('close') }
 function validate () {
@@ -460,6 +463,7 @@ function validate () {
   if (form.value.credit === '' || form.value.credit === null) e.credit = 'Credit is required'
   if (form.value.total_hours === '' || form.value.total_hours === null) e.total_hours = 'Total hour is required'
   if (form.value.practice_hours === '' || form.value.practice_hours === null) e.practice_hours = 'Practice hour is required'
+  if (practiceExceedsTotal.value) e.practice_hours = 'Practice time cannot be greater than total time'
   if (!form.value.sub_department_id) e.sub_department_id = 'Sub-Department is required'
   if (!form.value.program_id) e.program_id = 'Program is required'
   if (!gradebooks.value.length) e.gradebooks = 'Add at least one grade item'
@@ -518,7 +522,6 @@ watch(() => props.modelValue, async (open) => {
   errors.value = {}; userEditedCode.value = false
   await ensureSubjectCode()               // auto-generate on open
   syncTotalToHMS(); syncPracticeToHMS()   // initialize HMS view from minutes
-  // hydrate creditInput if editing later
   creditInput.value = form.value.credit !== '' && form.value.credit != null ? String(form.value.credit) : ''
 })
 

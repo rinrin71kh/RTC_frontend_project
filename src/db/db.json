@@ -1108,45 +1108,6 @@
       "totalHours": 60,
       "practiceHours": 30,
       "programId": 1001
-    },
-    {
-      "id": "c136",
-      "gradebooks": [
-        {
-          "name": "Attendance",
-          "percent": 10
-        },
-        {
-          "name": "Assignment",
-          "percent": 20
-        },
-        {
-          "name": "Homework",
-          "percent": 10
-        },
-        {
-          "name": "Midterm",
-          "percent": 20
-        },
-        {
-          "name": "Final Exam",
-          "percent": 40
-        }
-      ],
-      "subject_name": "Principles of Marketing1232323",
-      "sub_department_id": 12,
-      "subject_code": "IT100",
-      "total_hours": 720,
-      "practice_hours": 720,
-      "credit": 2,
-      "description": "112334442323",
-      "program_id": 1001,
-      "subjectName": "Principles of Marketing1232323",
-      "subDepartmentId": 12,
-      "subjectCode": "IT100",
-      "totalHours": 720,
-      "practiceHours": 720,
-      "programId": 1001
     }
   ],
   "programs": [
