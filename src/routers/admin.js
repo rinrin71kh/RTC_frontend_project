@@ -44,6 +44,12 @@ export const adminRoutes = [
         name: 'AdminDepartmentManagement',
         component: () => import('@/views/admins/DepartmentManagement.vue'),
       },
+       {
+        path: 'departments/:deptId',
+        name: 'AdminDepartmentDetails',
+        component: () => import('@/views/admins/DepartmentManagement.vue'),
+        props: true, // exposes route.params.deptId to the page if you want
+      },
       {
         path: 'subjects',
         name: 'AdminSubjectManagement',

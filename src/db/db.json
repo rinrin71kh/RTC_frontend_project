@@ -877,25 +877,6 @@
   ],
   "subDepartments": [
     {
-      "id": "12",
-      "code": "NS",
-      "name": "Network & Security",
-      "departmentId": 1,
-      "active": true
-    },
-    {
-      "code": "DS",
-      "name": "Data Science",
-      "description": "",
-      "departmentId": "1",
-      "active": true,
-      "subjectIds": [
-        "201"
-      ],
-      "updated_at": "2025-09-04T19:43:57.844Z",
-      "id": "13"
-    },
-    {
       "id": "21",
       "code": "MKT",
       "name": "Marketing",
@@ -952,44 +933,47 @@
       "active": true
     },
     {
-      "id": "8034",
+      "code": "123445",
+      "name": "sub department 1",
+      "description": "234",
+      "departmentId": "1",
+      "active": true,
+      "subjectIds": [
+        "201",
+        "301"
+      ],
+      "updated_at": "2025-09-08T09:47:57.421Z",
+      "id": "899f"
+    },
+    {
+      "id": "1d8f",
       "code": "123",
+      "name": "sub department 1",
+      "description": "dfdsfs",
+      "departmentId": "1",
+      "active": true,
+      "subjectIds": [
+        "202"
+      ]
+    },
+    {
+      "id": "391a",
+      "code": "ITC-01",
       "name": "hyel",
-      "description": "fdsfasfas",
+      "description": "Limits, derivatives, applications.",
+      "departmentId": "1",
       "active": true,
       "subjectIds": [
-        "301",
-        "202"
-      ]
-    },
-    {
-      "id": "1cd0",
-      "code": "hello",
-      "name": "123",
-      "description": "fdfafa",
-      "active": true,
-      "subjectIds": [
-        "401",
-        "202"
-      ]
-    },
-    {
-      "id": "4ec7",
-      "code": "122",
-      "name": "dfsdf",
-      "description": "fdsfaf",
-      "active": true,
-      "subjectIds": [
-        "202",
-        "201"
+        "cc65",
+        "301"
       ]
     }
   ],
   "subjects": [
     {
-      "subject_name": "Principles of Marketing123",
+      "subject_name": "Principles of Marketing12323",
       "sub_department_id": 21,
-      "subject_code": "BA110",
+      "subject_code": "BA11012",
       "total_hours": 90,
       "practice_hours": 15,
       "credit": 2,
@@ -1009,13 +993,13 @@
           "percent": 50
         }
       ],
-      "subjectName": "Principles of Marketing123",
+      "subjectName": "Principles of Marketing12323",
       "subDepartmentId": 21,
-      "subjectCode": "BA110",
+      "subjectCode": "BA11012",
       "totalHours": 90,
       "practiceHours": 15,
       "programId": 1002,
-      "updated_at": "2025-09-03T16:54:59.877Z",
+      "updated_at": "2025-09-08T09:46:17.117Z",
       "id": "201"
     },
     {
@@ -1087,14 +1071,7 @@
       "id": "301"
     },
     {
-      "subject_name": "Calculus I",
-      "sub_department_id": 13,
-      "subject_code": "MATH101",
-      "total_hours": 75,
-      "practice_hours": 30,
-      "credit": 4,
-      "description": "Limits, derivatives, applications.",
-      "program_id": 1002,
+      "id": "cc65",
       "gradebooks": [
         {
           "name": "Attendance",
@@ -1105,22 +1082,32 @@
           "percent": 20
         },
         {
+          "name": "Homework",
+          "percent": 10
+        },
+        {
           "name": "Midterm",
           "percent": 20
         },
         {
-          "name": "Final",
-          "percent": 50
+          "name": "Final Exam",
+          "percent": 40
         }
       ],
-      "subjectName": "Calculus I",
-      "subDepartmentId": 13,
-      "subjectCode": "MATH101",
-      "totalHours": 75,
+      "subject_name": "Principles of Marketing1232323",
+      "sub_department_id": 31,
+      "subject_code": "E100",
+      "total_hours": 60,
+      "practice_hours": 30,
+      "credit": 2,
+      "description": "ITC Department",
+      "program_id": 1001,
+      "subjectName": "Principles of Marketing1232323",
+      "subDepartmentId": 31,
+      "subjectCode": "E100",
+      "totalHours": 60,
       "practiceHours": 30,
-      "programId": 1002,
-      "updated_at": "2025-09-04T19:19:07.812Z",
-      "id": "401"
+      "programId": 1001
     }
   ],
   "programs": [
