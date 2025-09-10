@@ -412,9 +412,27 @@ async function confirmUnassignDepartment () {
   }
 }
 
-function openEditFor(p){ editingProgram.value = { ...p }; openEdit.value = true }
-function onCreated(newProgram){ fetchCatalog(); openCreate.value = false; if (newProgram?.id) defaultValue.value = `program-${newProgram.id}` }
-function onUpdated(){ fetchCatalog(); openEdit.value = false }
+/* OPEN EDIT: fetch the latest program payload so modal rehydrates correctly */
+async function openEditFor(p) {
+  try {
+    const id = p?.id ?? p
+    const res = await ProgramCRUD.getById(id)
+    editingProgram.value = res.success ? { ...res.data } : { ...p }
+  } catch {
+    editingProgram.value = { ...p }
+  }
+  openEdit.value = true
+}
+
+function onCreated(newProgram){
+  fetchCatalog()
+  openCreate.value = false
+  if (newProgram?.id) defaultValue.value = `program-${newProgram.id}`
+}
+function onUpdated(){
+  fetchCatalog()
+  openEdit.value = false
+}
 
 /* mount */
 onMounted(async () => {

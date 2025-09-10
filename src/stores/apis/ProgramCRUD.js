@@ -34,7 +34,8 @@ const fail = (error, fallback='Request failed') => {
 }
 
 const ProgramCRUD = {
-  /* Programs */
+  /* ---------------- Programs ---------------- */
+
   async listAll(params = {}) {
     try {
       const { data } = await api.get(ENDPOINTS.PROGRAMS, { params })
@@ -53,14 +54,24 @@ const ProgramCRUD = {
     }
   },
 
-  // ✅ NEW
+  // Create a program in json-server (now supports degree/duration, too)
   async create(payload) {
     try {
       const body = {
         code: payload.code ?? null,
         name: payload.name ?? '',
+        // keep these so the editor can rehydrate correctly later
+        degree_level: payload.degree_level ?? payload.degree ?? '',
+        duration_years: typeof payload.duration_years === 'number'
+          ? payload.duration_years
+          : (payload.duration ?? null),
+
         departmentIds: Array.isArray(payload.departmentIds) ? payload.departmentIds : [],
+        // You may store either the old 'semesters' or the canonical 'semestersByDepartment'
+        // Keep both keys harmlessly if you wish. Here we keep neither by default.
+        semestersByDepartment: Array.isArray(payload.semestersByDepartment) ? payload.semestersByDepartment : [],
         semesters: payload.semesters ?? { sem1: [], sem2: [] },
+
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       }
@@ -68,6 +79,28 @@ const ProgramCRUD = {
       return ok(data, 'Program created')
     } catch (e) {
       return fail(e, 'Failed to create program')
+    }
+  },
+
+  // NEW: update json-server copy (so listing/edit reopen sees latest metadata)
+  async update(id, payload) {
+    try {
+      const current = await api.get(`${ENDPOINTS.PROGRAMS}/${id}`).then(r => r.data).catch(() => ({}))
+      const body = {
+        ...current,
+        ...(payload || {}),
+        // Be lenient: accept both 'degree' and 'degree_level'
+        degree_level: payload?.degree_level ?? payload?.degree ?? current?.degree_level ?? '',
+        // Accept both 'duration' and 'duration_years'
+        duration_years: typeof payload?.duration_years === 'number'
+          ? payload.duration_years
+          : (typeof payload?.duration === 'number' ? payload.duration : (current?.duration_years ?? null)),
+        updated_at: new Date().toISOString(),
+      }
+      const { data } = await api.patch(`${ENDPOINTS.PROGRAMS}/${id}`, body)
+      return ok(data, 'Program updated')
+    } catch (e) {
+      return fail(e, `Failed to update program with ID: ${id}`)
     }
   },
 
@@ -80,7 +113,8 @@ const ProgramCRUD = {
     }
   },
 
-  /* Catalog */
+  /* ---------------- Catalog ---------------- */
+
   async listDepartments() {
     try {
       const { data } = await api.get(ENDPOINTS.DEPARTMENTS)
@@ -89,6 +123,7 @@ const ProgramCRUD = {
       return fail(e, 'Failed to fetch departments')
     }
   },
+
   async listSubDepartments() {
     try {
       const { data } = await api.get(ENDPOINTS.SUB_DEPARTMENTS)
@@ -97,6 +132,7 @@ const ProgramCRUD = {
       return fail(e, 'Failed to fetch sub-departments')
     }
   },
+
   async listProgramSubDepartments() {
     try {
       const { data } = await api.get(ENDPOINTS.PROGRAM_SUB_DEPARTMENTS)
@@ -106,7 +142,7 @@ const ProgramCRUD = {
     }
   },
 
-  // ✅ NEW helper: set programId on each selected department
+  // helper: set programId on each selected department
   async attachDepartments(programId, departmentIds = []) {
     try {
       const tasks = departmentIds.map((id) =>
