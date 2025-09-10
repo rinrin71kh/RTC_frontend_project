@@ -164,13 +164,13 @@
                         </AlertDialogContent>
                       </AlertDialog>
 
-                      <button
+                     <!-- <button
                         class="inline-flex h-8 w-8 items-center justify-center rounded bg-blue-500 text-white hover:bg-blue-600"
                         @click="openEditFor(item.baseProgram)"
                         title="Edit program"
                       >
                         <Pencil class="h-4 w-4" />
-                      </button>
+                      </button>-->
                     </div>
                   </TableCell>
                 </TableRow>
