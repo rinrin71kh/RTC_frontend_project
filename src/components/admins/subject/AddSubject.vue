@@ -130,66 +130,29 @@
                   </div>
                 </div>
 
-                <!-- Total Time (Hours or H:M:S) -->
+                <!-- Total Time (Hours, decimal) -->
                 <div class="flex flex-col gap-1">
-                  <div class="flex items-center justify-between">
-                    <label class="text-sm">Total Time</label>
-                    <div class="flex items-center gap-1 text-xs">
-                      <button class="px-2 py-1 rounded border" :class="timeModeTotal==='h' ? 'bg-gray-100' : 'bg-white'" @click="timeModeTotal='h'; syncTotalFromHMS()" type="button">Hours</button>
-                      <button class="px-2 py-1 rounded border" :class="timeModeTotal==='hms' ? 'bg-gray-100' : 'bg-white'" @click="timeModeTotal='hms'; syncTotalToHMS()" type="button">H:M:S</button>
-                    </div>
-                  </div>
-
-                  <!-- Hours (decimal) -->
+                  <label class="text-sm">Total Time (hours)</label>
                   <input
-                    v-if="timeModeTotal==='h'"
-                    v-model.number="totalHoursDecimal"
-                    @input="form.total_hours = Math.round((Number(totalHoursDecimal)||0)*60)"
+                    v-model="totalHoursInput"
+                    @input="onTotalHoursInput"
                     type="number" step="0.25" min="0"
                     placeholder="e.g., 1.5"
                     class="rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <!-- H:M:S -->
-                  <div v-else class="flex items-center gap-2">
-                    <input v-model.number="totalH" @input="syncTotalFromHMS" type="number" min="0" class="w-20 rounded-lg border px-3 py-2.5" placeholder="h" />
-                    <span>:</span>
-                    <input v-model.number="totalM" @input="syncTotalFromHMS" type="number" min="0" max="59" class="w-20 rounded-lg border px-3 py-2.5" placeholder="m" />
-                    <span>:</span>
-                    <input v-model.number="totalS" @input="syncTotalFromHMS" type="number" min="0" max="59" class="w-20 rounded-lg border px-3 py-2.5" placeholder="s" />
-                  </div>
-
                   <p v-if="errors.total_hours" class="text-xs text-red-600">{{ errors.total_hours }}</p>
                 </div>
 
-                <!-- Practice Time (Hours or H:M:S) -->
+                <!-- Practice Time (Hours, decimal) -->
                 <div class="flex flex-col gap-1">
-                  <div class="flex items-center justify-between">
-                    <label class="text-sm">Practice Time</label>
-                    <div class="flex items-center gap-1 text-xs">
-                      <button class="px-2 py-1 rounded border" :class="timeModePractice==='h' ? 'bg-gray-100' : 'bg-white'" @click="timeModePractice='h'; syncPracticeFromHMS()" type="button">Hours</button>
-                      <button class="px-2 py-1 rounded border" :class="timeModePractice==='hms' ? 'bg-gray-100' : 'bg-white'" @click="timeModePractice='hms'; syncPracticeToHMS()" type="button">H:M:S</button>
-                    </div>
-                  </div>
-
-                  <!-- Hours (decimal) -->
+                  <label class="text-sm">Practice Time (hours)</label>
                   <input
-                    v-if="timeModePractice==='h'"
-                    v-model.number="practiceHoursDecimal"
-                    @input="form.practice_hours = Math.round((Number(practiceHoursDecimal)||0)*60)"
+                    v-model="practiceHoursInput"
+                    @input="onPracticeHoursInput"
                     type="number" step="0.25" min="0"
                     placeholder="e.g., 0.5"
                     class="rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <!-- H:M:S -->
-                  <div v-else class="flex items-center gap-2">
-                    <input v-model.number="pracH" @input="syncPracticeFromHMS" type="number" min="0" class="w-20 rounded-lg border px-3 py-2.5" placeholder="h" />
-                    <span>:</span>
-                    <input v-model.number="pracM" @input="syncPracticeFromHMS" type="number" min="0" max="59" class="w-20 rounded-lg border px-3 py-2.5" placeholder="m" />
-                    <span>:</span>
-                    <input v-model.number="pracS" @input="syncPracticeFromHMS" type="number" min="0" max="59" class="w-20 rounded-lg border px-3 py-2.5" placeholder="s" />
-                  </div>
-
-                  <!-- LIVE rule: practice cannot exceed total -->
                   <p v-if="practiceExceedsTotal" class="text-xs text-red-600">
                     Practice time cannot be greater than total time.
                   </p>
@@ -293,13 +256,9 @@ const subDeptOpen = ref(false)
 const selectedSubDeptLabel = ref('')
 const dialogEl = ref(null)
 
-/* Time modes + HMS parts */
-const timeModeTotal = ref('h')
-const timeModePractice = ref('h')
-const totalHoursDecimal = ref(0)
-const practiceHoursDecimal = ref(0)
-const totalH = ref(0); const totalM = ref(0); const totalS = ref(0)
-const pracH  = ref(0); const pracM  = ref(0); const pracS  = ref(0)
+/* Hours-only inputs (keep as strings to distinguish empty) */
+const totalHoursInput = ref('')      // string shown in the input
+const practiceHoursInput = ref('')   // string shown in the input
 
 /* Gradebooks */
 const gradebooks = ref(getDefaultGradebooks())
@@ -379,13 +338,13 @@ function selectSubDept(sd) {
   if (!userEditedCode.value) ensureSubjectCode()
 }
 
-/* Form */
+/* Form (hours, not minutes) */
 const form = ref({
   subject_name: '',
   sub_department_id: '',
   subject_code: '',
-  total_hours: '',      // minutes
-  practice_hours: '',   // minutes
+  total_hours: '',      // hours (decimal), keep '' when empty
+  practice_hours: '',   // hours (decimal), keep '' when empty
   credit: '',
   description: '',
   program_id: ''
@@ -424,35 +383,26 @@ async function ensureSubjectCode() {
   } catch (e) { console.warn('Subject code generation failed', e) }
 }
 
-/* Hours/HMS sync helpers */
-function clamp01(v, max) { v = Number(v) || 0; if (v < 0) v = 0; if (max != null && v > max) v = max; return v }
-function syncTotalFromHMS() {
-  totalM.value = clamp01(totalM.value, 59); totalS.value = clamp01(totalS.value, 59); totalH.value = clamp01(totalH.value)
-  form.value.total_hours = totalH.value * 60 + totalM.value + Math.floor((totalS.value || 0) / 60)
-  totalHoursDecimal.value = (form.value.total_hours || 0) / 60
-}
-function syncTotalToHMS() {
-  const m = Number(form.value.total_hours) || 0
-  totalH.value = Math.floor(m / 60); totalM.value = m % 60; totalS.value = 0
-  totalHoursDecimal.value = m / 60
-}
-function syncPracticeFromHMS() {
-  pracM.value = clamp01(pracM.value, 59); pracS.value = clamp01(pracS.value, 59); pracH.value = clamp01(pracH.value)
-  form.value.practice_hours = pracH.value * 60 + pracM.value + Math.floor((pracS.value || 0) / 60)
-  practiceHoursDecimal.value = (form.value.practice_hours || 0) / 60
-}
-function syncPracticeToHMS() {
-  const m = Number(form.value.practice_hours) || 0
-  pracH.value = Math.floor(m / 60); pracM.value = m % 60; pracS.value = 0
-  practiceHoursDecimal.value = m / 60
-}
-
-/* LIVE guard: practice must not exceed total */
+/* Practice must not exceed total (in hours) */
 const practiceExceedsTotal = computed(() => {
-  const total = Number(form.value.total_hours) || 0
-  const prac  = Number(form.value.practice_hours) || 0
+  const total = Number(form.value.total_hours)
+  const prac  = Number(form.value.practice_hours)
+  if (!Number.isFinite(total) || !Number.isFinite(prac)) return false
   return prac > total
 })
+
+/* Hours input handlers (keep empty as no value) */
+function parseHourString(s) {
+  if (s === '' || s == null) return ''
+  const n = parseFloat(String(s))
+  return Number.isFinite(n) && n >= 0 ? n : ''
+}
+function onTotalHoursInput () {
+  form.value.total_hours = parseHourString(totalHoursInput.value)
+}
+function onPracticeHoursInput () {
+  form.value.practice_hours = parseHourString(practiceHoursInput.value)
+}
 
 /* Submit / validate */
 function onClose () { subDeptOpen.value = false; emit('update:modelValue', false); emit('close') }
@@ -461,14 +411,26 @@ function validate () {
   if (!form.value.subject_code) e.subject_code = 'Subject code is required'
   if (!form.value.subject_name) e.subject_name = 'Subject name is required'
   if (form.value.credit === '' || form.value.credit === null) e.credit = 'Credit is required'
-  if (form.value.total_hours === '' || form.value.total_hours === null) e.total_hours = 'Total hour is required'
-  if (form.value.practice_hours === '' || form.value.practice_hours === null) e.practice_hours = 'Practice hour is required'
-  if (practiceExceedsTotal.value) e.practice_hours = 'Practice time cannot be greater than total time'
+
+  const hasTotal = form.value.total_hours !== '' && form.value.total_hours != null
+  const hasPractice = form.value.practice_hours !== '' && form.value.practice_hours != null
+
+  if (!hasTotal) e.total_hours = 'Total hour is required'
+  if (!hasPractice) e.practice_hours = 'Practice hour is required'
+
+  const th = Number(form.value.total_hours)
+  const ph = Number(form.value.practice_hours)
+  if (hasTotal && (!Number.isFinite(th) || th < 0)) e.total_hours = 'Enter a valid non-negative hour'
+  if (hasPractice && (!Number.isFinite(ph) || ph < 0)) e.practice_hours = 'Enter a valid non-negative hour'
+
+  if (!e.practice_hours && practiceExceedsTotal.value) e.practice_hours = 'Practice time cannot be greater than total time'
+
   if (!form.value.sub_department_id) e.sub_department_id = 'Sub-Department is required'
   if (!form.value.program_id) e.program_id = 'Program is required'
   if (!gradebooks.value.length) e.gradebooks = 'Add at least one grade item'
   if (gradebooks.value.some(g => !g.name?.trim())) e.gradebooks = 'Grade item name cannot be empty'
   if (totalPercent.value !== 100) e.gradebooks = 'Total percentage must equal 100%'
+
   errors.value = e
   return Object.keys(e).length === 0
 }
@@ -478,17 +440,18 @@ async function submit () {
   submitting.value = true
   errors.value = { ...errors.value, submit: '' }
   try {
+    // hours-only payload (no minutes conversion)
     const payload = {
       subject_name: form.value.subject_name.trim(),
       sub_department_id: Number(form.value.sub_department_id),
       subject_code: form.value.subject_code.trim(),
-      total_hours: Number(form.value.total_hours),
-      practice_hours: Number(form.value.practice_hours),
+      total_hours: Number(form.value.total_hours),      // hours
+      practice_hours: Number(form.value.practice_hours),// hours
       credit: Number(form.value.credit),
       description: form.value.description?.trim() || null,
       program_id: Number(form.value.program_id),
       gradebooks: gradebooks.value.map(g => ({ name: g.name.trim(), percent: Number(g.percent) || 0 })),
-      // mirrors
+      // mirrors (hours)
       subjectName: form.value.subject_name.trim(),
       subDepartmentId: Number(form.value.sub_department_id),
       subjectCode: form.value.subject_code.trim(),
@@ -506,10 +469,11 @@ async function submit () {
       return
     }
     emit('created'); onClose()
+    // reset
     Object.assign(form.value, { subject_name:'', sub_department_id:'', subject_code:'', total_hours:'', practice_hours:'', credit:'', description:'', program_id:'' })
     selectedSubDeptLabel.value = ''; gradebooks.value = getDefaultGradebooks(); userEditedCode.value = false
-    totalHoursDecimal.value = 0; practiceHoursDecimal.value = 0; totalH.value=totalM.value=totalS.value=0; pracH.value=pracM.value=pracS.value=0
     creditInput.value = ''; showCreditSuggest.value = false
+    totalHoursInput.value = ''; practiceHoursInput.value = ''
   } catch (err) {
     console.error('Create subject failed', err)
     if (!errors.value.submit) errors.value.submit = err?.message || 'Failed to create subject'
@@ -520,9 +484,10 @@ async function submit () {
 watch(() => props.modelValue, async (open) => {
   if (!open) { subDeptOpen.value = false; return }
   errors.value = {}; userEditedCode.value = false
-  await ensureSubjectCode()               // auto-generate on open
-  syncTotalToHMS(); syncPracticeToHMS()   // initialize HMS view from minutes
-  creditInput.value = form.value.credit !== '' && form.value.credit != null ? String(form.value.credit) : ''
+  await ensureSubjectCode() // auto-generate on open
+  // reflect form values to inputs
+  totalHoursInput.value = form.value.total_hours !== '' && form.value.total_hours != null ? String(form.value.total_hours) : ''
+  practiceHoursInput.value = form.value.practice_hours !== '' && form.value.practice_hours != null ? String(form.value.practice_hours) : ''
 })
 
 onMounted(async () => {

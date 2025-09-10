@@ -840,10 +840,10 @@
       "name": "Information Technology",
       "description": "ITC Department",
       "headId": "HOD001",
-      "programId": "1001",
+      "programId": "feed",
       "active": true,
       "created_at": "2024-09-01T00:00:00.000Z",
-      "updated_at": "2024-12-10T00:00:00.000Z"
+      "updated_at": "2025-09-10T13:43:19.150Z"
     },
     {
       "id": "2",
@@ -852,16 +852,18 @@
       "description": "Business Department",
       "headId": "HOD002",
       "programId": "1002",
-      "active": true
+      "active": true,
+      "updated_at": "2025-09-10T15:53:29.524Z"
     },
     {
-      "id": "3",
       "code": "ENG",
       "name": "Engineering",
       "description": "Engineering Department",
-      "headId": "HOD002",
-      "programId": "1002",
-      "active": true
+      "headId": "HOD004",
+      "programId": null,
+      "active": true,
+      "updated_at": "2025-09-10T15:52:04.658Z",
+      "id": "3"
     },
     {
       "id": "38d0",
@@ -869,26 +871,38 @@
       "code": "hello",
       "description": "dfasdf",
       "headId": "HOD005",
-      "programId": "1001",
+      "programId": null,
       "active": true,
       "created_at": "2025-09-04T16:19:29.174Z",
-      "updated_at": "2025-09-04T16:19:29.174Z"
+      "updated_at": "2025-09-10T15:52:04.656Z"
     }
   ],
   "subDepartments": [
     {
-      "id": "21",
       "code": "MKT",
       "name": "Marketing",
-      "departmentId": 2,
-      "active": true
+      "description": "",
+      "departmentId": "2",
+      "active": true,
+      "subjectIds": [
+        "301",
+        "202"
+      ],
+      "updated_at": "2025-09-10T14:59:46.229Z",
+      "id": "21"
     },
     {
-      "id": "22",
       "code": "FIN",
       "name": "Finance",
-      "departmentId": 2,
-      "active": true
+      "description": "",
+      "departmentId": "2",
+      "active": true,
+      "subjectIds": [
+        "301",
+        "cc65"
+      ],
+      "updated_at": "2025-09-10T14:59:54.716Z",
+      "id": "22"
     },
     {
       "id": "23",
@@ -898,11 +912,17 @@
       "active": true
     },
     {
-      "id": "31",
       "code": "CIV",
       "name": "Civil",
-      "departmentId": 3,
-      "active": true
+      "description": "Forces, moments, equilibrium.",
+      "departmentId": "3",
+      "active": true,
+      "subjectIds": [
+        "301",
+        "63a4"
+      ],
+      "updated_at": "2025-09-10T15:00:10.017Z",
+      "id": "31"
     },
     {
       "id": "32",
@@ -934,7 +954,7 @@
     },
     {
       "code": "123445",
-      "name": "sub department 1",
+      "name": "sub department 12",
       "description": "234",
       "departmentId": "1",
       "active": true,
@@ -942,43 +962,49 @@
         "201",
         "301"
       ],
-      "updated_at": "2025-09-08T09:47:57.421Z",
+      "updated_at": "2025-09-09T03:49:06.903Z",
       "id": "899f"
     },
     {
-      "id": "1d8f",
       "code": "123",
       "name": "sub department 1",
       "description": "dfdsfs",
       "departmentId": "1",
       "active": true,
       "subjectIds": [
-        "202"
-      ]
+        "202",
+        "cc65"
+      ],
+      "updated_at": "2025-09-09T06:27:13.579Z",
+      "id": "1d8f"
     },
     {
-      "id": "391a",
-      "code": "ITC-01",
-      "name": "hyel",
-      "description": "Limits, derivatives, applications.",
-      "departmentId": "1",
+      "code": "HELLO-01",
+      "name": "sub department 12",
+      "description": "Forces, moments, equilibrium.",
+      "departmentId": "38d0",
       "active": true,
       "subjectIds": [
-        "cc65",
-        "301"
-      ]
+        "202",
+        "301",
+        "63a4",
+        "cc65"
+      ],
+      "updated_at": "2025-09-10T15:00:22.034Z",
+      "id": "0d43"
     }
   ],
   "subjects": [
     {
+      "id": "201",
       "subject_name": "Principles of Marketing12323",
-      "sub_department_id": 21,
       "subject_code": "BA11012",
-      "total_hours": 90,
-      "practice_hours": 15,
       "credit": 2,
       "description": "Market segmentation, 4Ps, strategy.",
       "program_id": 1002,
+      "sub_department_id": 21,
+      "total_hours": 15,
+      "practice_hours": 10,
       "gradebooks": [
         {
           "name": "Attendance",
@@ -993,24 +1019,18 @@
           "percent": 50
         }
       ],
-      "subjectName": "Principles of Marketing12323",
-      "subDepartmentId": 21,
-      "subjectCode": "BA11012",
-      "totalHours": 90,
-      "practiceHours": 15,
-      "programId": 1002,
-      "updated_at": "2025-09-08T09:46:17.117Z",
-      "id": "201"
+      "updated_at": "2025-09-08T09:46:17.117Z"
     },
     {
+      "id": "202",
       "subject_name": "Corporate Finance2",
-      "sub_department_id": 22,
       "subject_code": "FIN2101",
-      "total_hours": 60,
-      "practice_hours": 0,
       "credit": 3,
       "description": "Time value of money, CAPM, capital structure.",
       "program_id": 1001,
+      "sub_department_id": 22,
+      "total_hours": 15,
+      "practice_hours": 3,
       "gradebooks": [
         {
           "name": "Attendance",
@@ -1025,24 +1045,18 @@
           "percent": 50
         }
       ],
-      "subjectName": "Corporate Finance2",
-      "subDepartmentId": 22,
-      "subjectCode": "FIN2101",
-      "totalHours": 60,
-      "practiceHours": 0,
-      "programId": 1001,
-      "updated_at": "2025-09-03T16:47:33.419Z",
-      "id": "202"
+      "updated_at": "2025-09-03T16:47:33.419Z"
     },
     {
+      "id": "301",
       "subject_name": "Statics",
-      "sub_department_id": 31,
       "subject_code": "ENG120",
-      "total_hours": 60,
-      "practice_hours": 15,
       "credit": 3,
       "description": "Forces, moments, equilibrium.",
       "program_id": 1002,
+      "sub_department_id": 31,
+      "total_hours": 8,
+      "practice_hours": 4,
       "gradebooks": [
         {
           "name": "Attendance",
@@ -1061,17 +1075,43 @@
           "percent": 50
         }
       ],
-      "subjectName": "Statics",
-      "subDepartmentId": 31,
-      "subjectCode": "ENG120",
-      "totalHours": 60,
-      "practiceHours": 15,
-      "programId": 1002,
-      "updated_at": "2025-09-04T19:19:44.300Z",
-      "id": "301"
+      "updated_at": "2025-09-04T19:19:44.300Z"
     },
     {
       "id": "cc65",
+      "subject_name": "Principles of Marketing1232323",
+      "subject_code": "E100",
+      "credit": 2,
+      "description": "ITC Department",
+      "program_id": 1001,
+      "sub_department_id": 31,
+      "total_hours": 1,
+      "practice_hours": 1,
+      "gradebooks": [
+        {
+          "name": "Attendance",
+          "percent": 10
+        },
+        {
+          "name": "Assignment",
+          "percent": 20
+        },
+        {
+          "name": "Homework",
+          "percent": 10
+        },
+        {
+          "name": "Midterm",
+          "percent": 20
+        },
+        {
+          "name": "Final Exam",
+          "percent": 40
+        }
+      ]
+    },
+    {
+      "id": "63a4",
       "gradebooks": [
         {
           "name": "Attendance",
@@ -1094,42 +1134,159 @@
           "percent": 40
         }
       ],
-      "subject_name": "Principles of Marketing1232323",
-      "sub_department_id": 31,
-      "subject_code": "E100",
+      "subject_name": "dfdfa",
+      "sub_department_id": 23,
+      "subject_code": "BA11013",
       "total_hours": 60,
-      "practice_hours": 30,
-      "credit": 2,
+      "practice_hours": 60,
+      "credit": 3,
       "description": "ITC Department",
-      "program_id": 1001,
-      "subjectName": "Principles of Marketing1232323",
-      "subDepartmentId": 31,
-      "subjectCode": "E100",
+      "program_id": 1002,
+      "subjectName": "dfdfa",
+      "subDepartmentId": 23,
+      "subjectCode": "BA11013",
       "totalHours": 60,
-      "practiceHours": 30,
-      "programId": 1001
+      "practiceHours": 60,
+      "programId": 1002
     }
   ],
   "programs": [
     {
-      "id": "1001",
-      "code": "BSE",
-      "name": "BSc in Software Engineering",
-      "degree": "Bachelor",
-      "duration_years": 4,
-      "description": "4-year program with software focus.",
-      "departmentId": 1,
-      "created_at": "2024-09-01T00:00:00.000Z",
-      "updated_at": "2024-12-10T00:00:00.000Z"
-    },
-    {
       "id": "1002",
-      "code": "BBM",
-      "name": "BBA in Marketing",
-      "degree": "Bachelor",
+      "code": "BBM12",
+      "name": "BBA in Marketing133",
+      "degree": "High Bachelor",
       "duration_years": 4,
       "description": "Business program with marketing focus.",
-      "departmentId": 2
+      "departmentId": 2,
+      "departmentIds": [
+        "2"
+      ],
+      "semestersByDepartment": [
+        {
+          "departmentId": "2",
+          "sem1": [
+            {
+              "subjectId": "201",
+              "credit": 2,
+              "hour": 15
+            },
+            {
+              "subjectId": "63a4",
+              "credit": 3,
+              "hour": 60
+            }
+          ],
+          "sem2": [
+            {
+              "subjectId": "202",
+              "credit": 3,
+              "hour": 15
+            }
+          ]
+        }
+      ],
+      "updated_at": "2025-09-10T15:53:29.459Z",
+      "degree_level": "High Bachelor"
+    },
+    {
+      "id": "feed",
+      "code": "hedahfsl",
+      "name": "Program123",
+      "departmentIds": [
+        "1",
+        "2"
+      ],
+      "semesters": {
+        "sem1": [],
+        "sem2": []
+      },
+      "created_at": "2025-09-09T20:55:21.776Z",
+      "updated_at": "2025-09-10T15:28:52.119Z",
+      "semestersByDepartment": [
+        {
+          "departmentId": "1",
+          "sem1": [],
+          "sem2": []
+        },
+        {
+          "departmentId": "2",
+          "sem1": [
+            {
+              "subjectId": "63a4",
+              "credit": 3,
+              "hour": 60
+            }
+          ],
+          "sem2": [
+            {
+              "subjectId": "201",
+              "credit": 2,
+              "hour": 15
+            }
+          ]
+        }
+      ],
+      "degree": "Bachelor",
+      "degree_level": "Bachelor",
+      "duration_years": 1
+    },
+    {
+      "id": "cacc",
+      "code": "PRGR25-001",
+      "name": "Program2",
+      "departmentIds": [
+        "3"
+      ],
+      "semesters": {
+        "sem1": [],
+        "sem2": []
+      },
+      "created_at": "2025-09-09T21:05:38.432Z",
+      "updated_at": "2025-09-10T15:14:42.774Z",
+      "semestersByDepartment": [
+        {
+          "departmentId": "3",
+          "sem1": [
+            {
+              "subjectId": "cc65",
+              "credit": 2,
+              "hour": 1
+            }
+          ],
+          "sem2": [
+            {
+              "subjectId": "301",
+              "credit": 3,
+              "hour": 8
+            }
+          ]
+        }
+      ],
+      "degree": "Bachelor",
+      "degree_level": "Bachelor",
+      "duration_years": 12
+    },
+    {
+      "id": "306f",
+      "code": "PRGR25-002",
+      "name": "Program3",
+      "departmentIds": [
+        "2"
+      ],
+      "semesters": {
+        "sem1": [],
+        "sem2": []
+      },
+      "created_at": "2025-09-09T21:21:18.368Z",
+      "updated_at": "2025-09-10T13:05:40.172Z",
+      "semestersByDepartment": [
+        {
+          "departmentId": "2",
+          "sem1": [],
+          "sem2": []
+        }
+      ]
     }
   ],
   "programSubDepartments": [
@@ -1147,6 +1304,31 @@
       "id": "3",
       "programId": 1002,
       "subDepartmentId": 21
+    },
+    {
+      "id": "c54b",
+      "programId": "1002",
+      "subDepartmentId": "23"
+    },
+    {
+      "id": "245d",
+      "programId": "1002",
+      "subDepartmentId": "22"
+    },
+    {
+      "id": "1da7",
+      "programId": "cacc",
+      "subDepartmentId": "31"
+    },
+    {
+      "id": "525b",
+      "programId": "feed",
+      "subDepartmentId": "23"
+    },
+    {
+      "id": "efac",
+      "programId": "feed",
+      "subDepartmentId": "21"
     }
   ],
   "programSubjects": [
@@ -1195,6 +1377,54 @@
       "programId": 1002,
       "subDepartmentId": 22,
       "subjectId": 202,
+      "semester": 2,
+      "order": 1
+    },
+    {
+      "id": "c34e",
+      "programId": "1002",
+      "subDepartmentId": "23",
+      "subjectId": "63a4",
+      "semester": 1,
+      "order": 2
+    },
+    {
+      "id": "8ae9",
+      "programId": "cacc",
+      "subDepartmentId": "31",
+      "subjectId": "cc65",
+      "semester": 1,
+      "order": 1
+    },
+    {
+      "id": "c565",
+      "programId": "feed",
+      "subDepartmentId": "23",
+      "subjectId": "63a4",
+      "semester": 1,
+      "order": 1
+    },
+    {
+      "id": "2f37",
+      "programId": "feed",
+      "subDepartmentId": "21",
+      "subjectId": "201",
+      "semester": 2,
+      "order": 1
+    },
+    {
+      "id": "1fe5",
+      "programId": "feed",
+      "subDepartmentId": "31",
+      "subjectId": "cc65",
+      "semester": 2,
+      "order": 1
+    },
+    {
+      "id": "88c5",
+      "programId": "cacc",
+      "subDepartmentId": "31",
+      "subjectId": "301",
       "semester": 2,
       "order": 1
     }

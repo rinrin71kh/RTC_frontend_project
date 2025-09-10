@@ -29,22 +29,31 @@
               <!-- Code -->
               <div class="flex flex-col gap-1">
                 <label class="text-sm">Subject Code</label>
-                <input disabled v-model="view.subject_code"
-                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700" />
+                <input
+                  disabled
+                  v-model="view.subject_code"
+                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700"
+                />
               </div>
 
               <!-- Name -->
               <div class="flex flex-col gap-1">
                 <label class="text-sm">Subject Name</label>
-                <input disabled v-model="view.subject_name"
-                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700" />
+                <input
+                  disabled
+                  v-model="view.subject_name"
+                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700"
+                />
               </div>
 
               <!-- Credit -->
               <div class="flex flex-col gap-1">
                 <label class="text-sm">Subject Credit</label>
-                <input disabled :value="formatCredit(view.credit)"
-                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700" />
+                <input
+                  disabled
+                  :value="formatCredit(view.credit)"
+                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700"
+                />
               </div>
 
               <!-- Department (resolved from sub-dept) -->
@@ -58,25 +67,35 @@
                 </div>
               </div>
 
-              <!-- Total Time -->
+              <!-- Total Time (hours) -->
               <div class="flex flex-col gap-1">
-                <label class="text-sm">Total Time</label>
-                <input disabled :value="formatMinuteish(view.total_hours)"
-                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700" />
+                <label class="text-sm">Total Time (hours)</label>
+                <input
+                  disabled
+                  :value="formatHour(view.total_hours)"
+                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700"
+                />
               </div>
 
-              <!-- Practice Time -->
+              <!-- Practice Time (hours) -->
               <div class="flex flex-col gap-1">
-                <label class="text-sm">Practice Time</label>
-                <input disabled :value="formatMinuteish(view.practice_hours)"
-                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700" />
+                <label class="text-sm">Practice Time (hours)</label>
+                <input
+                  disabled
+                  :value="formatHour(view.practice_hours)"
+                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700"
+                />
               </div>
 
               <!-- Description -->
               <div class="md:col-span-2 flex flex-col gap-1">
                 <label class="text-sm">Description</label>
-                <textarea disabled v-model="view.description" rows="3"
-                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700 resize-y"></textarea>
+                <textarea
+                  disabled
+                  v-model="view.description"
+                  rows="3"
+                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-700 resize-y"
+                ></textarea>
               </div>
             </div>
           </div>
@@ -135,17 +154,22 @@ const emit = defineEmits(['update:modelValue', 'close', 'edit'])
 /* deep clone */
 const clone = (v) => { try { return JSON.parse(JSON.stringify(v ?? {})) } catch { return { ...(v || {}) } } }
 
-/* normalize incoming for consistent keys */
+/* normalize incoming (hours expected) */
 function normalize(s) {
+  const nOr0 = (v) => {
+    const n = Number(v)
+    return Number.isFinite(n) ? n : 0
+  }
   return {
     id: s.id,
     subject_code: s.subject_code ?? s.subjectCode ?? s.code ?? s.course_code ?? '',
     subject_name: s.subject_name ?? s.subjectName ?? s.name ?? s.title ?? s.subject ?? '',
-    credit: Number(s.credit ?? 0),
+    credit: nOr0(s.credit),
     sub_department_id: s.sub_department_id ?? s.subDepartmentId ?? s.subDepartment?.id ?? '',
     program_id: s.program_id ?? s.programId ?? s.program?.id ?? '',
-    total_hours: Number(s.total_hours ?? s.total_hour ?? s.totalTime ?? s.totalHours ?? 0),
-    practice_hours: Number(s.practice_hours ?? s.practice_hour ?? s.practiceTime ?? s.practiceHours ?? 0),
+    // hours (could be decimals)
+    total_hours: nOr0(s.total_hours ?? s.total_hour ?? s.totalTime ?? s.totalHours),
+    practice_hours: nOr0(s.practice_hours ?? s.practice_hour ?? s.practiceTime ?? s.practiceHours),
     description: s.description ?? s.desc ?? '',
   }
 }
@@ -180,17 +204,15 @@ function departmentLabelFromSub (subDeptId) {
 }
 
 /* display helpers */
-const formatCredit = n => {
+const formatCredit = (n) => {
   const num = Number(n ?? 0)
-  return Number.isInteger(num) ? num.toFixed(2) : String(num).replace(/\.?0+$/, '')
+  if (!Number.isFinite(num)) return '0.00'
+  return Number.isInteger(num) ? num.toFixed(2) : num.toFixed(2).replace(/\.?0+$/, '')
 }
-const formatMinuteish = (m) => {
-  const v = Number(m || 0)
-  const h = Math.floor(v/60), min = v%60
-  if (!v) return '0'
-  if (h && min) return `${h}h${min}mn`
-  if (h) return `${h}h`
-  return `${min}mn`
+const formatHour = (h) => {
+  const n = Number(h ?? 0)
+  if (!Number.isFinite(n)) return '0'
+  return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '')
 }
 
 /* gradebooks view */
