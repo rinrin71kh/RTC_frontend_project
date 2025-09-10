@@ -19,7 +19,7 @@
             class="h-10 rounded border px-3 outline-none focus:ring-2 focus:ring-[#235AA6] w-56"
           />
 
-          <!-- Department dropdown -->
+          <!-- Department dropdown (from json-server so it matches Edit) -->
           <select
             v-model="filterDeptId"
             @change="applyFiltersToList"
@@ -33,7 +33,6 @@
             </option>
           </select>
 
-          <!-- Clear (same line) -->
           <button
             v-if="hasAnyFilter"
             @click="resetAll"
@@ -44,7 +43,7 @@
           </button>
         </div>
 
-        <!-- Right group: Create button pinned right -->
+        <!-- Create -->
         <button
           type="button"
           @click="openCreate = true"
@@ -163,14 +162,6 @@
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
-
-                     <!-- <button
-                        class="inline-flex h-8 w-8 items-center justify-center rounded bg-blue-500 text-white hover:bg-blue-600"
-                        @click="openEditFor(item.baseProgram)"
-                        title="Edit program"
-                      >
-                        <Pencil class="h-4 w-4" />
-                      </button>-->
                     </div>
                   </TableCell>
                 </TableRow>
@@ -254,6 +245,11 @@ import UpdateProgramModal from '@/components/admins/program/UpdateProgramModal.v
 import ProgramCRUD from '@/stores/apis/ProgramCRUD.js'
 import DepartmentCRUD from '@/stores/apis/DepartmentCRUD.js'
 
+/* ---------- constants / helpers ---------- */
+const JSON_BASE = 'http://localhost:3000'
+const S = v => String(v ?? '')
+
+/* ---------- state ---------- */
 const defaultValue = ref('')
 const openCreate = ref(false)
 const openEdit = ref(false)
@@ -272,12 +268,12 @@ const editingProgram = ref(null)
 const searchTerm = ref('')
 const searching = ref(false)
 
-/* resources */
+/* resources for filter dropdown (json-server) */
 const departments = ref([])
 const deptMap = ref(new Map())
 const loadingDepartments = ref(false)
 
-/* derived relations */
+/* derived relations (departments currently attached to each program) */
 const departmentsByProgram = ref(new Map())
 
 /* single dropdown filter */
@@ -297,44 +293,41 @@ onBeforeUnmount(() => clearTimeout(searchTimeout))
 /* fetch */
 async function fetchCatalog () {
   const [progRes, deptRes] = await Promise.all([
-    ProgramCRUD.listAll(),
-    ProgramCRUD.listDepartments(),
+    ProgramCRUD.listAll(),        // programs
+    ProgramCRUD.listDepartments() // departments with programId attached (json-server)
   ])
 
   programs.value = allPrograms.value = progRes.success ? progRes.data : []
 
-  departments.value = (deptRes.success ? deptRes.data : []).map(d => ({ ...d, id: String(d.id) }))
-  deptMap.value = new Map(departments.value.map(d => [String(d.id), d]))
+  const depts = (deptRes.success ? deptRes.data : []).map(d => ({ ...d, id: S(d.id) }))
+  deptMap.value = new Map(depts.map(d => [S(d.id), d]))
 
-  buildDerivedRelations()
-  applyFiltersToList()
-}
-
-function buildDerivedRelations () {
+  // build departmentsByProgram from the attached list only
   const deptsByProg = new Map()
-  for (const d of departments.value) {
-    const pid = String(d.programId || '')
+  for (const d of depts) {
+    const pid = S(d.programId || '')
     if (!pid) continue
     if (!deptsByProg.has(pid)) deptsByProg.set(pid, [])
     deptsByProg.get(pid).push(d)
   }
   departmentsByProgram.value = deptsByProg
+
+  applyFiltersToList()
 }
 
-/* filtering */
 function applyFiltersToList () {
   let rows = [...allPrograms.value]
 
   if (filterDeptId.value) {
-    const wanted = String(filterDeptId.value)
-    rows = rows.filter(p => (departmentsByProgram.value.get(String(p.id)) || []).some(d => String(d.id) === wanted))
+    const wanted = S(filterDeptId.value)
+    rows = rows.filter(p => (departmentsByProgram.value.get(S(p.id)) || []).some(d => S(d.id) === wanted))
   }
 
   const q = searchTerm.value.trim().toLowerCase()
   if (q) {
     rows = rows.filter(p => {
-      const name = String(p.name ?? p.program_name ?? '').toLowerCase()
-      const code = String(p.code ?? p.program_code ?? '').toLowerCase()
+      const name = S(p.name ?? p.program_name).toLowerCase()
+      const code = S(p.code ?? p.program_code).toLowerCase()
       return name.includes(q) || code.includes(q)
     })
   }
@@ -343,12 +336,8 @@ function applyFiltersToList () {
   defaultValue.value = programs.value.length ? `program-${programs.value[0].id}` : ''
 }
 
-function deptNameById (id) {
-  return deptMap.value.get(String(id))?.name || deptMap.value.get(String(id))?.department_name
-}
-
-/* manual search click kept for accessibility (but unused now) */
-async function doSearch() { searching.value = true; try { applyFiltersToList() } finally { searching.value = false } }
+/* manual search button (optional) */
+async function doSearch(){ searching.value = true; try{ applyFiltersToList() } finally{ searching.value = false } }
 
 /* clear */
 async function resetAll(){ searchTerm.value=''; filterDeptId.value=''; await fetchCatalog() }
@@ -356,15 +345,13 @@ async function resetAll(){ searchTerm.value=''; filterDeptId.value=''; await fet
 /* accordion rows */
 const accordionItems = computed(() =>
   programs.value.map(p => {
-    const pid = String(p.id)
+    const pid = S(p.id)
     const deptList = departmentsByProgram.value.get(pid) || []
-
     const rows = deptList.map(d => ({
       rowKey: `${pid}-${d.id}`,
-      departmentId: String(d.id),
+      departmentId: S(d.id),
       departmentName: d.name || d.department_name || ''
     }))
-
     return {
       value: `program-${pid}`,
       title: p.name || p.program_name || '—',
@@ -393,15 +380,72 @@ async function confirmDeleteProgram() {
   }
 }
 
-/* unassign department */
+/* ---------- HARD DETACH (json-server cleanup so Edit won't see the removed department) ---------- */
+async function hardDetachDepartmentFromProgram(programId, departmentId) {
+  const pid = S(programId)
+  const did = S(departmentId)
+
+  // 1) find subDepartments under this department
+  const subDeps = await axios.get(`${JSON_BASE}/subDepartments`, { params: { departmentId: did } })
+    .then(r => Array.isArray(r.data) ? r.data.map(x => S(x.id)) : [])
+    .catch(() => [])
+
+  const subSet = new Set(subDeps)
+
+  // 2) delete programSubDepartments for this program where subDepartmentId in subSet
+  const psd = await axios.get(`${JSON_BASE}/programSubDepartments`, { params: { programId: pid } })
+    .then(r => Array.isArray(r.data) ? r.data : [])
+    .catch(() => [])
+  await Promise.all(
+    psd.filter(x => subSet.has(S(x.subDepartmentId))).map(x =>
+      axios.delete(`${JSON_BASE}/programSubDepartments/${x.id}`).catch(() => {})
+    )
+  )
+
+  // 3) delete programSubjects for this program tied to those subDepartments
+  const ps = await axios.get(`${JSON_BASE}/programSubjects`, { params: { programId: pid } })
+    .then(r => Array.isArray(r.data) ? r.data : [])
+    .catch(() => [])
+  await Promise.all(
+    ps.filter(x => subSet.has(S(x.subDepartmentId))).map(x =>
+      axios.delete(`${JSON_BASE}/programSubjects/${x.id}`).catch(() => {})
+    )
+  )
+
+  // 4) trim program snapshot: remove departmentId + semesters for this department
+  const snap = await axios.get(`${JSON_BASE}/programs/${pid}`).then(r => r.data).catch(() => null)
+  if (snap) {
+    const newDeptIds = Array.isArray(snap.departmentIds)
+      ? snap.departmentIds.map(S).filter(id => id !== did)
+      : []
+    const newSem = Array.isArray(snap.semestersByDepartment)
+      ? snap.semestersByDepartment.filter(entry => S(entry.departmentId) !== did)
+      : []
+    await axios.patch(`${JSON_BASE}/programs/${pid}`, {
+      departmentIds: newDeptIds,
+      semestersByDepartment: newSem,
+      updated_at: new Date().toISOString(),
+    }).catch(() => {})
+  }
+}
+
+/* unassign department (list action) */
 async function confirmUnassignDepartment () {
   const payload = deptToUnassign.value
   if (!payload) return
-  const { departmentId } = payload
+  const { programId, departmentId } = payload
   try {
+    // disable the one being removed
     const set = new Set(rowDeletingIds.value); set.add(departmentId); rowDeletingIds.value = set
+
+    // 1) your existing API to clear programId on department
     const res = await DepartmentCRUD.unassignFromProgram(departmentId)
     if (!res.success) throw new Error(res.message || 'Failed to remove department from program')
+
+    // 2) clean json-server relations so Edit will not resurrect it
+    await hardDetachDepartmentFromProgram(programId, departmentId)
+
+    // 3) refresh list
     await fetchCatalog()
   } catch (err) {
     alert(err?.message || 'Failed to remove department from program.')
@@ -436,12 +480,12 @@ function onUpdated(){
 
 /* mount */
 onMounted(async () => {
+  // filter options loaded from json-server to match edit modal labels/ids
   try {
     loadingDepartments.value = true
-    const res = await axios.get('/api/managements/get_all_department').catch(() => null)
-    const arr = Array.isArray(res?.data?.all_department) ? res.data.all_department : []
-    // seed labels (json-server will be the source of truth)
-    departments.value = arr.map(d => ({ ...d, id: String(d.id) }))
+    const res = await axios.get(`${JSON_BASE}/departments`, { params: { _limit: 2000 } }).catch(() => null)
+    const arr = Array.isArray(res?.data) ? res.data : []
+    departments.value = arr.map(d => ({ ...d, id: S(d.id) }))
   } finally {
     loadingDepartments.value = false
   }
