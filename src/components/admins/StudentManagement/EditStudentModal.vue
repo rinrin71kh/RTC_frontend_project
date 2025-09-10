@@ -521,28 +521,6 @@
                   </div>
                   <div>
                     <label class="block text-sm text-gray-600 mb-1">
-                      {{$t('program')}}<span class="text-red-500">*</span>
-                    </label>
-                    <div class="relative">
-                      <select
-                        v-model="form.program_id"
-                        class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
-                        :disabled="programLoading"
-                      >
-                        <option value="" disabled>
-                          {{ programLoading ? 'Loading programs...' : $t('select_program') }}
-                        </option>
-                        <option v-for="program in programsList" :key="program.id" :value="program.id">
-                          {{ program.program_name || program.name }}
-                        </option>
-                      </select>
-                      <ChevronDown
-                        class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label class="block text-sm text-gray-600 mb-1">
                       {{$t('department')}} <span class="text-red-500">*</span>
                     </label>
                     <div class="relative">
@@ -556,6 +534,28 @@
                         </option>
                         <option v-for="dept in departmentsList" :key="dept.id" :value="dept.id">
                           {{ dept.department_name || dept.name }}
+                        </option>
+                      </select>
+                      <ChevronDown
+                        class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('program')}}<span class="text-red-500">*</span>
+                    </label>
+                    <div class="relative">
+                      <select
+                        v-model="form.program_id"
+                        class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
+                        :disabled="programLoading"
+                      >
+                        <option value="" disabled>
+                          {{ programLoading ? 'Loading programs...' : $t('select_program') }}
+                        </option>
+                        <option v-for="program in programsList" :key="program.id" :value="program.id">
+                          {{ program.program_name || program.name }}
                         </option>
                       </select>
                       <ChevronDown
@@ -708,9 +708,7 @@ import { X, ChevronDown, Info } from "lucide-vue-next";
 // Import provinces data
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
 // Import composables for departments, programs, and sections
-import { useDepartment } from "@/stores/global/useDepartment.js";
-import { useProgram } from "@/stores/global/useProgram.js";
-import { useSection } from "@/stores/global/useSection.js";
+import { useFilteredByDepartment, useProgramsFilteredByDepartment, useSectionsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
 
 /** Props / Emits */
 const props = defineProps({
@@ -876,40 +874,41 @@ onBeforeUnmount(() => {
 });
 
 
-// Use composables for departments, programs, and sections
+// Use FilterByDepartment composables instead of individual ones
 const {
   departments,
-  getDepartment,
-  getAllDepartments,
-  departmentLoading
-} = useDepartment();
+  departmentOptions,
+  loading: departmentLoading
+} = useFilteredByDepartment({ immediate: true });
 
 const {
-  programs,
-  getProgram,
-  getAllPrograms,
-  programLoading
-} = useProgram();
+  selectedDepartmentId: selectedDepartmentIdForPrograms,
+  filtered: programsFiltered,
+  rawList: allPrograms,
+  loading: programLoading,
+  setDepartment: setProgramsDepartment
+} = useProgramsFilteredByDepartment({ immediate: true });
 
 const {
-  sections: subDepartments,
-  getSectionById: getSection,
-  getAllSections,
-  loading: sectionLoading
-} = useSection();
+  selectedDepartmentId: selectedDepartmentIdForSections,
+  filtered: sectionsFiltered,
+  rawList: allSections,
+  loading: sectionLoading,
+  setDepartment: setSectionsDepartment
+} = useSectionsFilteredByDepartment({ immediate: true });
 
-// Watch for data loading
-watch(departments, (newDepts) => {
-  // Departments updated
-}, { immediate: true });
+// Watch for data loading - removed individual watchers since FilterByDepartment handles this
+// watch(departments, (newDepts) => {
+//   // Departments updated
+// }, { immediate: true });
 
-watch(programs, (newPrograms) => {
-  // Programs updated
-}, { immediate: true });
+// watch(programs, (newPrograms) => {
+//   // Programs updated
+// }, { immediate: true });
 
-watch(subDepartments, (newSections) => {
-  // Sections updated
-}, { immediate: true });
+// watch(subDepartments, (newSections) => {
+//   // Sections updated
+// }, { immediate: true });
 
 // Computed properties for loading states and data availability
 const isDataLoading = computed(() => {
@@ -917,43 +916,71 @@ const isDataLoading = computed(() => {
 });
 
 const hasDataLoaded = computed(() => {
-  return departments.value.length > 0 && programs.value.length > 0 && subDepartments.value.length > 0;
+  return departments.value.length > 0 && allPrograms.value.length > 0 && allSections.value.length > 0;
 });
 
-// Ensure data is reactive and available
+// Computed properties for filtered data based on department selection
 const departmentsList = computed(() => {
   return Array.isArray(departments.value) ? departments.value : [];
 });
 
 const programsList = computed(() => {
-  return Array.isArray(programs.value) ? programs.value : [];
+  // Show filtered programs if a department is selected, otherwise show all
+  const currentDeptId = form.value.department_id;
+  if (currentDeptId && currentDeptId !== "") {
+    return programsFiltered.value;
+  }
+  return Array.isArray(allPrograms.value) ? allPrograms.value : [];
 });
 
 const sectionsList = computed(() => {
-  return Array.isArray(subDepartments.value) ? subDepartments.value : [];
+  // Show filtered sections if a department is selected, otherwise show all
+  const currentDeptId = form.value.department_id;
+  if (currentDeptId && currentDeptId !== "") {
+    return sectionsFiltered.value;
+  }
+  return Array.isArray(allSections.value) ? allSections.value : [];
 });
 
-// Load all data when component mounts
-onMounted(async () => {
-  try {
-    await Promise.allSettled([
-      getAllDepartments().catch(err => {
-        console.error('Failed to load departments:', err);
-        return { success: false, error: err };
-      }),
-      getAllPrograms().catch(err => {
-        console.error('Failed to load programs:', err);
-        return { success: false, error: err };
-      }),
-      getAllSections().catch(err => {
-        console.error('Failed to load sections:', err);
-        return { success: false, error: err };
-      })
-    ]);
-  } catch (error) {
-    console.error('Failed to load data:', error);
+// Watch for department changes to update the filtered lists
+watch(() => form.value.department_id, (newDeptId, oldDeptId) => {
+  if (newDeptId !== oldDeptId) {
+    // Reset program and section when department changes
+    form.value.program_id = "";
+    form.value.sub_department_id = "";
+    
+    // Update the filters based on selected department
+    if (newDeptId && newDeptId !== "") {
+      setProgramsDepartment(newDeptId);
+      setSectionsDepartment(newDeptId);
+    } else {
+      setProgramsDepartment(''); // Reset to show all
+      setSectionsDepartment(''); // Reset to show all
+    }
   }
 });
+
+// Load all data when component mounts - FilterByDepartment handles this automatically
+// onMounted(async () => {
+//   try {
+//     await Promise.allSettled([
+//       getAllDepartments().catch(err => {
+//         console.error('Failed to load departments:', err);
+//         return { success: false, error: err };
+//       }),
+//       getAllPrograms().catch(err => {
+//         console.error('Failed to load programs:', err);
+//         return { success: false, error: err };
+//       }),
+//       getAllSections().catch(err => {
+//         console.error('Failed to load sections:', err);
+//         return { success: false, error: err };
+//       })
+//     ]);
+//   } catch (error) {
+//     console.error('Failed to load data:', error);
+//   }
+// });
 
 function toDateInputValue(v) {
   if (!v) return '';

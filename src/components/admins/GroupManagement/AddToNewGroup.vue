@@ -59,9 +59,9 @@
                   <option 
                     v-for="program in filteredPrograms" 
                     :key="program.id" 
-                    :value="program.name"
+                    :value="program.program_name"
                   >
-                    {{ program.name }}
+                    {{ program.program_name }}
                   </option>
                 </select>
                 <ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
@@ -240,9 +240,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from "vue";
 import { X, ChevronDown } from "lucide-vue-next";
-import { useDepartment } from "@/stores/global/useDepartment";
-import { useProgram } from "@/stores/global/useProgram";
-import { useSection } from "@/stores/global/useSection";
+import { useFilteredByDepartment, useProgramsFilteredByDepartment, useSectionsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
 
 // Props
 const props = defineProps({
@@ -259,29 +257,31 @@ const props = defineProps({
 // Emits
 const emit = defineEmits(["close", "create-group"]);
 
-// Composables
+// Use FilterByDepartment composables
+// Get departments for the dropdown
 const { 
   departments, 
-  departmentOptions, 
-  getAllDepartments, 
+  departmentOptions,
   loading: departmentsLoading 
-} = useDepartment();
+} = useFilteredByDepartment({ immediate: true });
 
+// Get programs filtered by department
 const { 
-  programs, 
-  programOptions, 
-  getAllPrograms, 
-  getProgramsByDepartmentId,
-  loading: programsLoading 
-} = useProgram();
+  selectedDepartmentId: selectedDepartmentIdForPrograms,
+  filtered: programsFiltered, 
+  rawList: allPrograms,
+  loading: programsLoading,
+  setDepartment: setProgramsDepartment
+} = useProgramsFilteredByDepartment({ immediate: true });
 
+// Get sections filtered by department  
 const { 
-  sections, 
-  sectionOptions, 
-  getAllSections, 
-  getSectionsByDepartmentId,
-  loading: sectionsLoading 
-} = useSection();
+  selectedDepartmentId: selectedDepartmentIdForSections,
+  filtered: sectionsFiltered, 
+  rawList: allSections,
+  loading: sectionsLoading,
+  setDepartment: setSectionsDepartment
+} = useSectionsFilteredByDepartment({ immediate: true });
 
 // State
 const groupForm = ref({
@@ -297,42 +297,13 @@ const errors = ref({});
 
 // Computed properties for filtered options
 const filteredPrograms = computed(() => {
-  if (!groupForm.value.department) return programOptions.value;
-  
-  const selectedDept = departments.value.find(d => d.department_name === groupForm.value.department);
-  if (!selectedDept) return programOptions.value;
-  
-  // Get raw programs and transform them to match programOptions format
-  const rawPrograms = getProgramsByDepartmentId(selectedDept.id);
-  return rawPrograms.map(program => ({
-    id: program.id,
-    name: program.program_name,
-    value: program.program_name,
-    label: program.program_name,
-    degree_level: program.degree_level,
-    duration_years: program.duration_years,
-    department_id: program.department_id,
-    sub_department_id: program.sub_department_id
-  }));
+  if (!groupForm.value.department) return allPrograms.value;
+  return programsFiltered.value;
 });
 
 const filteredSections = computed(() => {
-  if (!groupForm.value.department) return sectionOptions.value;
-  
-  const selectedDept = departments.value.find(d => d.department_name === groupForm.value.department);
-  if (!selectedDept) return sectionOptions.value;
-  
-  // Get sections by department and ensure they have the correct format
-  const rawSections = getSectionsByDepartmentId(selectedDept.id);
-  return rawSections.map(section => ({
-    id: section.id,
-    name: section.name,
-    value: section.name,
-    label: section.name,
-    department_id: section.department_id,
-    description: section.description,
-    department: section.department,
-  }));
+  if (!groupForm.value.department) return allSections.value;
+  return sectionsFiltered.value;
 });
 
 const isFormValid = computed(() => {
@@ -345,24 +316,34 @@ const isFormValid = computed(() => {
   );
 });
 
-// Load data on component mount
-onMounted(async () => {
-  try {
-    await Promise.all([
-      getAllDepartments(),
-      getAllPrograms(),
-      getAllSections()
-    ]);
-  } catch (error) {
-    console.error('Error loading data:', error);
-  }
-});
+// Load data on component mount - FilterByDepartment handles this automatically
+// onMounted(async () => {
+//   try {
+//     await Promise.all([
+//       getAllDepartments(),
+//       getAllPrograms(),
+//       getAllSections()
+//     ]);
+//   } catch (error) {
+//     console.error('Error loading data:', error);
+//   }
+// });
 
-// Watch for department changes to reset dependent fields
+// Watch for department changes to reset dependent fields and update filters
 watch(() => groupForm.value.department, (newDept, oldDept) => {
   if (newDept !== oldDept) {
     groupForm.value.program = "";
     groupForm.value.section = "";
+    
+    // Update the filters based on selected department
+    const selectedDept = departments.value.find(d => d.department_name === newDept);
+    if (selectedDept) {
+      setProgramsDepartment(selectedDept.id);
+      setSectionsDepartment(selectedDept.id);
+    } else {
+      setProgramsDepartment(''); // Reset to show all
+      setSectionsDepartment(''); // Reset to show all
+    }
   }
 });
 
@@ -373,7 +354,7 @@ const getDepartmentName = (departmentId) => {
 };
 
 const getSectionName = (sectionId) => {
-  const section = sections.value.find(s => s.id === sectionId);
+  const section = allSections.value.find(s => s.id === sectionId);
   return section ? section.name : null;
 };
 
@@ -429,8 +410,8 @@ const createGroupWithStudents = () => {
 
   // Get the selected department and section IDs
   const selectedDepartment = departments.value.find(d => d.department_name === groupForm.value.department);
-  const selectedSection = sections.value.find(s => s.name === groupForm.value.section);
-  const selectedProgram = programs.value.find(p => p.program_name === groupForm.value.program);
+  const selectedSection = allSections.value.find(s => s.name === groupForm.value.section);
+  const selectedProgram = allPrograms.value.find(p => p.program_name === groupForm.value.program);
 
   const newGroup = {
     ...groupForm.value,

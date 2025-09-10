@@ -12,14 +12,12 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 const { t, locale } = useI18n();
 import Filter from "@/components/features/Filter.vue";
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
-import { useDepartment } from "@/stores/global/useDepartment.js";
-import { useProgram } from "@/stores/global/useProgram.js";
-import { useSection } from "@/stores/global/useSection.js";
+import { useFilteredByDepartment, useProgramsFilteredByDepartment, useSectionsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
 
 /** Props */
 const props = defineProps({
@@ -32,29 +30,40 @@ const props = defineProps({
 /** Emits */
 const emit = defineEmits(["update:filters", "clear-filters", "filter-change"]);
 
-/** 🎯 USE THE NEW API COMPOSABLES */
+/** 🎯 USE THE NEW FilterByDepartment COMPOSABLES */
+// Get departments for the dropdown
 const { 
   departments, 
-  loading: departmentsLoading, 
-  departmentNames,
-  getAllDepartments 
-} = useDepartment();
+  departmentOptions,
+  loading: departmentsLoading 
+} = useFilteredByDepartment({ immediate: true });
 
+// Get programs filtered by department
 const { 
-  programs, 
-  loading: programsLoading, 
-  programNames,
-  getAllPrograms 
-} = useProgram();
+  selectedDepartmentId: selectedDepartmentIdForPrograms,
+  filtered: programsFiltered,
+  rawList: allPrograms,
+  loading: programsLoading,
+  setDepartment: setProgramsDepartment
+} = useProgramsFilteredByDepartment({ immediate: true });
 
+// Get sections filtered by department   
 const { 
-  sections, 
-  loading: sectionsLoading, 
-  sectionNames,
-  getAllSections 
-} = useSection();
+  selectedDepartmentId: selectedDepartmentIdForSections,
+  filtered: sectionsFiltered,
+  rawList: allSections,
+  loading: sectionsLoading,
+  setDepartment: setSectionsDepartment
+} = useSectionsFilteredByDepartment({ immediate: true });
 
 /** Reactive Data */
+// Current filter values to track department changes
+const currentFilters = ref({
+  department: "All",
+  program: "All", 
+  section: "All"
+});
+
 // Loading state for all API data
 const loadingData = computed(() => 
   departmentsLoading.value || programsLoading.value || sectionsLoading.value
@@ -62,17 +71,17 @@ const loadingData = computed(() =>
 
 // Filter key to force re-render when data loads
 const filterKey = computed(() => {
-  return `filter-${loadingData.value ? 'loading' : 'loaded'}-${departments.value.length}-${programs.value.length}-${sections.value.length}`;
+  return `filter-${loadingData.value ? 'loading' : 'loaded'}-${departments.value.length}-${allPrograms.value.length}-${allSections.value.length}-${departmentFilterOptions.value.length}`;
 });
 
-// Fetch data from APIs using composables
-onMounted(async () => {
-  await Promise.all([
-    getAllDepartments(),
-    getAllPrograms(),
-    getAllSections()
-  ]);
-});
+// Fetch data from APIs using composables - FilterByDepartment handles this automatically
+// onMounted(async () => {
+//   await Promise.all([
+//     getAllDepartments(),
+//     getAllPrograms(),
+//     getAllSections()
+//   ]);
+// });
 
 /** Computed Properties */
 
@@ -83,19 +92,23 @@ const originOptions = computed(() => [
 ]);
 
 // Generate dynamic options from API data using composables
-const departmentOptions = computed(() => {
+const departmentFilterOptions = computed(() => {
   if (loadingData.value) return ["All", "Loading..."];
-  return ["All", ...departmentNames.value];
+  // Ensure stable array reference by using a consistent mapping
+  const deptNames = departmentOptions.value.map(d => d.department_name || d.name);
+  return ["All", ...deptNames];
 });
 
 const sectionOptions = computed(() => {
   if (loadingData.value) return ["All", "Loading..."];
-  return ["All", ...sectionNames.value];
+  const sectionsToShow = currentFilters.value.department !== "All" ? sectionsFiltered.value : allSections.value;
+  return ["All", ...sectionsToShow.map(s => s.name)];
 });
 
 const programOptions = computed(() => {
   if (loadingData.value) return ["All", "Loading..."];
-  return ["All", ...programNames.value];
+  const programsToShow = currentFilters.value.department !== "All" ? programsFiltered.value : allPrograms.value;
+  return ["All", ...programsToShow.map(p => p.program_name)];
 });
 
 // Get current academic year as default
@@ -120,15 +133,15 @@ const studentFilterDefinitions = computed(() => {
       className: khmerClass,
     },
     {
-      key: "program",
-      label: t("program"),
-      options: programOptions.value,
+      key: "department",
+      label: t("department"),
+      options: departmentFilterOptions.value,
       className: khmerClass,
     },
     {
-      key: "department",
-      label: t("department"),
-      options: departmentOptions.value,
+      key: "program",
+      label: t("program"),
+      options: programOptions.value,
       className: khmerClass,
     },
     {
@@ -192,10 +205,31 @@ const initialStudentFilters = computed(() => ({
 
 /** Event Handlers */
 const handleFiltersUpdate = (filters) => {
+  // Update current filters to trigger reactive updates
+  currentFilters.value = { ...filters };
   emit("update:filters", filters);
 };
 
+// Force a re-render when department options change
+watch(departmentFilterOptions, () => {
+  // Trigger a re-computation by updating the filter key
+  console.log('Department options changed, forcing re-render');
+}, { deep: true });
+
 const handleClearFilters = () => {
+  // Reset current filters to match initial filters
+  currentFilters.value = {
+    academic_year: getCurrentAcademicYear(),
+    department: "All",
+    program: "All", 
+    section: "All",
+    origin: "All",
+    gender: "All",
+    promotion: "All",
+    shift: "All",
+    score_range: "All",
+    pass_fail: "All",
+  };
   emit("clear-filters");
 };
 
@@ -203,13 +237,31 @@ const handleFilterChange = (changeInfo) => {
   emit("filter-change", changeInfo);
 };
 
+// Watch for department changes to update the filtered lists
+watch(() => currentFilters.value.department, (newDept, oldDept) => {
+  if (newDept !== oldDept) {
+    // Update the filters based on selected department
+    // Use the same field mapping as in departmentFilterOptions
+    const selectedDept = departments.value.find(d => 
+      (d.department_name || d.name) === newDept
+    );
+    if (selectedDept && newDept !== "All") {
+      setProgramsDepartment(selectedDept.id);
+      setSectionsDepartment(selectedDept.id);
+    } else {
+      setProgramsDepartment(''); // Reset to show all
+      setSectionsDepartment(''); // Reset to show all
+    }
+  }
+});
+
 // Expose computed properties for parent component access if needed
 defineExpose({
   studentFilterDefinitions,
   initialStudentFilters,
   departments,
-  sections,
-  programs,
+  sections: allSections,
+  programs: allPrograms,
   loadingData,
 });
 </script>
