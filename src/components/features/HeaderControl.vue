@@ -33,7 +33,7 @@
           <div class="py-2">
             <button
               @click="viewProfile"
-              class="flex items-center gap-3 w-full px-4 py-3 text-white"
+              class="flex items-center gap-3 w-full px-4 py-3 text-black"
             >
               <img src="/logo.png" alt="Profile" class="w-15 rounded-full" />
               <span>
@@ -66,6 +66,8 @@ import { useI18n } from "vue-i18n";
 import { useAuthStore } from "@/stores/Authentication/authStore.js";
 import ChangeLanguage from "@/components/language/ChangLanguage.vue";
 import { Bell, LogOut } from "lucide-vue-next";
+import { getStudentProfile } from '@/stores/Student/StudentProfile'
+
 const { t, locale } = useI18n();
 
 const router = useRouter();

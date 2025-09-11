@@ -29,8 +29,8 @@
     </div>
   </div>
 </template>
-
-<script setup>
+ 
+<script setup> 
 defineProps({
   stats: {
     type: Object,
@@ -39,3 +39,4 @@ defineProps({
 })
 </script>
 
+ 

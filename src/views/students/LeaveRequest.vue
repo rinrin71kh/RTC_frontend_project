@@ -6,7 +6,6 @@
         <h1 class="text-2xl font-bold">My Leave Request</h1>
         <p class="text-gray-500">Track and manage leave applications</p>
       </div>
-
       <!-- Add Leave Button -->
       <button
         @click="showForm = true"
@@ -15,13 +14,10 @@
         + Add Leave Request
       </button>
     </div>
-
     <!-- Status cards -->
     <LeaveRequestStatus :stats="leaveStats" />
-
     <!-- Table -->
     <LeaveRequestTable :leaves="leaves" />
-
     <!-- Modal Form -->
     <div
       v-if="showForm"
@@ -36,33 +32,56 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from "vue"
-import LeaveRequestStatus from "@/components/students/LeaveReqestStatus.vue"
-import LeaveRequestTable from "@/components/students/LeaveRequestTable.vue"
-import LeaveRequestForm from "@/components/features/LeaveRequestForm.vue"
+import { ref, reactive, computed, onMounted } from "vue";
+import LeaveRequestStatus from "@/components/students/LeaveReqestStatus.vue";
+import LeaveRequestTable from "@/components/students/LeaveRequestTable.vue";
+import LeaveRequestForm from "@/components/features/LeaveRequestForm.vue";
+import { getLeaveRequestsService } from "@/stores/Student/LeaveRequestFrom"; 
 
 // Modal visibility
-const showForm = ref(false)
+const showForm = ref(false);
 
 // Reactive leave data
-const leaves = reactive([
-  { type: "Annual Leave", start: "2025-09-01", end: "2025-09-03", totalDays: 3, submit: "2025-08-28", status: "Approved" },
-  { type: "Sick Leave", start: "2025-09-05", end: "2025-09-06", totalDays: 2, submit: "2025-08-28", status: "Pending" },
-  { type: "Personal Leave", start: "2025-09-07", end: "2025-09-07", totalDays: 1, submit: "2025-08-28", status: "Rejected" }
-])
+const leaves = reactive([]);
 
-// Handle new leave from form
+// ✅ Fetch leave requests from backend on mount
+const fetchLeaves = async () => {
+  try {
+    const requests = await getLeaveRequestsService();
+    // Transform fetched data to match table format
+    const formattedLeaves = requests.map((request) => ({
+      id: request.id,
+      type: request.type,
+      start: request.start_date,
+      end: request.end_date,
+      totalDays: request.total_days,
+      submit: request.requested_at,
+      status: request.status,
+      reason: request.reason,
+      handover_detail: request.handover_detail,
+      emergency_contact: request.emergency_contact,
+      document: request.document,
+    }));
+    leaves.splice(0, leaves.length, ...formattedLeaves); // Reset and fill reactive array
+  } catch (err) {
+    console.error("❌ Failed to fetch leaves:", err);
+  }
+};
+
+onMounted(fetchLeaves);
+
+// ✅ Handle new leave after form submission
 const handleNewLeave = (newLeave) => {
-  leaves.push({ ...newLeave }) // Add new leave to reactive array
-  showForm.value = false
-}
+  // Use the formatted data from LeaveRequestForm.vue
+  leaves.push(newLeave); // Push new leave into table
+  showForm.value = false;
+};
 
-// Compute stats dynamically
+// ✅ Compute stats dynamically
 const leaveStats = computed(() => ({
   total: leaves.length,
-  approved: leaves.filter(l => l.status === "Approved").length,
-  rejected: leaves.filter(l => l.status === "Rejected").length,
-  pending: leaves.filter(l => l.status === "Pending").length
-}))
+  approved: leaves.filter((l) => l.status === "Approved").length,
+  rejected: leaves.filter((l) => l.status === "Rejected").length,
+  pending: leaves.filter((l) => l.status === "Pending").length,
+}));
 </script>
-
