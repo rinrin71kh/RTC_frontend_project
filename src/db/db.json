@@ -516,15 +516,14 @@
   ],
   "departments": [
     {
-      "id": "1",
       "code": "ITC",
       "name": "Information Technology",
       "description": "ITC Department",
       "headId": "HOD001",
-      "programId": "feed",
+      "programId": "ab39",
       "active": true,
-      "created_at": "2024-09-01T00:00:00.000Z",
-      "updated_at": "2025-09-10T13:43:19.150Z"
+      "updated_at": "2025-09-11T06:45:48.770Z",
+      "id": "1"
     },
     {
       "id": "2",
@@ -532,9 +531,10 @@
       "name": "Business Administration",
       "description": "Business Department",
       "headId": "HOD002",
-      "programId": "1002",
+      "programId": "91a3",
       "active": true,
-      "updated_at": "2025-09-10T15:53:29.524Z"
+      "updated_at": "2025-09-11T06:47:14.285Z",
+      "program_id": null
     },
     {
       "code": "ENG",
@@ -543,8 +543,9 @@
       "headId": "HOD004",
       "programId": null,
       "active": true,
-      "updated_at": "2025-09-10T15:52:04.658Z",
-      "id": "3"
+      "updated_at": "2025-09-11T06:43:29.793Z",
+      "id": "3",
+      "program_id": null
     },
     {
       "id": "38d0",
@@ -555,7 +556,7 @@
       "programId": null,
       "active": true,
       "created_at": "2025-09-04T16:19:29.174Z",
-      "updated_at": "2025-09-10T15:52:04.656Z"
+      "updated_at": "2025-09-11T06:47:31.966Z"
     }
   ],
   "subDepartments": [
@@ -666,13 +667,26 @@
       "departmentId": "38d0",
       "active": true,
       "subjectIds": [
-        "202",
         "301",
         "63a4",
         "cc65"
       ],
-      "updated_at": "2025-09-10T15:00:22.034Z",
+      "updated_at": "2025-09-11T03:43:28.152Z",
       "id": "0d43"
+    },
+    {
+      "id": "37fe",
+      "code": "HELLO-02",
+      "name": "dd",
+      "description": "",
+      "departmentId": "38d0",
+      "active": true,
+      "subjectIds": [
+        "202",
+        "301"
+      ],
+      "created_at": "2025-09-11T03:57:55.621Z",
+      "updated_at": "2025-09-11T03:57:55.621Z"
     }
   ],
   "subjects": [
@@ -913,22 +927,141 @@
       "duration_years": 1
     },
     {
-      "id": "cacc",
-      "code": "PRGR25-001",
-      "name": "Program2",
+      "id": "f314",
+      "code": "TST125-001",
+      "name": "Test1",
+      "degree_level": "Master",
+      "duration_years": 1,
       "departmentIds": [
-        "3"
+        "3",
+        "38d0"
+      ],
+      "semestersByDepartment": [
+        {
+          "departmentId": "3",
+          "sem1": [
+            {
+              "subjectId": "301",
+              "credit": 3,
+              "hour": 8
+            }
+          ],
+          "sem2": [
+            {
+              "subjectId": "cc65",
+              "credit": 2,
+              "hour": 1
+            }
+          ]
+        },
+        {
+          "departmentId": "38d0",
+          "sem1": [
+            {
+              "subjectId": "202",
+              "credit": 3,
+              "hour": 15
+            }
+          ],
+          "sem2": [
+            {
+              "subjectId": "63a4",
+              "credit": 3,
+              "hour": 60
+            }
+          ]
+        }
       ],
       "semesters": {
         "sem1": [],
         "sem2": []
       },
-      "created_at": "2025-09-09T21:05:38.432Z",
-      "updated_at": "2025-09-10T15:14:42.774Z",
+      "created_at": "2025-09-11T03:57:20.957Z",
+      "updated_at": "2025-09-11T04:01:19.138Z",
+      "degree": "Master"
+    },
+    {
+      "id": "d69e",
+      "code": "TSTP25-001",
+      "name": "TESTPROGRAM",
+      "degree_level": "High Bachelor",
+      "duration_years": 1,
+      "departmentIds": [
+        "3"
+      ],
       "semestersByDepartment": [
         {
           "departmentId": "3",
           "sem1": [
+            {
+              "subjectId": "301",
+              "credit": 3,
+              "hour": 8
+            }
+          ],
+          "sem2": [
+            {
+              "subjectId": "cc65",
+              "credit": 2,
+              "hour": 1
+            }
+          ]
+        }
+      ],
+      "created_at": "2025-09-11T06:18:59.116Z",
+      "updated_at": "2025-09-11T06:47:31.913Z",
+      "degree": "High Bachelor"
+    },
+    {
+      "id": "ab39",
+      "code": "TSTP25-001",
+      "name": "TESTPROGRAM123",
+      "degree_level": "Bachelor",
+      "duration_years": 1,
+      "departmentIds": [
+        "1"
+      ],
+      "semestersByDepartment": [
+        {
+          "departmentId": "1",
+          "sem1": [
+            {
+              "subjectId": "301",
+              "credit": 3,
+              "hour": 8
+            }
+          ],
+          "sem2": [
+            {
+              "subjectId": "202",
+              "credit": 3,
+              "hour": 15
+            }
+          ]
+        }
+      ],
+      "created_at": "2025-09-11T06:20:22.076Z",
+      "updated_at": "2025-09-11T06:45:48.668Z",
+      "degree": "Bachelor"
+    },
+    {
+      "id": "91a3",
+      "code": "PRGR25-001",
+      "name": "Program123",
+      "degree_level": "High Bachelor",
+      "duration_years": 11,
+      "departmentIds": [
+        "2"
+      ],
+      "semestersByDepartment": [
+        {
+          "departmentId": "2",
+          "sem1": [
+            {
+              "subjectId": "63a4",
+              "credit": 3,
+              "hour": 60
+            },
             {
               "subjectId": "cc65",
               "credit": 2,
@@ -937,37 +1070,21 @@
           ],
           "sem2": [
             {
-              "subjectId": "301",
+              "subjectId": "202",
               "credit": 3,
-              "hour": 8
+              "hour": 15
+            },
+            {
+              "subjectId": "cc65",
+              "credit": 2,
+              "hour": 1
             }
           ]
         }
       ],
-      "degree": "Bachelor",
-      "degree_level": "Bachelor",
-      "duration_years": 12
-    },
-    {
-      "id": "306f",
-      "code": "PRGR25-002",
-      "name": "Program3",
-      "departmentIds": [
-        "2"
-      ],
-      "semesters": {
-        "sem1": [],
-        "sem2": []
-      },
-      "created_at": "2025-09-09T21:21:18.368Z",
-      "updated_at": "2025-09-10T13:05:40.172Z",
-      "semestersByDepartment": [
-        {
-          "departmentId": "2",
-          "sem1": [],
-          "sem2": []
-        }
-      ]
+      "created_at": "2025-09-11T06:46:41.172Z",
+      "updated_at": "2025-09-11T06:47:20.090Z",
+      "degree": "High Bachelor"
     }
   ],
   "programSubDepartments": [
@@ -997,11 +1114,6 @@
       "subDepartmentId": "22"
     },
     {
-      "id": "1da7",
-      "programId": "cacc",
-      "subDepartmentId": "31"
-    },
-    {
       "id": "525b",
       "programId": "feed",
       "subDepartmentId": "23"
@@ -1010,6 +1122,56 @@
       "id": "efac",
       "programId": "feed",
       "subDepartmentId": "21"
+    },
+    {
+      "id": "520c",
+      "programId": "f314",
+      "subDepartmentId": "31"
+    },
+    {
+      "id": "de5d",
+      "programId": "f314",
+      "subDepartmentId": "22"
+    },
+    {
+      "id": "8983",
+      "programId": "f314",
+      "subDepartmentId": "23"
+    },
+    {
+      "id": "f44c",
+      "programId": "d69e",
+      "subDepartmentId": "23"
+    },
+    {
+      "id": "9b30",
+      "programId": "d69e",
+      "subDepartmentId": "31"
+    },
+    {
+      "id": "7f87",
+      "programId": "ab39",
+      "subDepartmentId": "22"
+    },
+    {
+      "id": "461b",
+      "programId": "ab39",
+      "subDepartmentId": "31"
+    },
+    {
+      "id": "934f",
+      "programId": "91a3",
+      "subDepartmentId": "31"
+    },
+    {
+      "id": "c999",
+      "programId": "91a3",
+      "subDepartmentId": "23"
+    },
+    {
+      "id": "25e4",
+      "programId": "91a3",
+      "subDepartmentId": "22"
     }
   ],
   "programSubjects": [
@@ -1070,14 +1232,6 @@
       "order": 2
     },
     {
-      "id": "8ae9",
-      "programId": "cacc",
-      "subDepartmentId": "31",
-      "subjectId": "cc65",
-      "semester": 1,
-      "order": 1
-    },
-    {
       "id": "c565",
       "programId": "feed",
       "subDepartmentId": "23",
@@ -1102,12 +1256,76 @@
       "order": 1
     },
     {
-      "id": "88c5",
-      "programId": "cacc",
+      "id": "ae00",
+      "programId": "d69e",
+      "subDepartmentId": "23",
+      "subjectId": "63a4",
+      "semester": 1,
+      "order": 1
+    },
+    {
+      "id": "b414",
+      "programId": "d69e",
       "subDepartmentId": "31",
-      "subjectId": "301",
+      "subjectId": "cc65",
       "semester": 2,
       "order": 1
+    },
+    {
+      "id": "8630",
+      "programId": "d69e",
+      "subDepartmentId": "31",
+      "subjectId": "301",
+      "semester": 1,
+      "order": 1
+    },
+    {
+      "id": "2f15",
+      "programId": "ab39",
+      "subDepartmentId": "31",
+      "subjectId": "301",
+      "semester": 1,
+      "order": 1
+    },
+    {
+      "id": "a19e",
+      "programId": "ab39",
+      "subDepartmentId": "22",
+      "subjectId": "202",
+      "semester": 2,
+      "order": 1
+    },
+    {
+      "id": "d500",
+      "programId": "91a3",
+      "subDepartmentId": "23",
+      "subjectId": "63a4",
+      "semester": 1,
+      "order": 1
+    },
+    {
+      "id": "14da",
+      "programId": "91a3",
+      "subDepartmentId": "22",
+      "subjectId": "202",
+      "semester": 2,
+      "order": 1
+    },
+    {
+      "id": "7813",
+      "programId": "91a3",
+      "subDepartmentId": "31",
+      "subjectId": "cc65",
+      "semester": 1,
+      "order": 1
+    },
+    {
+      "id": "b445",
+      "programId": "91a3",
+      "subDepartmentId": "31",
+      "subjectId": "cc65",
+      "semester": 2,
+      "order": 2
     }
   ]
 }
