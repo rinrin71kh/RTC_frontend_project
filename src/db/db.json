@@ -1646,5 +1646,41 @@
       "semester": 2,
       "order": 2
     }
+  ],
+  "events": [
+    {
+      "title": "Maths",
+      "start": "2025-09-08T00:15:00.000Z",
+      "end": "2025-09-08T03:00:00.000Z",
+      "room": "A201",
+      "teacher": "Ms. Chan123",
+      "class": "event-blue",
+      "id": "e1"
+    },
+    {
+      "title": "Physics Lab",
+      "start": "2025-09-09T01:00:00.000Z",
+      "end": "2025-09-09T04:45:00.000Z",
+      "room": "B10235",
+      "teacher": "Mr. Lee",
+      "class": "event-green",
+      "id": "e2"
+    },
+    {
+      "id": "e3",
+      "title": "Chemistry",
+      "start": "2025-09-10T13:00:00.000Z",
+      "end": "2025-09-10T15:00:00.000Z",
+      "room": "C301",
+      "teacher": "Dr. Sok",
+      "class": "event-purple"
+    },
+    {
+      "title": "New event123",
+      "start": "2025-09-10T02:30:00.000Z",
+      "end": "2025-09-10T06:00:00.000Z",
+      "class": "event-blue",
+      "id": "tqhic1w4s1"
+    }
   ]
 }
