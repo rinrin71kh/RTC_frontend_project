@@ -1,3 +1,4 @@
+<!-- /src/pages/admins/program/ProgramIndex.vue -->
 <template>
   <div class="p-6">
     <!-- Header -->
@@ -7,11 +8,9 @@
         <div class="text-2xl font-semibold">Program</div>
       </div>
 
-      <!-- Tools row (single line: search, dropdown, clear) + Create on the right -->
+      <!-- Tools -->
       <div class="w-full flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <!-- Left group -->
         <div class="flex flex-wrap items-center gap-2 flex-1">
-          <!-- Search input (live) -->
           <input
             v-model="searchTerm"
             type="text"
@@ -19,7 +18,6 @@
             class="h-10 rounded border px-3 outline-none focus:ring-2 focus:ring-[#235AA6] w-56"
           />
 
-          <!-- Department dropdown (from json-server so it matches Edit) -->
           <select
             v-model="filterDeptId"
             @change="applyFiltersToList"
@@ -43,7 +41,6 @@
           </button>
         </div>
 
-        <!-- Create -->
         <button
           type="button"
           @click="openCreate = true"
@@ -58,7 +55,8 @@
     </div>
 
     <!-- List -->
-    <Accordion type="single" collapsible :default-value="defaultValue" class="w-full mt-3 space-y-2">
+    <!-- switch from :default-value to controlled v-model so we can close programmatically -->
+    <Accordion type="single" collapsible v-model="accordionOpen" class="w-full mt-3 space-y-2">
       <AccordionItem v-for="item in accordionItems" :key="item.value" :value="item.value">
         <div class="rounded-lg border border-black overflow-hidden bg-white">
           <AccordionTrigger class="group flex w-full items-center justify-between px-3 py-2 [&>svg]:hidden">
@@ -179,7 +177,7 @@
     </Accordion>
   </div>
 
-  <!-- Create dialog -->
+  <!-- Create -->
   <Dialog v-model:open="openCreate">
     <DialogContent class="max-w-none w-[80vw] sm:w-[80vw] sm:!max-w-[1000px] rounded-sm p-0">
       <div class="flex flex-col h-[85vh] bg-gray-50 rounded-sm overflow-hidden">
@@ -199,7 +197,7 @@
     </DialogContent>
   </Dialog>
 
-  <!-- Update dialog -->
+  <!-- Update -->
   <Dialog v-model:open="openEdit">
     <DialogContent class="max-w-none w-[80vw] sm:w-[80vw] sm:!max-w-[1000px] rounded-sm p-0">
       <div class="flex flex-col bg-gray-50 rounded-sm overflow-hidden max-h-[85vh]">
@@ -243,21 +241,23 @@ import {
 } from '@/components/ui/alert-dialog'
 import UpdateProgramModal from '@/components/admins/program/UpdateProgramModal.vue'
 import ProgramCRUD from '@/stores/apis/ProgramCRUD.js'
-import DepartmentCRUD from '@/stores/apis/DepartmentCRUD.js'
 
-/* ---------- constants / helpers ---------- */
 const JSON_BASE = 'http://localhost:3000'
 const S = v => String(v ?? '')
 
 /* ---------- state ---------- */
-const defaultValue = ref('')
 const openCreate = ref(false)
 const openEdit = ref(false)
 const checked = ref(false)
 
+/* programs */
 const allPrograms = ref([])
 const programs = ref([])
 
+/* accordion controlled value */
+const accordionOpen = ref('')  // '' = closed
+
+/* delete / unassign state */
 const deletingIds = ref(new Set())
 const rowDeletingIds = ref(new Set())
 const programToDelete = ref(null)
@@ -268,12 +268,11 @@ const editingProgram = ref(null)
 const searchTerm = ref('')
 const searching = ref(false)
 
-/* resources for filter dropdown (json-server) */
+/* departments dropdown */
 const departments = ref([])
-const deptMap = ref(new Map())
 const loadingDepartments = ref(false)
 
-/* derived relations (departments currently attached to each program) */
+/* derived: departments attached to each program */
 const departmentsByProgram = ref(new Map())
 
 /* single dropdown filter */
@@ -292,27 +291,36 @@ onBeforeUnmount(() => clearTimeout(searchTimeout))
 
 /* fetch */
 async function fetchCatalog () {
-  const [progRes, deptRes] = await Promise.all([
-    ProgramCRUD.listAll(),        // programs
-    ProgramCRUD.listDepartments() // departments with programId attached (json-server)
-  ])
+  // programs (cache-buster)
+  const progRes = await ProgramCRUD.listAll({ _: Date.now() })
+  allPrograms.value = progRes.success ? progRes.data : []
+  programs.value = allPrograms.value
 
-  programs.value = allPrograms.value = progRes.success ? progRes.data : []
+  // departments (fresh)
+  let depts = []
+  try {
+    const r = await axios.get(`${JSON_BASE}/departments`, { params: { _limit: 2000, _: Date.now() } })
+    depts = Array.isArray(r.data) ? r.data : []
+  } catch { depts = [] }
 
-  const depts = (deptRes.success ? deptRes.data : []).map(d => ({ ...d, id: S(d.id) }))
-  deptMap.value = new Map(depts.map(d => [S(d.id), d]))
+  const deptIndex = new Map(depts.map(d => [S(d.id), { ...d, id: S(d.id) }]))
 
-  // build departmentsByProgram from the attached list only
-  const deptsByProg = new Map()
-  for (const d of depts) {
-    const pid = S(d.programId || '')
-    if (!pid) continue
-    if (!deptsByProg.has(pid)) deptsByProg.set(pid, [])
-    deptsByProg.get(pid).push(d)
+  const map = new Map()
+  for (const p of allPrograms.value) {
+    const pid = S(p.id)
+    let ids = Array.isArray(p.departmentIds) ? p.departmentIds.map(S) : []
+    if (!ids.length) {
+      ids = depts.filter(d => S(d.programId) === pid).map(d => S(d.id))
+    }
+    const rows = ids.map(id => deptIndex.get(id)).filter(Boolean)
+    map.set(pid, rows)
   }
-  departmentsByProgram.value = deptsByProg
+  departmentsByProgram.value = map
 
   applyFiltersToList()
+
+  // open first item (optional)
+  accordionOpen.value = programs.value.length ? `program-${programs.value[0].id}` : ''
 }
 
 function applyFiltersToList () {
@@ -333,7 +341,6 @@ function applyFiltersToList () {
   }
 
   programs.value = rows
-  defaultValue.value = programs.value.length ? `program-${programs.value[0].id}` : ''
 }
 
 /* manual search button (optional) */
@@ -380,83 +387,55 @@ async function confirmDeleteProgram() {
   }
 }
 
-/* ---------- HARD DETACH (json-server cleanup so Edit won't see the removed department) ---------- */
-async function hardDetachDepartmentFromProgram(programId, departmentId) {
-  const pid = S(programId)
-  const did = S(departmentId)
-
-  // 1) find subDepartments under this department
-  const subDeps = await axios.get(`${JSON_BASE}/subDepartments`, { params: { departmentId: did } })
-    .then(r => Array.isArray(r.data) ? r.data.map(x => S(x.id)) : [])
-    .catch(() => [])
-
-  const subSet = new Set(subDeps)
-
-  // 2) delete programSubDepartments for this program where subDepartmentId in subSet
-  const psd = await axios.get(`${JSON_BASE}/programSubDepartments`, { params: { programId: pid } })
-    .then(r => Array.isArray(r.data) ? r.data : [])
-    .catch(() => [])
-  await Promise.all(
-    psd.filter(x => subSet.has(S(x.subDepartmentId))).map(x =>
-      axios.delete(`${JSON_BASE}/programSubDepartments/${x.id}`).catch(() => {})
-    )
-  )
-
-  // 3) delete programSubjects for this program tied to those subDepartments
-  const ps = await axios.get(`${JSON_BASE}/programSubjects`, { params: { programId: pid } })
-    .then(r => Array.isArray(r.data) ? r.data : [])
-    .catch(() => [])
-  await Promise.all(
-    ps.filter(x => subSet.has(S(x.subDepartmentId))).map(x =>
-      axios.delete(`${JSON_BASE}/programSubjects/${x.id}`).catch(() => {})
-    )
-  )
-
-  // 4) trim program snapshot: remove departmentId + semesters for this department
-  const snap = await axios.get(`${JSON_BASE}/programs/${pid}`).then(r => r.data).catch(() => null)
-  if (snap) {
-    const newDeptIds = Array.isArray(snap.departmentIds)
-      ? snap.departmentIds.map(S).filter(id => id !== did)
-      : []
-    const newSem = Array.isArray(snap.semestersByDepartment)
-      ? snap.semestersByDepartment.filter(entry => S(entry.departmentId) !== did)
-      : []
-    await axios.patch(`${JSON_BASE}/programs/${pid}`, {
-      departmentIds: newDeptIds,
-      semestersByDepartment: newSem,
-      updated_at: new Date().toISOString(),
-    }).catch(() => {})
-  }
-}
-
 /* unassign department (list action) */
 async function confirmUnassignDepartment () {
   const payload = deptToUnassign.value
   if (!payload) return
   const { programId, departmentId } = payload
+  const pid = S(programId)
+  const did = S(departmentId)
+
   try {
-    // disable the one being removed
-    const set = new Set(rowDeletingIds.value); set.add(departmentId); rowDeletingIds.value = set
+    const set = new Set(rowDeletingIds.value); set.add(did); rowDeletingIds.value = set
 
-    // 1) your existing API to clear programId on department
-    const res = await DepartmentCRUD.unassignFromProgram(departmentId)
-    if (!res.success) throw new Error(res.message || 'Failed to remove department from program')
+    // 1) Clean everywhere (snapshot + relations)
+    const cleaned = await ProgramCRUD.removeDepartmentEverywhere(pid, did)
+    if (!cleaned.success) throw new Error(cleaned.message || 'Failed to update program snapshot/relations')
 
-    // 2) clean json-server relations so Edit will not resurrect it
-    await hardDetachDepartmentFromProgram(programId, departmentId)
+    // 2) Ensure department record is detached
+    try {
+      const cur = await axios.get(`${JSON_BASE}/departments/${did}`).then(r => r.data)
+      await axios.patch(`${JSON_BASE}/departments/${did}`, {
+        ...cur,
+        programId: null,
+        updated_at: new Date().toISOString()
+      })
+    } catch (e) {
+      console.error('⚠️ detach department (json-server) failed:', e?.response?.data || e)
+    }
 
-    // 3) refresh list
+    // 3) Optimistically update UI immediately
+    const map = new Map(departmentsByProgram.value)
+    const arr = (map.get(pid) || []).filter(d => S(d.id) !== did)
+    map.set(pid, arr)
+    departmentsByProgram.value = map
+    applyFiltersToList()
+
+    // 4) Close the accordion for a clean UX
+    accordionOpen.value = ''
+
+    // 5) Refresh from server (keeps UI consistent)
     await fetchCatalog()
   } catch (err) {
     alert(err?.message || 'Failed to remove department from program.')
     console.error('❌ Unassign department failed:', err)
   } finally {
-    const set = new Set(rowDeletingIds.value); set.delete(departmentId); rowDeletingIds.value = set
+    const set = new Set(rowDeletingIds.value); set.delete(did); rowDeletingIds.value = set
     deptToUnassign.value = null
   }
 }
 
-/* OPEN EDIT: fetch the latest program payload so modal rehydrates correctly */
+/* OPEN EDIT */
 async function openEditFor(p) {
   try {
     const id = p?.id ?? p
@@ -471,19 +450,19 @@ async function openEditFor(p) {
 function onCreated(newProgram){
   fetchCatalog()
   openCreate.value = false
-  if (newProgram?.id) defaultValue.value = `program-${newProgram.id}`
+  if (newProgram?.id) accordionOpen.value = `program-${newProgram.id}`
 }
-function onUpdated(){
-  fetchCatalog()
+async function onUpdated(){
+  await fetchCatalog()
   openEdit.value = false
 }
 
 /* mount */
 onMounted(async () => {
-  // filter options loaded from json-server to match edit modal labels/ids
+  // filter dropdown options
   try {
     loadingDepartments.value = true
-    const res = await axios.get(`${JSON_BASE}/departments`, { params: { _limit: 2000 } }).catch(() => null)
+    const res = await axios.get(`${JSON_BASE}/departments`, { params: { _limit: 2000, _: Date.now() } }).catch(() => null)
     const arr = Array.isArray(res?.data) ? res.data : []
     departments.value = arr.map(d => ({ ...d, id: S(d.id) }))
   } finally {

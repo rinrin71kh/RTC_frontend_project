@@ -123,18 +123,15 @@ const DepartmentCRUD = {
     }
   },
 
-  /** Detach department from its program (do NOT delete the department) */
+   /** Detach department from its program (do NOT delete the department) */
   async unassignFromProgram(id) {
     try {
-      // Load current department first (so we don't clobber fields)
       const cur = await this.getById(id)
       if (!cur.success) return cur
-      const body = { ...cur.data, programId: null }
-      const { data } = await api.put(`${ENDPOINT}/${id}`, { ...body, updated_at: new Date().toISOString() })
+      const body = { ...cur.data, programId: null, updated_at: new Date().toISOString() }
+      const { data } = await api.put(`${ENDPOINT}/${id}`, body)
       return ok(data, 'Department detached from program')
-    } catch (e) {
-      return fail(e, `Failed to detach department with ID: ${id}`)
-    }
+    } catch (e) { return fail(e, 'Failed to detach department from program') }
   },
 
   // Optional convenience
