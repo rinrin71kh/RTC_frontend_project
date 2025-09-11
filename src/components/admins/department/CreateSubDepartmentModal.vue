@@ -30,11 +30,15 @@
               <input
                 v-if="isEditing"
                 v-model.trim="form.code"
+                @input="autoSuggested = false"
                 class="h-11 w-full rounded-lg border px-3 outline-none focus:ring-2 focus:ring-blue-500"
               />
               <div v-else class="h-11 flex items-center text-sm font-medium">
                 {{ form.code || '—' }}
               </div>
+              <p v-if="isEditing && autoSuggested" class="text-xs text-gray-500 mt-1">
+                Suggested automatically — you can change it.
+              </p>
             </div>
 
             <div>
@@ -197,6 +201,7 @@ const props = defineProps({
   mode: { type: String, default: 'create' }, // 'create' | 'view' | 'edit'
   department: { type: Object, default: null }, // receive whole department from parent
   subDepartment: { type: Object, default: null },
+  existingCodes: { type: Array, default: () => [] }, // NEW: for unique code suggestion
 })
 const emit = defineEmits(['update:modelValue','saved'])
 
@@ -216,6 +221,9 @@ const form = reactive({
 const allSubjects = ref([])
 const selectedSubjects = ref([])
 const subjectSearch = ref('')
+
+/* auto-suggest flag */
+const autoSuggested = ref(false)
 
 /* mode helpers */
 const isEditing = computed(() => props.mode === 'create' || props.mode === 'edit')
@@ -267,6 +275,33 @@ async function loadSubjects(){
   allSubjects.value = (res?.success && Array.isArray(res.data)) ? res.data : []
 }
 
+/* --------- Code suggestion helpers ---------- */
+function slug(s) {
+  return String(s || '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+}
+
+function nextCode(base, takenSet) {
+  const pad = (n) => String(n).padStart(2, '0')
+  let n = 1
+  while (takenSet.has(`${base}-${pad(n)}`)) n++
+  return `${base}-${pad(n)}`
+}
+
+function suggestFromDepartment(dept, existing) {
+  const code = dept?.code?.trim()
+  const name = dept?.name?.trim()
+  const base =
+    code ? slug(code)
+         : name ? slug(name.split(/\s+/).map(w => w[0]).join(''))
+                : 'SUB'
+  const taken = new Set((existing || []).map(String))
+  return nextCode(base, taken)
+}
+/* ------------------------------------------- */
+
 /* hydrate (resolves missing subjects by ID so labels are correct) */
 async function hydrate(){
   const d = props.subDepartment || {}
@@ -276,6 +311,14 @@ async function hydrate(){
   form.description = d.description ?? ''
   form.active = d.active ?? true
   form.subjectIds = Array.isArray(d.subjectIds) ? [...d.subjectIds] : []
+
+  // On create, if no code yet, suggest one using department + existingCodes
+  if (props.mode === 'create' && !form.code) {
+    form.code = suggestFromDepartment(props.department, props.existingCodes)
+    autoSuggested.value = true
+  } else {
+    autoSuggested.value = false
+  }
 
   // build selected list from ids (fetch any that are missing)
   const map = new Map(allSubjects.value.map(s => [String(s.id), s]))

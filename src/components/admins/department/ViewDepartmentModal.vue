@@ -1,7 +1,7 @@
 <template>
   <transition name="fade">
     <div v-if="modelValue" class="fixed inset-0 z-[9999] flex items-center justify-center">
-      <!-- Backdrop -->
+      <!-- Backdrop: clicking closes ONLY this parent modal -->
       <div class="absolute inset-0 bg-black/50" @click="editMode ? null : onClose" />
 
       <!-- Panel -->
@@ -13,10 +13,8 @@
 
         <!-- Body -->
         <div class="px-6 py-5 space-y-6 max-h-[75vh] overflow-y-auto">
-          <!-- Top info (same visual layout as your view) -->
           <section>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <!-- Left column -->
               <div class="space-y-4">
                 <div>
                   <div class="text-xs text-gray-500">Department ID</div>
@@ -54,7 +52,6 @@
                 </div>
               </div>
 
-              <!-- Right column -->
               <div class="space-y-4">
                 <div>
                   <div class="text-xs text-gray-500">Code</div>
@@ -74,7 +71,6 @@
                 </div>
               </div>
 
-              <!-- Description -->
               <div class="md:col-span-2">
                 <div class="text-xs text-gray-500">Description</div>
                 <div v-if="!editMode" class="text-sm text-gray-800">{{ department?.description || '—' }}</div>
@@ -149,23 +145,24 @@
         </div>
       </div>
 
-      <!-- Sub-Department Modal -->
+      <!-- Sub-Department Modal (query-driven) -->
       <CreateSubDepartmentModal
         v-model="showSubModal"
         :mode="subModalMode"
         :department="department"
         :sub-department="activeSubDept"
+        :existing-codes="subDepts.map(s => s.code).filter(Boolean)"
         @saved="refreshSubDepts"
       />
 
-      <!-- AlertDialog (shadcn-style) for delete -->
+      <!-- Delete Alert (query-driven) -->
       <transition name="fade">
         <div
           v-if="confirming"
           class="fixed inset-0 z-[10010] flex items-center justify-center"
-          @keydown.esc.prevent="confirming=false"
+          @keydown.esc.prevent="confirming = false"
         >
-          <div class="absolute inset-0 bg-black/60" @click="confirming=false" />
+          <div class="absolute inset-0 bg-black/60" @click="confirming = false" />
           <div class="relative bg-white w-full max-w-md rounded-xl shadow-xl overflow-hidden">
             <div class="px-6 py-4 border-b">
               <h4 class="text-lg font-semibold">Delete sub-department?</h4>
@@ -175,9 +172,9 @@
               <span class="font-semibold">{{ confirmRow?.name || 'this item' }}</span>.
             </div>
             <div class="px-6 py-4 border-t bg-gray-50 flex items-center justify-end gap-2">
-              <button class="px-3 py-2 rounded-lg border hover:bg-gray-100" @click="confirming=false">Cancel</button>
+              <button class="px-3 py-2 rounded-lg border hover:bg-gray-100" @click="confirming = false">Cancel</button>
               <button
-                class="px-3 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-60"
+                class="px-3 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700"
                 :disabled="deleting"
                 @click="doDelete"
               >
@@ -193,6 +190,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import DepartmentCRUD from '@/stores/apis/DepartmentCRUD'
 import ProgramCRUD from '@/stores/apis/ProgramCRUD'
 import HODCRUD from '@/stores/apis/HeadOfDepartmentCRUD'
@@ -205,6 +203,9 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue', 'saved'])
 
+const route = useRoute()
+const router = useRouter()
+
 /* Local state */
 const editMode = ref(false)
 const savingDept = ref(false)
@@ -213,37 +214,65 @@ const programs = ref([])
 const hods = ref([])
 const subDepts = ref([])
 
-/* Sub-Department modal controller */
-const showSubModal = ref(false)
-const subModalMode = ref('create') // 'create' | 'view' | 'edit'
-const activeSubDept = ref(null)
-function openCreateSubDept(){ subModalMode.value = 'create'; activeSubDept.value = null; showSubModal.value = true }
-function openViewSubDept(row){ subModalMode.value = 'view'; activeSubDept.value = row; showSubModal.value = true }
-function openEditSubDept(row){ subModalMode.value = 'edit'; activeSubDept.value = row; showSubModal.value = true }
+/* Query-driven sub modal state */
+const subMode = computed({
+  get: () => route.query.sub ?? null, // 'create' | 'edit' | 'view' | null
+  set: (v) => {
+    const q = { ...route.query }
+    if (!v) { delete q.sub; delete q.subId }
+    else { q.sub = v }
+    router.replace({ query: q })
+  }
+})
+const showSubModal = computed({
+  get: () => ['create','edit','view'].includes(String(subMode.value || '')),
+  set: (v) => { if (!v) subMode.value = null }
+})
+const subModalMode = computed(() => {
+  const m = String(subMode.value || '')
+  return m === 'edit' ? 'edit' : m === 'view' ? 'view' : 'create'
+})
+const activeSubDept = computed(() => {
+  const sid = route.query.subId
+  if (!sid) return null
+  return subDepts.value.find(s => String(s.id) === String(sid)) || null
+})
 
-/* Delete alert dialog state */
-const confirming = ref(false)
-const confirmRow = ref(null)
+function openCreateSubDept(){ router.replace({ query: { ...route.query, sub: 'create' } }) }
+function openEditSubDept(row){ router.replace({ query: { ...route.query, sub: 'edit', subId: row.id } }) }
+function openViewSubDept(row){ router.replace({ query: { ...route.query, sub: 'view', subId: row.id } }) }
+
+/* Delete alert dialog via query */
+const confirming = computed({
+  get: () => !!route.query.confirmId,
+  set: (v) => {
+    const q = { ...route.query }
+    if (!v) delete q.confirmId
+    router.replace({ query: q })
+  }
+})
+const confirmRow = computed(() => {
+  const id = route.query.confirmId
+  if (!id) return null
+  return subDepts.value.find(s => String(s.id) === String(id)) || null
+})
 const deleting = ref(false)
-function askDelete(row){ confirmRow.value = row; confirming.value = true }
+function askDelete(row){ router.replace({ query: { ...route.query, confirmId: row.id } }) }
 async function doDelete(){
-  if (!confirmRow.value?.id) return
+  const row = confirmRow.value
+  if (!row?.id) return
   deleting.value = true
   try {
-    const res = await fetch(`${BASE}/subDepartments/${confirmRow.value.id}`, { method:'DELETE' })
+    const res = await fetch(`${BASE}/subDepartments/${row.id}`, { method:'DELETE' })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    subDepts.value = subDepts.value.filter(r => r.id !== confirmRow.value.id)
+    subDepts.value = subDepts.value.filter(r => r.id !== row.id)
     confirming.value = false
-    confirmRow.value = null
   } catch (e) {
     alert(`Delete failed: ${e?.message || 'Unknown error'}`)
   } finally {
     deleting.value = false
   }
 }
-
-/* Editable copy for department */
-const form = reactive({ id:null, code:'', name:'', description:'', headId:null, programId:null, active:true })
 
 /* Labels */
 const programLabel = computed(() => {
@@ -268,6 +297,7 @@ function onClose(){ emit('update:modelValue', false) }
 function enableEdit(){ editMode.value = true; copyIntoForm(props.department) }
 function cancelEdit(){ editMode.value = false }
 
+const form = reactive({ id:null, code:'', name:'', description:'', headId:null, programId:null, active:true })
 function copyIntoForm(d){
   form.id = d?.id ?? null
   form.code = d?.code ?? ''
@@ -299,7 +329,7 @@ async function saveDepartment(){
   finally { savingDept.value = false }
 }
 
-/* Sub-departments (json-server) */
+/* Sub-departments (json-server for demo) */
 const BASE = 'http://localhost:3000'
 
 function decorate(rows){
