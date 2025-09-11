@@ -18,8 +18,8 @@
             class="px-6 py-4 border-b bg-gray-50 flex items-center justify-between"
           >
             <div class="flex items-end gap-2">
-              <div class="text-lg tracking-wider font-bold">STUDENT</div>
-              <span class="text-sm text-[#235AA6]">Edit student</span>
+              <div class="text-lg tracking-wider font-bold">{{$t('student')}}</div>
+              <span class="text-sm text-[#235AA6]">{{$t('edit_student')}}</span>
             </div>
             <button
               class="p-2 rounded-md hover:bg-gray-100"
@@ -44,7 +44,7 @@
                 "
                 @click="topTab = 'general'"
               >
-                General Information
+                {{$t('general_information')}}
               </button>
               <button
                 class="px-4 py-2 text-sm"
@@ -55,7 +55,7 @@
                 "
                 @click="topTab = 'academic'"
               >
-                New Academic Information <span class="text-red-500">*</span>
+                {{$t('new_academic_information')}} <span class="text-red-500">*</span>
               </button>
             </div>
           </div>
@@ -71,7 +71,7 @@
                   @click="basicOpen = !basicOpen"
                 >
                   <Info class="w-4 text-gray-500 mr-1" />
-                  Basic Information
+                  {{$t('basic_information')}}
                   <ChevronDown
                     class="ml-1 w-4 h-4 transition-transform"
                     :class="{ 'rotate-180': basicOpen }"
@@ -82,35 +82,40 @@
                   <div class="grid grid-cols-1 md:grid-cols-[160px_1fr] gap-4">
                     <!-- Photo -->
                     <div class="flex flex-col items-center">
-                      <div
-                        class="w-[120px] h-[150px] border rounded-md overflow-hidden bg-gray-100"
-                      >
+                      <div class="w-[120px] h-[150px] border rounded-md overflow-hidden bg-gray-100">
                         <img
-                          v-if="form.photo_url"
-                          :src="form.photo_url"
+                          v-if="previewSrc"
+                          :src="previewSrc"
                           class="w-full h-full object-cover"
-                          alt="Photo preview"
+                          alt="Student photo"
+                          @error="handleImageError"
                         />
+                        <div v-else class="w-full h-full grid place-items-center text-xs text-gray-400">
+                          <div class="text-center">
+                            <div>Photo preview</div>
+                            <div class="text-[10px] mt-1">No image</div>
+                          </div>
+                        </div>
                       </div>
                       <label
-                        class="mt-2 inline-flex items-center justify-center px-3 py-1.5 rounded-md border cursor-pointer text-sm"
-                      >
-                        <input
-                          type="file"
-                          accept="image/*"
-                          class="hidden"
-                          @change="onPhotoChange"
-                        />
-                        Choose File
+                          class="mt-2 inline-flex items-center justify-center px-3 py-1.5 rounded-md border cursor-pointer text-sm hover:bg-gray-50"
+                        >
+                          <input
+                            type="file"
+                            accept="image/*"
+                            class="hidden"
+                            @change="onPhotoChange"
+                          />
+                          Choose File
                       </label>
                     </div>
 
                     <!-- Fields -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >ID Card</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('id_card')}}
+                        </label>
                         <input
                           v-model="form.id_card"
                           type="text"
@@ -120,9 +125,9 @@
                       </div>
 
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Name KH <span class="text-red-500">*</span></label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('khmer_name')}} <span class="text-red-500">*</span>
+                        </label>
                         <input
                           v-model="form.khmer_name"
                           type="text"
@@ -131,9 +136,9 @@
                       </div>
 
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Name Latin <span class="text-red-500">*</span></label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('name_latin')}} <span class="text-red-500">*</span>
+                        </label>
                         <input
                           v-model="form.latin_name"
                           type="text"
@@ -142,21 +147,21 @@
                       </div>
 
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Gender <span class="text-red-500">*</span></label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('gender')}} <span class="text-red-500">*</span>
+                        </label>
                         <div class="relative">
                           <select
                             v-model="form.gender"
                             class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
                           >
-                            <option value="" disabled>Select Gender</option>
+                            <option value="" disabled>{{$t('select_gender')}}</option>
                             <option
                               v-for="g in genderOptions"
                               :key="g"
                               :value="g"
                             >
-                              {{ g === "M" ? "Male" : "Female" }}
+                              {{ g }}
                             </option>
                           </select>
                           <ChevronDown
@@ -166,10 +171,9 @@
                       </div>
 
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Date of Birth
-                          <span class="text-red-500">*</span></label
-                        >
+                          <label class="block text-sm text-gray-600 mb-1">
+                            {{$t('date_of_birth')}} <span class="text-red-500">*</span>
+                          </label>
                         <input
                           v-model="form.date_of_birth"
                           type="date"
@@ -178,9 +182,9 @@
                       </div>
 
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Place of Birth</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('place_of_birth')}}
+                        </label>
                         <input
                           v-model="form.place_of_birth"
                           type="text"
@@ -195,7 +199,7 @@
                             v-model="form.is_radie"
                             class="rounded border-gray-300"
                           />
-                          <span class="text-sm text-gray-700">Radie</span>
+                          <span class="text-sm text-gray-700">{{$t('radie')}}</span>
                         </label>
                         <label class="inline-flex items-center gap-2">
                           <input
@@ -203,14 +207,14 @@
                             v-model="form.active"
                             class="rounded border-gray-300"
                           />
-                          <span class="text-sm text-gray-700">Active</span>
+                          <span class="text-sm text-gray-700">{{$t('active')}}</span>
                         </label>
                       </div>
 
                       <div class="md:col-span-2">
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Biography</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('biography')}}
+                        </label>
                         <textarea
                           v-model="form.bio"
                           rows="4"
@@ -230,7 +234,7 @@
                   @click="moreOpen = !moreOpen"
                 >
                   <Info class="w-4 text-gray-500 mr-1" />
-                  More Information
+                  {{$t('more_information')}}
                   <ChevronDown
                     class="ml-1 w-4 h-4 transition-transform"
                     :class="{ 'rotate-180': moreOpen }"
@@ -252,7 +256,7 @@
                         "
                         @click="innerTab = tab.key"
                       >
-                        {{ tab.label }}
+                            {{$t(tab.label)}}
                       </button>
                     </div>
                   </div>
@@ -264,15 +268,15 @@
                       class="grid grid-cols-1 md:grid-cols-2 gap-3"
                     >
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Origin *</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('origin')}} *
+                        </label>
                         <div class="relative">
                           <select
                             v-model="form.origin"
                             class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
                           >
-                            <option value="" disabled>Select Province</option>
+                            <option value="" disabled>{{$t('select_province')}}</option>
                             <option
                               v-for="province in provinces"
                               :key="province"
@@ -287,19 +291,19 @@
                         </div>
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Phone Number</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('phone_number')}}
+                        </label>
                         <input
-                          v-model="form.phone"
+                          v-model="form.phone_number"
                           type="tel"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Email</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('email')}}
+                        </label>
                         <input
                           v-model="form.email"
                           type="email"
@@ -307,9 +311,9 @@
                         />
                       </div>
                       <div class="md:col-span-2">
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Current Address</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('current_address')}}
+                        </label>
                         <input
                           v-model="form.current_address"
                           type="text"
@@ -317,9 +321,9 @@
                         />
                       </div>
                       <div class="md:col-span-2">
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Permanent Address</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('permanent_address')}}
+                        </label>
                         <input
                           v-model="form.permanent_address"
                           type="text"
@@ -334,9 +338,9 @@
                       class="grid grid-cols-1 md:grid-cols-2 gap-3"
                     >
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Father Name</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('father_name')}}
+                        </label>
                         <input
                           v-model="form.father_name"
                           type="text"
@@ -344,9 +348,9 @@
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Father Phone</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('father_phone')}}
+                        </label>
                         <input
                           v-model="form.father_phone"
                           type="tel"
@@ -354,9 +358,9 @@
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Mother Name</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('mother_name')}}
+                        </label>
                         <input
                           v-model="form.mother_name"
                           type="text"
@@ -364,9 +368,9 @@
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Mother Phone</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('mother_phone')}}
+                        </label>
                         <input
                           v-model="form.mother_phone"
                           type="tel"
@@ -374,9 +378,9 @@
                         />
                       </div>
                       <div class="">
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Guardian Name</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('guardian_name')}}
+                        </label>
                         <input
                           v-model="form.guardian_name"
                           type="text"
@@ -384,9 +388,9 @@
                         />
                       </div>
                       <div class="">
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Guardian Phone</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('guardian_phone')}}
+                        </label>
                         <input
                           v-model="form.guardian_phone"
                           type="tel"
@@ -401,9 +405,9 @@
                       class="grid grid-cols-1 md:grid-cols-2 gap-3"
                     >
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >High School</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('high_school')}}
+                        </label>
                         <input
                           v-model="form.high_school"
                           type="text"
@@ -411,9 +415,9 @@
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >MCS No.</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('mcs_no')}}
+                        </label>
                         <input
                           v-model="form.mcs_no"
                           type="text"
@@ -421,9 +425,9 @@
                         />
                       </div>
                       <div class="md:col-span-2">
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Can ID</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('can_id')}}
+                        </label>
                         <input
                           v-model="form.can_id"
                           type="text"
@@ -435,9 +439,9 @@
                     <!-- Bac II Information -->
                     <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Grade</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('grade')}}
+                        </label>
                         <input
                           v-model="form.bac_grade"
                           type="text"
@@ -445,9 +449,9 @@
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >From</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('from')}}
+                        </label>
                         <input
                           v-model="form.bac_from"
                           type="text"
@@ -455,9 +459,9 @@
                         />
                       </div>
                       <div class="md:col-span-2">
-                        <label class="block text-sm text-gray-600 mb-1"
-                          >Program</label
-                        >
+                        <label class="block text-sm text-gray-600 mb-1">
+                          {{$t('program')}}
+                        </label>
                         <input
                           v-model="form.bac_program"
                           type="text"
@@ -475,9 +479,9 @@
               <div class="border rounded-lg p-4">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Academic Year <span class="text-red-500">*</span></label
-                    >
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('academic_year')}} <span class="text-red-500">*</span>
+                    </label>
                     <div class="relative">
                       <select
                         v-model="form.academic_year"
@@ -493,15 +497,15 @@
                     </div>
                   </div>
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Promotion <span class="text-red-500">*</span></label
-                    >
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('promotion')}} <span class="text-red-500">*</span>
+                    </label>
                     <div class="relative">
                       <select
                         v-model="form.promotion"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
                       >
-                        <option value="" disabled>Select Promotion</option>
+                        <option value="" disabled>{{$t('select_promotion')}}</option>
                         <option
                           v-for="p in promotionOptions"
                           :key="p"
@@ -516,68 +520,94 @@
                     </div>
                   </div>
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Program<span class="text-red-500">*</span></label
-                    >
-                    <div class="relative">
-                      <select
-                        v-model="form.program"
-                        class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
-                      >
-                        <option value="" disabled>Select Program</option>
-                        <option v-for="d in programOptions" :key="d" :value="d">
-                          {{ d }}
-                        </option>
-                      </select>
-                      <ChevronDown
-                        class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Department <span class="text-red-500">*</span></label
-                    >
-                    <div class="relative">
-                      <select
-                        v-model="form.department"
-                        class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
-                      >
-                        <option value="" disabled>Select Department</option>
-                        <option v-for="d in departments" :key="d" :value="d">
-                          {{ d }}
-                        </option>
-                      </select>
-                      <ChevronDown
-                        class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Section<span class="text-red-500">*</span>
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('department')}} <span class="text-red-500">*</span>
                     </label>
-                    <input
-                      v-model="form.section"
-                      type="text"
-                      class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                    />
+                    <div class="relative">
+                      <select
+                        v-model="form.department_id"
+                        class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
+                        :disabled="departmentLoading"
+                      >
+                        <option value="" disabled>
+                          {{ departmentLoading ? 'Loading departments...' : $t('select_department') }}
+                        </option>
+                        <option v-for="dept in departmentsList" :key="dept.id" :value="dept.id">
+                          {{ dept.department_name || dept.name }}
+                        </option>
+                      </select>
+                      <ChevronDown
+                        class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+                      />
+                    </div>
                   </div>
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Group</label
-                    >
-                    <input
-                      v-model="form.group"
-                      type="text"
-                      class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                    />
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('program')}}<span class="text-red-500">*</span>
+                    </label>
+                    <div class="relative">
+                      <select
+                        v-model="form.program_id"
+                        class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
+                        :disabled="programLoading"
+                      >
+                        <option value="" disabled>
+                          {{ programLoading ? 'Loading programs...' : $t('select_program') }}
+                        </option>
+                        <option v-for="program in programsList" :key="program.id" :value="program.id">
+                          {{ program.program_name || program.name }}
+                        </option>
+                      </select>
+                      <ChevronDown
+                        class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('section')}}<span class="text-red-500">*</span>
+                    </label>
+                    <div class="relative">
+                      <select
+                        v-model="form.sub_department_id"
+                        class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
+                        :disabled="sectionLoading"
+                      >
+                        <option value="" disabled>
+                          {{ sectionLoading ? 'Loading sections...' : $t('select_section') }}
+                        </option>
+                        <option v-for="section in sectionsList" :key="section.id" :value="section.id">
+                          {{ section.name }}
+                        </option>
+                      </select>
+                      <ChevronDown
+                        class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('group')}}
+                    </label>
+
+                    <div class="mt-1 min-h-[32px] flex flex-wrap gap-2 p-2 border rounded-md bg-gray-50">
+                      <span
+                        v-for="g in form.groups"
+                        :key="g.id ?? g.name"
+                        class="inline-flex items-center px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded-md border"
+                      >
+                        {{ g.name || g.group_name || `Group ${g.id}` }}
+                      </span>
+                      <span v-if="!form.groups?.length" class="text-xs text-gray-500 py-1">
+                        {{$t('no_groups') || 'No groups assigned'}}
+                      </span>
+                    </div>
                   </div>
 
                   <div class="md:col-span-2">
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >History</label
-                    >
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('history')}}
+                    </label>
                     <input
                       v-model="form.history"
                       type="text"
@@ -587,7 +617,7 @@
 
                   <!-- Redouble checkboxes -->
                   <div class="md:col-span-2">
-                    <div class="text-sm text-gray-600 mb-1">Redouble</div>
+                    <div class="text-sm text-gray-600 mb-1">{{$t('redouble')}}</div>
                     <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
                       <label
                         v-for="n in [1, 2, 3, 4, 5]"
@@ -606,9 +636,9 @@
                   </div>
 
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Scholarships</label
-                    >
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('scholarships')}}
+                    </label>
                     <input
                       v-model="form.scholarships"
                       type="text"
@@ -617,15 +647,15 @@
                   </div>
 
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
-                      >Branch</label
-                    >
+                    <label class="block text-sm text-gray-600 mb-1">
+                      {{$t('branch')}}
+                    </label>
                     <div class="relative">
                       <select
                         v-model="form.branch"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
                       >
-                        <option value="" disabled>Select Branch</option>
+                        <option value="" disabled>{{$t('select_branch')}}</option>
                         <option v-for="b in branches" :key="b" :value="b">
                           {{ b }}
                         </option>
@@ -648,7 +678,7 @@
               class="px-4 py-2 rounded-lg border hover:bg-gray-100"
               @click="close"
             >
-              Cancel
+              {{$t('cancel')}}
             </button>
 
             <div class="flex gap-2">
@@ -656,13 +686,13 @@
                 class="px-4 py-2 rounded-lg bg-[#FF7700] text-white"
                 @click="emitPromote"
               >
-                Promote Student
+                {{$t('promote_student')}}
               </button>
               <button
                 class="px-4 py-2 rounded-lg bg-[#235AA6] text-white"
                 @click="emitSave"
               >
-                Update
+                {{$t('update')}}
               </button>
             </div>
           </div>
@@ -677,11 +707,15 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { X, ChevronDown, Info } from "lucide-vue-next";
 // Import provinces data
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
+// Import composables for departments, programs, and sections
+import { useFilteredByDepartment, useProgramsFilteredByDepartment, useSectionsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
 
 /** Props / Emits */
 const props = defineProps({
   modelValue: { type: Boolean, default: false }, // v-model
   student: { type: Object, default: () => ({}) }, // initial data
+  // OPTIONAL: pass all groups from parent (if you have them). Fallback uses student's groups.
+  groupsOptions: { type: Array, default: () => [] },
   academicYears: {
     type: Array,
     default: () => ["2022-2023", "2023-2024", "2024-2025"],
@@ -697,11 +731,7 @@ const props = defineProps({
       "Certificate",
     ],
   }, // Added programOptions
-  degreeOptions: {
-    type: Array,
-    default: () => ["Bachelor", "Associate", "Master"],
-  },
-  departments: { type: Array, default: () => ["ITC", "Business", "Arts"] },
+  departments: { type: Array, default: () => [] }, // Remove default values, will use composables
   branches: { type: Array, default: () => ["Battambang", "Phnom Penh"] },
 });
 const emit = defineEmits(["update:modelValue", "save", "promote"]);
@@ -709,20 +739,28 @@ const emit = defineEmits(["update:modelValue", "save", "promote"]);
 const open = computed(() => props.modelValue);
 const close = () => emit("update:modelValue", false);
 
+// All groups available to select/display
+const allGroups = computed(() => {
+  return (props.groupsOptions && props.groupsOptions.length)
+    ? props.groupsOptions
+    : (props.student?.groups || []);
+});
+
+
 /** Tabs / sections */
 const topTab = ref("general"); // 'general' | 'academic'
 const basicOpen = ref(true);
 const moreOpen = ref(true);
 const moreTabs = [
-  { key: "contact", label: "Contact Information" },
-  { key: "parent", label: "Parent Information" },
-  { key: "highschool", label: "High School Information" },
-  { key: "bac2", label: "Bac II Information" },
+  { key: "contact", label: "contact_information" },
+  { key: "parent", label: "parent_information" },
+  { key: "highschool", label: "high_school_information" },
+  { key: "bac2", label: "bac2_information" },
 ];
 const innerTab = ref("contact");
 
 /** Selects */
-const genderOptions = ["M", "F"];
+const genderOptions = ["Male", "Female"];
 
 // Sort provinces alphabetically for better UX
 const provinces = computed(() => {
@@ -734,6 +772,8 @@ const provinces = computed(() => {
 
 /** Form (clone of incoming student) */
 const blank = () => ({
+  id: "",
+  user_id: "",
   id_card: "",
   khmer_name: "",
   latin_name: "",
@@ -747,7 +787,7 @@ const blank = () => ({
   active: true,
   bio: "",
   origin: "",
-  phone: "",
+  phone_number: "",
   email: "",
   current_address: "",
   permanent_address: "",
@@ -765,69 +805,461 @@ const blank = () => ({
   bac_program: "",
   academic_year: props.academicYears.at(-1) ?? "",
   promotion: "",
-  program: "", // Added program field for Academic Information tab
-  degree: "",
-  department: "",
-  section: "",
-  group: "",
+  program_id: "", // Changed from program to program_id for API consistency
+  department_id: "", // Changed from department to department_id for API consistency
+  sub_department_id: "", // Changed from section to sub_department_id for API consistency
+  groups_ids: [],
+  groups: [],
   history: "",
   redoubles: [],
   scholarships: "",
   branch: props.branches[0] ?? "",
-  photo_url: "",
+  profile_picture: "",
   file: null,
+  place_of_birth: "",
 });
 
 const form = ref(blank());
 
-/** hydrate form when opening / when student changes */
+// Live preview for file or URL, with proper cleanup
+const objectUrl = ref("");
+
+const previewSrc = computed(() => {
+  // 1. If user selected a new file, show the file preview
+  if (form.value.file instanceof File && objectUrl.value) {
+    return objectUrl.value;
+  }
+  
+  // 2. If form has a base64 preview (from file reader), show that
+  if (form.value.profile_picture && form.value.profile_picture.startsWith('data:')) {
+    return form.value.profile_picture;
+  }
+  
+  // 3. Otherwise, construct the backend URL like ViewStudentModal does
+  const imageFile = form.value.profile_picture || props.student?.profile_picture || props.student?.photo_url || props.student?.user_detail?.profile_picture;
+  
+  if (imageFile) {
+    // If it's already a full URL, return as is
+    if (imageFile.startsWith('http')) {
+      return imageFile;
+    }
+    // Otherwise, construct the full URL exactly like ViewStudentModal
+    return `https://ccunlms.com/api_smis_hospital/storage/${imageFile}`;
+  }
+  
+  return "";
+});
+
+// Recompute object URL whenever file changes
+watch(() => form.value.file, (f) => {
+  if (objectUrl.value) URL.revokeObjectURL(objectUrl.value);
+  objectUrl.value = f instanceof File ? URL.createObjectURL(f) : "";
+});
+
 watch(
-  () => [props.modelValue, props.student],
-  () => {
-    if (!props.modelValue) return;
-    // deep clone props.student into form, with defaults
-    const base = blank();
-    const data = JSON.parse(JSON.stringify(props.student || {}));
-    form.value = { ...base, ...data };
-  },
-  { immediate: true, deep: true }
+  () => form.value?.groups_ids,
+  (ids) => {
+    const map = new Map((allGroups.value || []).map(g => [String(g.id), g]));
+    form.value.groups = (ids || [])
+      .map(id => map.get(String(id)))
+      .filter(Boolean)
+      .map(g => ({ id: g.id, name: g.name }));
+  }
 );
 
-/** Save / Promote */
-const emitSave = () => {
-  // Ensure all name fields are properly synchronized
+
+// Revoke when component unmounts
+onBeforeUnmount(() => {
+  if (objectUrl.value) URL.revokeObjectURL(objectUrl.value);
+});
+
+
+// Use FilterByDepartment composables instead of individual ones
+const {
+  departments,
+  departmentOptions,
+  loading: departmentLoading
+} = useFilteredByDepartment({ immediate: true });
+
+const {
+  selectedDepartmentId: selectedDepartmentIdForPrograms,
+  filtered: programsFiltered,
+  rawList: allPrograms,
+  loading: programLoading,
+  setDepartment: setProgramsDepartment
+} = useProgramsFilteredByDepartment({ immediate: true });
+
+const {
+  selectedDepartmentId: selectedDepartmentIdForSections,
+  filtered: sectionsFiltered,
+  rawList: allSections,
+  loading: sectionLoading,
+  setDepartment: setSectionsDepartment
+} = useSectionsFilteredByDepartment({ immediate: true });
+
+// Watch for data loading - removed individual watchers since FilterByDepartment handles this
+// watch(departments, (newDepts) => {
+//   // Departments updated
+// }, { immediate: true });
+
+// watch(programs, (newPrograms) => {
+//   // Programs updated
+// }, { immediate: true });
+
+// watch(subDepartments, (newSections) => {
+//   // Sections updated
+// }, { immediate: true });
+
+// Computed properties for loading states and data availability
+const isDataLoading = computed(() => {
+  return departmentLoading.value || programLoading.value || sectionLoading.value;
+});
+
+const hasDataLoaded = computed(() => {
+  return departments.value.length > 0 && allPrograms.value.length > 0 && allSections.value.length > 0;
+});
+
+// Computed properties for filtered data based on department selection
+const departmentsList = computed(() => {
+  return Array.isArray(departments.value) ? departments.value : [];
+});
+
+const programsList = computed(() => {
+  // Show filtered programs if a department is selected, otherwise show all
+  const currentDeptId = form.value.department_id;
+  if (currentDeptId && currentDeptId !== "") {
+    return programsFiltered.value;
+  }
+  return Array.isArray(allPrograms.value) ? allPrograms.value : [];
+});
+
+const sectionsList = computed(() => {
+  // Show filtered sections if a department is selected, otherwise show all
+  const currentDeptId = form.value.department_id;
+  if (currentDeptId && currentDeptId !== "") {
+    return sectionsFiltered.value;
+  }
+  return Array.isArray(allSections.value) ? allSections.value : [];
+});
+
+// Watch for department changes to update the filtered lists
+watch(() => form.value.department_id, (newDeptId, oldDeptId) => {
+  if (newDeptId !== oldDeptId) {
+    // Reset program and section when department changes
+    form.value.program_id = "";
+    form.value.sub_department_id = "";
+    
+    // Update the filters based on selected department
+    if (newDeptId && newDeptId !== "") {
+      setProgramsDepartment(newDeptId);
+      setSectionsDepartment(newDeptId);
+    } else {
+      setProgramsDepartment(''); // Reset to show all
+      setSectionsDepartment(''); // Reset to show all
+    }
+  }
+});
+
+// Load all data when component mounts - FilterByDepartment handles this automatically
+// onMounted(async () => {
+//   try {
+//     await Promise.allSettled([
+//       getAllDepartments().catch(err => {
+//         console.error('Failed to load departments:', err);
+//         return { success: false, error: err };
+//       }),
+//       getAllPrograms().catch(err => {
+//         console.error('Failed to load programs:', err);
+//         return { success: false, error: err };
+//       }),
+//       getAllSections().catch(err => {
+//         console.error('Failed to load sections:', err);
+//         return { success: false, error: err };
+//       })
+//     ]);
+//   } catch (error) {
+//     console.error('Failed to load data:', error);
+//   }
+// });
+
+function toDateInputValue(v) {
+  if (!v) return '';
+  if (v instanceof Date && !isNaN(v)) return v.toISOString().slice(0, 10);
+
+  const s = String(v).trim();
+
+  // DD-MM-YYYY → YYYY-MM-DD
+  let m = s.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+
+  // DD/MM/YYYY → YYYY-MM-DD
+  m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+
+  // YYYY-MM-DD (already correct)
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return s.slice(0, 10);
+
+  // Last resort: try to parse and format
+  const d = new Date(s);
+  return isNaN(d) ? '' : d.toISOString().slice(0, 10);
+}
+
+
+/** hydrate form when opening / when student changes */
+watch(
+  () => props.student,
+  (newVal) => {
+    if (!newVal) return;
+
+    const base = blank();
+    const data = JSON.parse(JSON.stringify(props.student || {}));
+
+    // Debug raw input
+    console.log('🟡 Raw props.student:', props.student);
+    console.log('🟡 Cloned data from props.student:', data);
+
+    // ── Date of birth → YYYY-MM-DD (for <input type="date">)
+    {
+      const rawDob = data.user_detail?.date_of_birth ?? data.date_of_birth ?? '';
+      const normalized = toDateInputValue(rawDob);
+      console.log('📅 Edit DOB raw → normalized:', rawDob, '→', normalized);
+      data.date_of_birth = normalized;
+    }
+
+    // ── Profile picture - DON'T modify the URL here, let previewSrc handle it
+    // Just keep the original backend path
+    if (data.profile_picture) {
+      // Keep the original path from backend, don't modify it
+      data.profile_picture = data.profile_picture;
+    } else if (data.user_detail?.profile_picture) {
+      data.profile_picture = data.user_detail.profile_picture;
+    }
+
+    // ── Normalize backend → form keys
+    {
+      // Active flag → boolean
+      if (data.is_active !== undefined && data.active === undefined) {
+        data.active = data.is_active === 1 || data.is_active === true || data.is_active === '1';
+      }
+
+      // Guardian
+      if (!data.guardian_name && data.guardian) data.guardian_name = String(data.guardian);
+      if (!data.guardian_phone) data.guardian_phone = '';
+
+      // Addresses (corrected fallback)
+      data.permanent_address = data.permanent_address ?? data.address ?? '';
+      data.current_address   = data.current_address   ?? data.address ?? '';
+
+      // Booleans
+      const toBool = (v) => v === true || v === 1 || v === '1' || v === 'true';
+      if (data.is_radie !== undefined) data.is_radie = toBool(data.is_radie);
+      if (data.special  !== undefined) data.special  = toBool(data.special);
+
+      // IDs to strings for <select>
+      ['department_id', 'sub_department_id', 'program_id'].forEach((k) => {
+        if (data[k] !== undefined && data[k] !== null) data[k] = String(data[k]);
+      });
+
+      // Ensure redoubles is an array
+      if (!Array.isArray(data.redoubles)) {
+        if (typeof data.redoubles === 'string' && data.redoubles.trim() !== '') {
+          data.redoubles = data.redoubles.split(',').map((s) => s.trim());
+        } else {
+          data.redoubles = [];
+        }
+      }
+
+      data.degree = data.degree ?? '';
+      data.option = data.option ?? '';
+    }
+
+    // ── GROUPS: normalize [{id,name}] and build groups_ids (strings)
+    {
+      const rawGroups = Array.isArray(data.groups) ? data.groups : [];
+      data.groups = rawGroups
+        .filter(g => g && (g.id != null || g.group_id != null || g.name))
+        .map(g => ({
+          id: g.id ?? g.group_id ?? null,
+          name: g.name ?? String(g.label ?? g.text ?? g.id ?? g.group_id ?? '').trim()
+        }))
+        .filter(g => g.id != null && g.name);
+
+      data.groups_ids = data.groups.map(g => String(g.id));
+
+      console.log('👥 groups from backend:', rawGroups);
+      console.log('✅ normalized groups:', data.groups);
+      console.log('✅ groups_ids (strings):', data.groups_ids);
+    }
+
+    // Debug after normalization
+    console.log('🟢 Normalized data ready for form:', data);
+
+    form.value = { ...base, ...data };
+
+    // Final debug
+    console.log('✅ Final form.value set in modal:', form.value);
+    console.log('🖼️ Image data:', {
+      profile_picture: form.value.profile_picture,
+      computed_preview: previewSrc.value
+    });
+  },
+  { immediate: true }
+);
+
+const emitSave = async () => {
+  // Clone current form
   const formData = { ...form.value };
 
-  // Update full_name to match khmer_name (since table displays full_name)
-  if (formData.khmer_name) {
-    formData.full_name = formData.khmer_name;
+  // 🔐 Ensure we have user_id and id
+  formData.user_id =
+    formData.user_id ??
+    props.student?.user_id ??
+    props.student?.id ??
+    null;
+  formData.id = formData.id ?? props.student?.id ?? null;
+
+  if (!formData.user_id) {
+    alert('Missing user_id for update. Please reload the student and try again.');
+    return;
   }
 
-  // Update first_name/last_name from latin_name if provided
+  // Required fallbacks
+  formData.name = formData.latin_name || formData.khmer_name || 'Unknown Student';
+  formData.latin_name = formData.latin_name || '';
+  formData.khmer_name = formData.khmer_name || '';
+  formData.gender = formData.gender || '';
+  formData.date_of_birth = formData.date_of_birth || '';
+  formData.email = formData.email || '';
+  formData.phone_number = formData.phone_number || '';
+  formData.department_id = formData.department_id || '';
+  formData.sub_department_id = formData.sub_department_id || '';
+  formData.program_id = formData.program_id || '';
+  formData.academic_year = formData.academic_year || '';
+  formData.role_key = formData.role_key || 'Student';
+  formData.id_prefix = formData.id_prefix || 'e';
+
+  // Split latin_name into first/last
   if (formData.latin_name) {
-    const nameParts = formData.latin_name.trim().split(" ");
-    if (nameParts.length >= 2) {
-      formData.last_name = nameParts[0];
-      formData.first_name = nameParts.slice(1).join(" ");
+    const parts = formData.latin_name.trim().split(' ');
+    if (parts.length >= 2) {
+      formData.last_name = parts[0];
+      formData.first_name = parts.slice(1).join(' ');
     }
   }
 
-  emit("save", formData);
+  // ✅ Validate required fields
+  const requiredFields = [
+    'name','latin_name','khmer_name','gender','email','phone_number',
+    'department_id','sub_department_id','program_id','academic_year'
+  ];
+  const missing = requiredFields.filter(f => !formData[f] || String(formData[f]).trim() === '');
+  if (missing.length) {
+    alert(`Please fill in all required fields: ${missing.join(', ')}`);
+    return;
+  }
+  if (!formData.name || formData.name.trim() === '') {
+    alert('Name field is required and cannot be empty');
+    return;
+  }
+
+  // ---- Normalize image fields BEFORE emitting ----
+  const isFileLike = v => v && typeof v === 'object' && (v instanceof File || v instanceof Blob);
+  if (isFileLike(formData.profile_picture)) {
+    // User picked a NEW file → send as `file`, not as `profile_picture`
+    // formData.file = formData.profile_picture;
+    formData.file = selectedFile;
+    // form.profile_picture = null;
+    delete formData.profile_picture;
+  } else {
+    // No new file → ensure we DO NOT emit profile_picture at all (avoid sending a URL string)
+    delete formData.profile_picture;
+  }
+
+  console.log('💾 Edit save - form data before emit:', {
+    user_id: formData.user_id,
+    file: formData.file,
+    // profile_picture: formData.profile_picture,
+    profile_picture: undefined,
+    hasFile: formData.file instanceof File,
+    // hasProfilePicture: !!formData.profile_picture
+    hasProfilePicture: false,
+  });
+
+  // Hand back to parent for actual API call
+  emit('save', formData);
 };
+
+
 const emitPromote = () =>
   emit("promote", {
+    user_id: form.value.user_id || props.student?.user_id || props.student?.id,
     id_card: form.value.id_card,
     promotion: form.value.promotion,
     academic_year: form.value.academic_year,
   });
 
 /** Image preview */
+const handleImageError = (event) => {
+  console.error('Failed to load image:', previewSrc.value);
+  event.target.style.display = 'none';
+  // You could set a fallback image here if needed
+};
+
 const onPhotoChange = (e) => {
   const file = e.target.files?.[0];
+  e.target.value = ""; // reset input so picking same file again still triggers change
+
   if (!file) return;
+  
+  console.log('📸 Edit modal - Photo change started:', {
+    fileName: file.name,
+    fileSize: file.size,
+    fileType: file.type
+  });
+  
+  // Validate file type using a more specific check
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+  if (!allowedTypes.includes(file.type)) {
+    alert('Please select a valid image file (JPEG, PNG, GIF, or WebP)');
+    return;
+  }
+  
+  // Validate file size (max 2MB)
+  const maxSize = 2 * 1024 * 1024; // 2MB in bytes
+  if (file.size > maxSize) {
+    alert('Image size should be less than 2MB');
+    e.target.value = '';
+    return;
+  }
+
+  // Store the file for form submission
   form.value.file = file;
+  
+  // Create preview
   const reader = new FileReader();
-  reader.onload = () => (form.value.photo_url = reader.result);
+  reader.onload = () => {
+    // Create an image element to verify the file is actually an image
+    const img = new Image();
+    img.onload = () => {
+      // Store the preview URL
+      form.value.profile_picture = reader.result;
+      console.log('📸 Edit modal - Photo preview created successfully');
+    };
+    img.onerror = () => {
+      alert('The selected file is not a valid image');
+      e.target.value = '';
+      form.value.file = null;
+      form.value.profile_picture = '';
+    };
+    img.src = reader.result;
+  };
+  reader.onerror = () => {
+    alert('Error reading file');
+    e.target.value = '';
+    form.value.file = null;
+    form.value.profile_picture = '';
+  };
   reader.readAsDataURL(file);
 };
 

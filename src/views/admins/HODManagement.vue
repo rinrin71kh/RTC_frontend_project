@@ -262,14 +262,12 @@ const selectedIds = ref([]);
 
 // Table configuration
 const tableColumns = ref([
-  { key: "id", label: "ID", visible: true, sortable: true },
+  { key: "id_card", label: "ID", visible: true, sortable: true },
   { key: "khmer_name", label: "Khmer Name", visible: true, sortable: true },
   { key: "latin_name", label: "Latin Name", visible: true, sortable: true },
   { key: "email", label: "Email", visible: true, sortable: true },
   { key: "phone", label: "Phone", visible: true, sortable: false },
   { key: "department", label: "Department", visible: true, sortable: true },
-  { key: "position", label: "Position", visible: true, sortable: true },
-  { key: "status", label: "Status", visible: true, sortable: true },
 ]);
 
 // Sorting state

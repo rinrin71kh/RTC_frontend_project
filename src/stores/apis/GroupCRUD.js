@@ -1,41 +1,19 @@
-import axios from 'axios'
 
-// Base API configuration
-const API_BASE_URL = 'http://localhost:3000'
-const GROUPS_ENDPOINT = '/groups' // Groups endpoint
+import api from './axios.js'
 
-// Create axios instance with default config
-const apiClient = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 10000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-})
+// Use the backend API endpoint for groups (adjust as needed for your backend)
+const GROUPS_ENDPOINT = '/groups';
 
-// Request interceptor for debugging
-apiClient.interceptors.request.use(
-  (config) => {
-    console.log(`🚀 API Request: ${config.method?.toUpperCase()} ${config.url}`)
-    return config
-  },
-  (error) => {
-    console.error('❌ Request Error:', error)
-    return Promise.reject(error)
+// Helper function to resolve user_id from student data (similar to StudentCRUD)
+function resolveUserId(target) {
+  if (typeof target === 'string' || typeof target === 'number') {
+    return target; // Assume it's already a user_id
   }
-)
-
-// Response interceptor for error handling
-apiClient.interceptors.response.use(
-  (response) => {
-    console.log(`✅ API Response: ${response.status} ${response.config.url}`)
-    return response
-  },
-  (error) => {
-    console.error('❌ Response Error:', error.response?.data || error.message)
-    return Promise.reject(error)
+  if (typeof target === 'object' && target !== null) {
+    return target.user_id ?? target.id ?? null;
   }
-)
+  return null;
+}
 
 /**
  * Group CRUD Operations API
@@ -50,11 +28,11 @@ export const GroupCRUD = {
    */
   async getAllGroups(params = {}) {
     try {
-      const response = await apiClient.get(GROUPS_ENDPOINT, { params })
+      const response = await api.get('/groups/get_all_groups', { params })
       return {
         success: true,
-        data: response.data,
-        total: response.data.length,
+        data: response.data.groups.data,
+        total: response.data.groups.total,
         message: 'Groups fetched successfully'
       }
     } catch (error) {
@@ -69,16 +47,26 @@ export const GroupCRUD = {
 
   /**
    * GET GROUP BY ID
-   * Fetches a single group by its ID
+   * Fetches a single group by its ID with associated students
    * @param {string} groupId - The group's ID
-   * @returns {Promise<Object>} Group object
+   * @returns {Promise<Object>} Group object with students
    */
   async getGroupById(groupId) {
     try {
-      const response = await apiClient.get(`${GROUPS_ENDPOINT}/${groupId}`)
+      const response = await api.get(`groups/get_group_by_id/${groupId}`)
+      
+      // Extract group data from response
+      const groupData = response.data.group || response.data;
+      
+      // Process students data if available
+      if (groupData.students && Array.isArray(groupData.students)) {
+        // Create student_ids array for compatibility
+        groupData.student_ids = groupData.students.map(student => student.id);
+      }
+      
       return {
         success: true,
-        data: response.data,
+        data: groupData,
         message: 'Group fetched successfully'
       }
     } catch (error) {
@@ -92,6 +80,33 @@ export const GroupCRUD = {
   },
 
   /**
+   * GET GROUP STUDENTS
+   * Fetches students for a specific group
+   * @param {string} groupId - The group's ID
+   * @returns {Promise<Array>} Array of students in the group
+   */
+  async getGroupStudents(groupId) {
+    try {
+      const response = await api.get(`groups/get_group_by_id/${groupId}`)
+      const groupData = response.data.group || response.data;
+      
+      return {
+        success: true,
+        data: groupData.students || [],
+        total: groupData.students ? groupData.students.length : 0,
+        message: 'Group students fetched successfully'
+      }
+    } catch (error) {
+      return {
+        success: false,
+        data: [],
+        error: error.response?.data || error.message,
+        message: `Failed to fetch students for group ID: ${groupId}`
+      }
+    }
+  },
+
+  /**
    * CREATE NEW GROUP
    * Creates a new group record
    * @param {Object} groupData - Group data object
@@ -99,29 +114,26 @@ export const GroupCRUD = {
    */
   async createGroup(groupData) {
     try {
-      // Generate new ID (you might want to implement a better ID generation strategy)
-      const existingGroups = await GroupCRUD.getAllGroups()
-      const maxId = existingGroups.data.reduce((max, group) => {
-        const currentId = parseInt(group.id.replace('G', ''))
-        return currentId > max ? currentId : max
-      }, 0)
+      console.log('Creating group with data:', groupData);
       
-      const newGroup = {
-        ...groupData,
-        id: `G${String(maxId + 1).padStart(3, '0')}`,
-        status: 'Active',
-        student_ids: groupData.student_ids || [],
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      }
-
-      const response = await apiClient.post(GROUPS_ENDPOINT, newGroup)
+      // Clean up undefined values
+      const cleanedData = { ...groupData };
+      Object.keys(cleanedData).forEach(key => {
+        if (cleanedData[key] === undefined || cleanedData[key] === null || cleanedData[key] === '') {
+          delete cleanedData[key];
+        }
+      });
+      
+      console.log('Cleaned group data:', cleanedData);
+      const response = await api.post('/groups/create_group', cleanedData)
+      console.log('Group creation response:', response.data);
       return {
         success: true,
         data: response.data,
         message: 'Group created successfully'
       }
     } catch (error) {
+      console.error('Group creation error:', error.response?.data || error.message);
       return {
         success: false,
         data: null,
@@ -138,32 +150,92 @@ export const GroupCRUD = {
    * @returns {Promise<Object>} Created group object
    */
   async createGroupWithStudents(groupData) {
+    let requestData = null; // Store request data for error logging
     try {
-      // Extract student IDs from students array
-      const studentIds = groupData.students ? groupData.students.map(student => student.id) : []
+      console.log('Creating group with students:', groupData);
       
-      // Prepare group data
+      // Extract student user_ids from students array using the helper function
+      const studentUserIds = groupData.students ? groupData.students.map(resolveUserId).filter(id => id !== null) : []
+      console.log('Extracted user IDs:', studentUserIds);
+      
+      // Prepare group data for creation
       const groupToCreate = {
-        name: groupData.name,
+        // Use backend expected field names
+        group_name: groupData.name,           // Backend might expect 'group_name'
+        name: groupData.name,                 // Also include 'name' as fallback
         program: groupData.program,
+        program_name: groupData.program,      // Backend might expect 'program_name'
         department: groupData.department,
+        department_name: groupData.department, // Backend might expect 'department_name'
         section: groupData.section,
-        shift: groupData.shift,
+        section_name: groupData.section,      // Backend might expect 'section_name'
+        semester: groupData.semester,
+        semester_id: groupData.semester,      // Backend expects semester_id
         description: groupData.description || '',
-        academic_year: groupData.academic_year || '2024-2025',
-        student_ids: studentIds
+        academic_year: groupData.academic_year || new Date().getFullYear() + '-' + (new Date().getFullYear() + 1),
+        
+        // Include IDs for backend
+        department_id: groupData.department_id,
+        section_id: groupData.section_id || groupData.sub_department_id, // Try both field names
+        sub_department_id: groupData.section_id || groupData.sub_department_id, // Backend might expect this
+        program_id: groupData.program_id,
+        
+        // Include user_ids array directly in the request
+        user_ids: studentUserIds
       }
 
-      // Create the group
-      const result = await GroupCRUD.createGroup(groupToCreate)
+      // Clean up undefined values (but keep empty strings for debugging)
+      const cleanedData = { ...groupToCreate };
+      Object.keys(cleanedData).forEach(key => {
+        if (cleanedData[key] === undefined || cleanedData[key] === null) {
+          delete cleanedData[key];
+        }
+        // Don't delete empty strings initially - let backend handle validation
+      });
+
+      // Store for error logging
+      requestData = cleanedData;
+
+      console.log('Prepared group data with user_ids:', cleanedData);
+      console.log('Number of user_ids:', studentUserIds.length);
       
-      if (result.success) {
-        // Update students to add group reference
-        await GroupCRUD.updateStudentsGroup(studentIds, result.data.id)
+      // Validate required fields before sending
+      if (!cleanedData.name && !cleanedData.group_name) {
+        console.error('Missing group name field');
+        return {
+          success: false,
+          data: null,
+          error: 'Group name is required',
+          message: 'Group name is required'
+        };
       }
 
-      return result
+      if (!cleanedData.semester_id && !cleanedData.semester) {
+        console.error('Missing semester field');
+        return {
+          success: false,
+          data: null,
+          error: 'Semester is required',
+          message: 'Semester is required'
+        };
+      }
+
+      // Create the group with students using the specific endpoint
+      const response = await api.post('/groups/create_new_group_add_student', cleanedData)
+      console.log('Group creation response:', response.data);
+
+      return {
+        success: true,
+        data: response.data,
+        message: studentUserIds.length > 0 
+          ? `Group created successfully with ${studentUserIds.length} students` 
+          : 'Group created successfully'
+      }
     } catch (error) {
+      console.error('Failed to create group with students:', error);
+      console.error('Error details:', error.response?.data);
+      console.error('Full error response:', error.response);
+      console.error('Request data that was sent:', requestData);
       return {
         success: false,
         data: null,
@@ -182,10 +254,7 @@ export const GroupCRUD = {
    */
   async updateGroup(groupId, updateData) {
     try {
-      const response = await apiClient.put(`${GROUPS_ENDPOINT}/${groupId}`, {
-        ...updateData,
-        updated_at: new Date().toISOString()
-      })
+      const response = await api.put(`/groups/update_group/${groupId}`, updateData)
       return {
         success: true,
         data: response.data,
@@ -202,37 +271,60 @@ export const GroupCRUD = {
   },
 
   /**
-   * ADD STUDENTS TO GROUP
-   * Adds students to an existing group
+   * ASSIGN MULTIPLE USERS TO GROUP
+   * Uses the assign_students endpoint to add students to a group
    * @param {string} groupId - The group's ID
-   * @param {Array<string>} studentIds - Array of student IDs to add
-   * @returns {Promise<Object>} Updated group object
+   * @param {Array<string|Object>} students - Array of user/student IDs or student objects to assign
+   * @returns {Promise<Object>} Assignment result
    */
-  async addStudentsToGroup(groupId, studentIds) {
+  async assignMultipleUsers(groupId, students) {
     try {
-      // First get the current group
-      const groupResult = await GroupCRUD.getGroupById(groupId)
-      if (!groupResult.success) {
-        return groupResult
+      // Convert all students to user_ids using the helper function
+      const userIds = students.map(resolveUserId).filter(id => id !== null);
+      
+      if (userIds.length === 0) {
+        return {
+          success: false,
+          data: null,
+          error: 'No valid user IDs found in provided student data',
+          message: 'Could not resolve user IDs from provided student data'
+        };
       }
 
-      const currentGroup = groupResult.data
-      const updatedStudentIds = [...new Set([...currentGroup.student_ids, ...studentIds])] // Remove duplicates
+      console.log('Assigning students to group:', { groupId, userIds });
 
-      // Update the group with new student IDs
-      const response = await apiClient.patch(`${GROUPS_ENDPOINT}/${groupId}`, {
-        student_ids: updatedStudentIds,
-        updated_at: new Date().toISOString()
-      })
-
-      // Update students to add group reference
-      await GroupCRUD.updateStudentsGroup(studentIds, groupId)
-
+      const response = await api.post('/groups/assign_multiple_users', {
+        group_id: groupId,
+        user_ids: userIds
+      });
+      
       return {
         success: true,
         data: response.data,
-        message: 'Students added to group successfully'
+        message: `Successfully assigned ${userIds.length} students to group`
       }
+    } catch (error) {
+      console.error('Error assigning students to group:', error.response?.data || error.message);
+      return {
+        success: false,
+        data: null,
+        error: error.response?.data || error.message,
+        message: `Failed to assign students to group: ${groupId}`
+      }
+    }
+  },
+
+  /**
+   * ADD STUDENTS TO GROUP
+   * Adds students to an existing group
+   * @param {string} groupId - The group's ID
+   * @param {Array<string|Object>} students - Array of student IDs or student objects to add
+   * @returns {Promise<Object>} Updated group object
+   */
+  async addStudentsToGroup(groupId, students) {
+    try {
+      // Use the assignMultipleUsers function with proper user ID resolution
+      return await this.assignMultipleUsers(groupId, students);
     } catch (error) {
       return {
         success: false,
@@ -245,37 +337,57 @@ export const GroupCRUD = {
 
   /**
    * REMOVE STUDENTS FROM GROUP
-   * Removes students from a group
+   * Removes students from a group using user_id and group_id
    * @param {string} groupId - The group's ID
-   * @param {Array<string>} studentIds - Array of student IDs to remove
+   * @param {Array<string|Object>} students - Array of student IDs, user_ids, or student objects to remove
    * @returns {Promise<Object>} Updated group object
    */
-  async removeStudentsFromGroup(groupId, studentIds) {
+  async removeStudentsFromGroup(groupId, students) {
     try {
-      // First get the current group
-      const groupResult = await GroupCRUD.getGroupById(groupId)
-      if (!groupResult.success) {
-        return groupResult
+      // Helper function to resolve user_id from student data
+      const resolveUserId = (student) => {
+        if (typeof student === 'string' || typeof student === 'number') {
+          return student; // Assume it's already a user_id
+        }
+        if (typeof student === 'object' && student !== null) {
+          return student.user_id ?? student.id ?? null;
+        }
+        return null;
+      };
+
+      // Convert all students to user_ids
+      const userIds = students.map(resolveUserId).filter(id => id !== null);
+      
+      if (userIds.length === 0) {
+        return {
+          success: false,
+          data: null,
+          error: 'No valid user IDs found in provided student data',
+          message: 'Could not resolve user IDs from provided student data'
+        };
       }
 
-      const currentGroup = groupResult.data
-      const updatedStudentIds = currentGroup.student_ids.filter(id => !studentIds.includes(id))
+      console.log('Removing students from group:', { groupId, userIds });
 
-      // Update the group
-      const response = await apiClient.patch(`${GROUPS_ENDPOINT}/${groupId}`, {
-        student_ids: updatedStudentIds,
-        updated_at: new Date().toISOString()
-      })
+      // Make individual API calls for each student (backend expects individual requests)
+      const removePromises = userIds.map(userId => 
+        api.delete('/groups/remove_student_from_group', {
+          data: {
+            user_id: userId,
+            group_id: groupId
+          }
+        })
+      );
 
-      // Update students to remove group reference
-      await GroupCRUD.updateStudentsGroup(studentIds, null)
-
+      await Promise.all(removePromises);
+      
       return {
         success: true,
-        data: response.data,
-        message: 'Students removed from group successfully'
+        data: null,
+        message: `Successfully removed ${userIds.length} student(s) from group`
       }
     } catch (error) {
+      console.error('Error removing students from group:', error.response?.data || error.message);
       return {
         success: false,
         data: null,
@@ -292,21 +404,7 @@ export const GroupCRUD = {
    * @param {string|null} groupId - Group ID to assign (or null to remove)
    * @returns {Promise<void>}
    */
-  async updateStudentsGroup(studentIds, groupId) {
-    try {
-      const promises = studentIds.map(studentId => 
-        axios.patch(`${API_BASE_URL}/users/${studentId}`, {
-          group: groupId,
-          updated_at: new Date().toISOString()
-        })
-      )
-      
-      await Promise.all(promises)
-      console.log(`Updated ${studentIds.length} students with group: ${groupId}`)
-    } catch (error) {
-      console.error('Failed to update students group reference:', error)
-    }
-  },
+  // No updateStudentsGroup needed; handled by backend endpoints
 
   /**
    * DELETE GROUP
@@ -316,13 +414,7 @@ export const GroupCRUD = {
    */
   async deleteGroup(groupId) {
     try {
-      // First remove group reference from all students in this group
-      const groupResult = await GroupCRUD.getGroupById(groupId)
-      if (groupResult.success && groupResult.data.student_ids.length > 0) {
-        await GroupCRUD.updateStudentsGroup(groupResult.data.student_ids, null)
-      }
-
-      await apiClient.delete(`${GROUPS_ENDPOINT}/${groupId}`)
+      await api.delete(`/groups/delete_group/${groupId}`)
       return {
         success: true,
         data: null,
@@ -346,36 +438,11 @@ export const GroupCRUD = {
    */
   async searchGroups(searchCriteria) {
     try {
-      const params = {}
-      
-      // Build query parameters for json-server
-      if (searchCriteria.q) {
-        params.q = searchCriteria.q // Full-text search
-      }
-      if (searchCriteria.department) {
-        params.department = searchCriteria.department
-      }
-      if (searchCriteria.program) {
-        params.program = searchCriteria.program
-      }
-      if (searchCriteria.section) {
-        params.section = searchCriteria.section
-      }
-      if (searchCriteria.shift) {
-        params.shift = searchCriteria.shift
-      }
-      if (searchCriteria.academic_year) {
-        params.academic_year = searchCriteria.academic_year
-      }
-      if (searchCriteria.status) {
-        params.status = searchCriteria.status
-      }
-
-      const response = await apiClient.get(GROUPS_ENDPOINT, { params })
+      const response = await api.get('/groups/search_groups', { params: searchCriteria })
       return {
         success: true,
-        data: response.data,
-        total: response.data.length,
+        data: response.data.groups.data,
+        total: response.data.groups.total,
         message: 'Search completed successfully'
       }
     } catch (error) {
@@ -396,13 +463,13 @@ export const GroupCRUD = {
    */
   async getGroupsByDepartment(department) {
     try {
-      const response = await apiClient.get(GROUPS_ENDPOINT, {
+      const response = await api.get('/groups/filter_group_by_department', {
         params: { department }
       })
       return {
         success: true,
-        data: response.data,
-        total: response.data.length,
+        data: response.data.groups,
+        total: response.data.groups.length,
         message: `Groups from ${department} department fetched successfully`
       }
     } catch (error) {
@@ -420,9 +487,11 @@ export const GroupCRUD = {
 export const {
   getAllGroups,
   getGroupById,
+  getGroupStudents,
   createGroup,
   createGroupWithStudents,
   updateGroup,
+  assignMultipleUsers,
   addStudentsToGroup,
   removeStudentsFromGroup,
   deleteGroup,

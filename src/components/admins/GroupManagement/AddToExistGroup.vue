@@ -44,7 +44,7 @@
                 :key="group.id"
                 :value="group"
               >
-                {{ group.name }} - {{ group.department }} {{ group.section ? `(${group.section})` : '' }}
+                {{ group.name }} {{ group.department }} {{ group.section ? `(${group.section})` : '' }}
               </option>
             </select>
             <ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
@@ -67,7 +67,10 @@
                   :key="student.id"
                   class="text-sm text-gray-700"
                 >
-                  • {{ student.full_name }} ({{ student.department }} - {{ student.section }})
+                  • {{ student.latin_name || student.khmer_name || student.name || 'Unknown Student' }} 
+                  <span class="text-gray-500">
+                    (ID: {{ student.id_card || student.id }})
+                  </span>
                 </div>
               </div>
             </div>
@@ -167,11 +170,19 @@ const addStudentsToGroup = async () => {
     loading.value = true;
     
     try {
-      // Extract student IDs from the students array
-      const studentIds = props.students.map(student => student.id);
+      // Extract user IDs from the students array - check for user_id first, then id
+      const studentUserIds = props.students.map(student => student.user_id || student.id).filter(id => id !== null && id !== undefined);
+      
+      console.log('Original students:', props.students);
+      console.log('Extracted user IDs:', studentUserIds);
+      
+      if (studentUserIds.length === 0) {
+        showNotification('No valid student IDs found', 'error');
+        return;
+      }
       
       // Call the GroupCRUD API to add students to the group
-      const result = await GroupCRUD.addStudentsToGroup(selectedGroup.value.id, studentIds);
+      const result = await GroupCRUD.addStudentsToGroup(selectedGroup.value.id, studentUserIds);
       
       if (result.success) {
         // Show success notification immediately

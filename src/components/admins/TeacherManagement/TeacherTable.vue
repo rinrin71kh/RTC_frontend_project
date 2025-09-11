@@ -26,29 +26,22 @@
     @sort="$emit('sort', $event)"
   >
     <!-- ID Column Slot -->
-    <template #column-id="{ value }">
+    <template #column-id_card="{ value }">
       <span class="font-medium text-gray-700">#{{ value }}</span>
     </template>
 
-    <!-- Full Name Column Slot -->
-    <template #column-full_name="{ row }">
-      <div class="flex items-center">
-        <div class="ml-4">
-          <div class="text-sm font-medium text-gray-900">
-            {{ row.full_name }}
-          </div>
-        </div>
+    <!-- Khmer Name Column Slot -->
+    <template #column-khmer_name="{ value }">
+      <div class="text-sm font-medium text-gray-900">
+        {{ value || 'N/A' }}
       </div>
     </template>
 
-    <!-- Status Column Slot -->
-    <template #column-status="{ value }">
-      <span
-        class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium"
-        :class="getStatusBadgeClass(value)"
-      >
-        {{ value }}
-      </span>
+    <!-- Latin Name Column Slot -->
+    <template #column-latin_name="{ value }">
+      <div class="text-sm font-medium text-gray-900">
+        {{ value || 'N/A' }}
+      </div>
     </template>
 
     <!-- Department Column Slot -->
@@ -64,15 +57,6 @@
     <template #column-program="{ value }">
       <span
         class="inline-flex items-center px-2 py-1 rounded-md bg-orange-50 text-orange-700 text-xs font-medium"
-      >
-        {{ value }}
-      </span>
-    </template>
-
-    <!-- Subject Column Slot -->
-    <template #column-subject="{ value }">
-      <span
-        class="inline-flex items-center px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 text-xs font-medium"
       >
         {{ value }}
       </span>
@@ -97,22 +81,6 @@
       <slot name="actions" :row="row" :index="index"></slot>
     </template>
 
-    <!-- Empty State Icon Slot -->
-    <template #empty-icon>
-      <svg
-        class="w-12 h-12"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="1.5"
-          d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-        />
-      </svg>
-    </template>
   </ListTable>
 </template>
 
@@ -146,19 +114,23 @@ const props = defineProps({
   columns: {
     type: Array,
     default: () => [
-      { key: "id", label: "ID", visible: true, sortable: true },
+      { key: "id_card", label: "ID", visible: true, sortable: true },
       {
-        key: "full_name",
-        label: "Full Name",
+        key: "khmer_name",
+        label: "Khmer Name",
+        visible: true,
+        sortable: true,
+      },
+      {
+        key: "latin_name",
+        label: "Latin Name",
         visible: true,
         sortable: true,
       },
       { key: "email", label: "Email", visible: true, sortable: true },
       { key: "phone", label: "Phone", visible: true, sortable: false },
-      { key: "program", label: "Program", visible: true, sortable: true },
       { key: "department", label: "Department", visible: true, sortable: true },
-    
-      { key: "subject", label: "Subject", visible: true, sortable: true },
+      { key: "program", label: "Program", visible: true, sortable: true },
     ],
   },
 

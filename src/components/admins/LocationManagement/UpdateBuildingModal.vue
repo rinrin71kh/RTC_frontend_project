@@ -11,7 +11,7 @@
           <!-- Header -->
           <div class="flex items-center justify-between px-5 py-4 border-b">
             <h2 class="text-lg font-semibold">
-              {{ isEdit ? "Edit Building" : "Add Building" }}
+              {{ isEdit ? $t('edit_building') : $t('add_building') }}
             </h2>
             <button
               class="rounded p-1 hover:bg-gray-100"
@@ -23,7 +23,7 @@
           <!-- Body -->
           <div class="px-5 py-4 space-y-3">
             <label class="block text-sm font-medium text-gray-700">
-              Building Name
+              {{ $t("building_name") }}
               <input
                 v-model.trim="localForm.name"
                 type="text"
@@ -32,7 +32,7 @@
               />
             </label>
 
-            <p v-if="nameError" class="text-sm text-red-600">{{ nameError }}</p>
+            <p v-if="nameError" class="text-sm text-red-600">{{$t('building_name_required')}}</p>
           </div>
 
           <!-- Footer -->
@@ -43,7 +43,7 @@
               type="button"
               @click="close"
             >
-              Cancel
+              {{$t('cancel')}}
             </button>
             <button
               class="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
@@ -51,7 +51,7 @@
               :disabled="submitting || !canSubmit"
               @click="onSubmit"
             >
-              {{ isEdit ? "Save" : "Create" }}
+              {{ isEdit ? $t('save') : $t('create') }}
             </button>
           </div>
         </div>

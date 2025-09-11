@@ -1,11 +1,18 @@
 <template>
-  <div class="p-6 space-y-6">
+  <div :class="['p-6 space-y-6', locale === 'kh' ? 'khmer-text' : 'font-sans']">
     <!-- Header -->
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-3">
         <div class="flex items-center gap-2">
           <Building class="w-6 h-6" />
-          <h1 class="text-2xl font-bold">Building Management</h1>
+          <h1
+            :class="[
+              'text-2xl font-bold',
+              locale === 'kh' ? 'khmer-text' : '',
+            ]"
+          >
+            {{ t("building_management") }}
+          </h1>
         </div>
       </div>
       
@@ -15,14 +22,18 @@
           class="inline-flex items-center gap-2 px-4 py-2 bg-[#235AA6] text-white rounded-lg hover:bg-[#1E4A78] transition-colors"
         >
           <Plus class="w-4 h-4" />
-          Add Building
+          <span :class="[locale === 'kh' ? 'khmer-text' : '']">
+            {{ t("add_building") }}
+          </span>
         </button>
         <button
           @click="openAddLocationModal"
           class="inline-flex items-center gap-2 px-4 py-2 bg-[#235AA6] text-white rounded-lg hover:bg-[#1E4A78] transition-colors"
         >
           <Plus class="w-4 h-4" />
-          Add Location
+          <span :class="[locale === 'kh' ? 'khmer-text' : '']">
+            {{ t("add_location") }}
+          </span>
         </button>
       </div>
     </div>
@@ -36,18 +47,25 @@
       >
         <!-- Building Header -->
         <div class="flex items-center justify-between p-4 border-b">
-            <div class="flex items-center gap-3">
-                <button
-                @click="toggleBuilding(building.id)"
-                class="p-1 hover:bg-gray-100 rounded"
-                >
-                <ChevronDown
-                    class="w-5 h-5 transition-transform"
-                    :class="{ 'rotate-180': !expandedBuildings[building.id] }"
-                />
-                </button>
-                <h2 class="text-lg font-semibold">{{ building.name }}</h2>
-            </div>
+          <div class="flex items-center gap-3">
+            <button
+              @click="toggleBuilding(building.id)"
+              class="p-1 hover:bg-gray-100 rounded"
+            >
+              <ChevronDown
+                class="w-5 h-5 transition-transform"
+                :class="{ 'rotate-180': !expandedBuildings[building.id] }"
+              />
+            </button>
+            <h2
+              :class="[
+                'text-lg font-semibold',
+                locale === 'kh' ? 'khmer-text' : '',
+              ]"
+            >
+              {{ building.name }}
+            </h2>
+          </div>
           
           <div class="flex gap-2">
             <button
@@ -57,14 +75,46 @@
             >
               <Pencil class="w-4 h-4" />
             </button>
-            <button
-              @click="deleteBuilding(building)"
-              class="p-2 text-red-600 hover:bg-red-50 rounded"
-              title="Delete Building"
-            >
-              <Trash2 class="w-4 h-4" />
-            </button>
-            
+            <AlertDialog>
+              <AlertDialogTrigger as-child>
+                <button
+                  class="p-2 text-red-600 hover:bg-red-50 rounded"
+                  title="Delete Building"
+                >
+                  <Trash2 class="w-4 h-4" />
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle
+                    :class="[locale === 'kh' ? 'khmer-text' : '']"
+                  >
+                    {{ t("delete_building") }}
+                  </AlertDialogTitle>
+                  <AlertDialogDescription
+                    :class="[locale === 'kh' ? 'khmer-text' : '']"
+                  >
+                    {{ t("delete_building_confirm", { name: building.name }) }}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel
+                    :class="[locale === 'kh' ? 'khmer-text' : '']"
+                  >
+                    {{ t("cancel") }}
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    :class="[
+                      'bg-red-600 hover:bg-red-700 text-white',
+                      locale === 'kh' ? 'khmer-text' : '',
+                    ]"
+                    @click="deleteBuilding(building)"
+                  >
+                    {{ t("delete") }}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </div>
 
@@ -93,21 +143,39 @@
     <!-- Empty State -->
     <div v-if="!buildings.length && !loading" class="text-center py-12">
       <Building class="w-16 h-16 mx-auto text-gray-400 mb-4" />
-      <h3 class="text-lg font-medium text-gray-900 mb-2">No Buildings Found</h3>
-      <p class="text-gray-500 mb-4">Create your first building to start managing locations.</p>
+      <h3
+        :class="[
+          'text-lg font-medium text-gray-900',
+          locale === 'kh' ? 'khmer-text' : '',
+        ]"
+      >
+        {{ t("no_buildings_found") }}
+      </h3>
+      <p
+        class="text-gray-500 mb-4"
+        :class="[locale === 'kh' ? 'khmer-text' : '']"
+      >
+        {{ t("create_first_building") }}
+      </p>
       <button
         @click="openAddBuildingModal"
         class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
       >
         <Plus class="w-4 h-4" />
-        Add Building
+        <span :class="[locale === 'kh' ? 'khmer-text' : '']">
+          {{ t("add_building") }}
+        </span>
       </button>
     </div>
 
     <!-- Loading State -->
     <div v-if="loading" class="text-center py-12">
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-      <p class="text-gray-500">Loading buildings...</p>
+      <div
+        class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"
+      ></div>
+      <p :class="[locale === 'kh' ? 'khmer-text' : 'text-gray-500']">
+        {{ t("loading_buildings") }}
+      </p>
     </div>
 
     <!-- Modals -->
@@ -116,7 +184,7 @@
       :mode="buildingModalMode"
       :initial="selectedBuilding"
       :submitting="submitting"
-      placeholder="Enter building name"
+      :placeholder="t('enter_building_name')"
       @submit="handleBuildingSubmit"
     />
 
@@ -137,9 +205,23 @@
   </div>
 </template>
 
+
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
+const { t, locale } = useI18n();
 import { Building, Plus, ChevronDown, Pencil, Trash2 } from 'lucide-vue-next';
+import {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction
+} from '@/components/ui/alert-dialog';
 import LocationFilter from '@/components/admins/LocationManagement/LocationFilter.vue';
 import LocationTable from '@/components/admins/LocationManagement/LocationTable.vue';
 import UpdateBuildingModal from '@/components/admins/LocationManagement/UpdateBuildingModal.vue';
@@ -243,10 +325,6 @@ const editBuilding = (building) => {
 };
 
 const deleteBuilding = async (building) => {
-  if (!confirm(`Are you sure you want to delete "${building.name}"?`)) {
-    return;
-  }
-
   try {
     submitting.value = true;
     const result = await LocationCRUD.deleteBuilding(building.id);
@@ -325,10 +403,6 @@ const editLocation = (location) => {
 };
 
 const deleteLocation = async (location) => {
-  if (!confirm(`Are you sure you want to delete "${location.room_name}"?`)) {
-    return;
-  }
-
   try {
     submitting.value = true;
     const result = await LocationCRUD.deleteLocation(location.id);

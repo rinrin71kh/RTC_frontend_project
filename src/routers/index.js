@@ -9,7 +9,6 @@ import { hodRoutes } from './head_of_department.js';
 import { teacherRoutes } from './teacher.js';
 import { studentRoutes } from './student.js';
 
-// import Testsidebar from '@/components/features/testsidebar.vue';
 
 const routes = [
     // Redirect root to default language login
@@ -18,13 +17,6 @@ const routes = [
         redirect: '/en/login',
     },
     
-    // Language home route
-    // {
-    //     path: '/:lang(en|fr|kh)',
-    //     name: 'LangHome',
-    //     component: ChangeLanguage
-    // },
-    
     // Login route with redirect guard for authenticated users
     {
         path: '/:lang(en|fr|kh)/login',
@@ -32,64 +24,41 @@ const routes = [
         component: () => import('@/views/Authentication/Login.vue'),
         beforeEnter: redirectIfAuthenticated
     },
+    {
+        path: '/:lang(en|fr|kh)/forgot-password',
+        name: 'ForgotPassword',
+        component: () => import('@/views/Authentication/ForgotPassword.vue'),
+        beforeEnter: redirectIfAuthenticated,
+    },
+    {
+        path: '/:lang(en|fr|kh)/otp',
+        name: 'OTP',
+        component: () => import('@/views/Authentication/OTP.vue'),
+        beforeEnter: redirectIfAuthenticated,
+    },
     
-
-
+    // Testing route (for development/testing only)
+    {
+        path: '/:lang(en|fr|kh)/test-student-management',
+        name: 'TestStudentManagement',
+        component: () => import('@/views/TestStudentManagement.vue'),
+        meta: { requiresAuth: false } // Remove this in production
+    },
     
-    // General dashboard route that redirects based on role
-    // {
-    //     path: '/:lang(en|fr|kh)/dashboard',
-    //     name: 'Dashboard',
-    //     component: ChangeLanguage,
-    //     beforeEnter: requireAuth
-    // },
-
     // Role-specific routes
     ...adminRoutes,
     ...hodRoutes,
     ...teacherRoutes,
     ...studentRoutes,
-    
-    // Language change route
-    // {
-    //     path: '/:lang(en|fr|kh)/changelanguage',
-    //     name: 'ChangeLanguage',
-    //     component: ChangeLanguage,
-    // },
-    
-    // Fallback routes for backward compatibility
-    // {
-    //     path: '/login',
-    //     redirect: '/en/login',
-    // },
-    // {
-    //     path: '/changelanguage',
-    //     redirect: '/en/changelanguage',
-    // },
-    // {
-    //     path: '/admin',
-    //     redirect: '/en/admin',
-    // },
-    // {
-    //     path: '/hod',
-    //     redirect: '/en/hod',
-    // },
-    // {
-    //     path: '/teacher',
-    //     redirect: '/en/teacher',
-    // },
-    // {
-    //     path: '/student',
-    //     redirect: '/en/student',
-    // },
-    
 
     // Global catch-all route for any invalid paths
     {
         path: '/:pathMatch(.*)*',
         name: 'NotFound',
         component: () => import('@/views/404.vue')
-    }
+    },
+
+    
 
 ];
 

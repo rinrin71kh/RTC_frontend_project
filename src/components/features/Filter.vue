@@ -93,18 +93,32 @@ const activeDropdown = ref(null);
 const initializeFilters = () => {
   const filters = {};
   
-  props.filterDefinitions.forEach(filterDef => {
-    // Use initial value if provided, otherwise use first option or "All"
-    const initialValue = props.initialFilters[filterDef.key];
-    if (initialValue && filterDef.options.includes(initialValue)) {
-      filters[filterDef.key] = initialValue;
-    } else {
-      // Default to "All" if available, otherwise first option
-      filters[filterDef.key] = filterDef.options.includes("All") 
-        ? "All" 
-        : filterDef.options[0];
+  try {
+    if (!Array.isArray(props.filterDefinitions)) {
+      console.warn("Filter definitions is not an array:", props.filterDefinitions);
+      return filters;
     }
-  });
+    
+    props.filterDefinitions.forEach(filterDef => {
+      if (!filterDef || !filterDef.key || !Array.isArray(filterDef.options) || filterDef.options.length === 0) {
+        console.warn("Invalid filter definition:", filterDef);
+        return;
+      }
+      
+      // Use initial value if provided, otherwise use first option or "All"
+      const initialValue = props.initialFilters?.[filterDef.key];
+      if (initialValue && filterDef.options.includes(initialValue)) {
+        filters[filterDef.key] = initialValue;
+      } else {
+        // Default to "All" if available, otherwise first option
+        filters[filterDef.key] = filterDef.options.includes("All") 
+          ? "All" 
+          : filterDef.options[0];
+      }
+    });
+  } catch (error) {
+    console.warn("Error initializing filters:", error);
+  }
   
   return filters;
 };
@@ -117,46 +131,91 @@ const toggleDropdown = (key) => {
 };
 
 const selectOption = (key, value) => {
-  currentFilters[key] = value;
-  activeDropdown.value = null;
-  
-  // Emit events
-  emit("update:filters", { ...currentFilters });
-  emit("filter-change", { key, value, allFilters: { ...currentFilters } });
+  try {
+    if (!key || value === undefined) {
+      console.warn("Invalid select option parameters:", { key, value });
+      return;
+    }
+    
+    currentFilters[key] = value;
+    activeDropdown.value = null;
+    
+    // Emit events
+    emit("update:filters", { ...currentFilters });
+    emit("filter-change", { key, value, allFilters: { ...currentFilters } });
+  } catch (error) {
+    console.warn("Error selecting option:", error);
+  }
 };
 
 const clearFilters = () => {
-  // Reset all filters to their default values
-  props.filterDefinitions.forEach(filterDef => {
-    const defaultValue = filterDef.options.includes("All") 
-      ? "All" 
-      : filterDef.options[0];
-    currentFilters[filterDef.key] = defaultValue;
-  });
-  
-  // Emit events
-  emit("clear-filters");
-  emit("update:filters", { ...currentFilters });
+  try {
+    // Reset all filters to their default values
+    props.filterDefinitions.forEach(filterDef => {
+      if (filterDef && filterDef.key && Array.isArray(filterDef.options) && filterDef.options.length > 0) {
+        const defaultValue = filterDef.options.includes("All") 
+          ? "All" 
+          : filterDef.options[0];
+        currentFilters[filterDef.key] = defaultValue;
+      }
+    });
+    
+    // Emit events
+    emit("clear-filters");
+    emit("update:filters", { ...currentFilters });
+  } catch (error) {
+    console.warn("Error clearing filters:", error);
+  }
 };
 
 const resetFilters = () => {
-  Object.assign(currentFilters, initializeFilters());
-  emit("update:filters", { ...currentFilters });
+  try {
+    Object.assign(currentFilters, initializeFilters());
+    emit("update:filters", { ...currentFilters });
+  } catch (error) {
+    console.warn("Error resetting filters:", error);
+  }
 };
 
 // Watch for changes in filter definitions to reinitialize
-watch(() => props.filterDefinitions, () => {
-  Object.assign(currentFilters, initializeFilters());
+watch(() => props.filterDefinitions, (newDefs, oldDefs) => {
+  try {
+    // Only reinitialize if filter definitions actually changed
+    if (JSON.stringify(newDefs) !== JSON.stringify(oldDefs)) {
+      const newFilters = initializeFilters();
+      Object.keys(currentFilters).forEach(key => {
+        delete currentFilters[key];
+      });
+      Object.assign(currentFilters, newFilters);
+    }
+  } catch (error) {
+    console.warn("Error updating filters from filter definitions:", error);
+  }
 }, { deep: true });
 
 // Watch for changes in initial filters
-watch(() => props.initialFilters, () => {
-  Object.assign(currentFilters, initializeFilters());
+watch(() => props.initialFilters, (newInitial, oldInitial) => {
+  try {
+    // Only reinitialize if initial filters actually changed
+    if (JSON.stringify(newInitial) !== JSON.stringify(oldInitial)) {
+      const newFilters = initializeFilters();
+      Object.keys(currentFilters).forEach(key => {
+        delete currentFilters[key];
+      });
+      Object.assign(currentFilters, newFilters);
+    }
+  } catch (error) {
+    console.warn("Error updating filters from initial filters:", error);
+  }
 }, { deep: true });
 
 // Initialize on mount
 onMounted(() => {
-  emit("update:filters", { ...currentFilters });
+  try {
+    emit("update:filters", { ...currentFilters });
+  } catch (error) {
+    console.warn("Error emitting initial filters:", error);
+  }
 });
 
 // Expose methods and state for parent component access

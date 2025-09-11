@@ -11,7 +11,6 @@ const LocationCRUD = {
    */
   async getAllBuildings() {
     try {
-      console.log('📍 Fetching all buildings...');
       const response = await api.get('/locations/get_all_building');
       console.log('✅ Buildings fetched successfully:', response.data);
       return {

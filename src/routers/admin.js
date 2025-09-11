@@ -4,7 +4,7 @@ import { requireRole } from './guards.js';
 export const adminRoutes = [
   {
     path: '/:lang(en|fr|kh)/admin',
-    name: 'AdminLayout',
+    // name: 'AdminLayout',
     meta: { requiresAuth: true, role: 'Admin' },
     beforeEnter: requireRole('Admin'),
     component: () => import('@/views/admins/Dashboard.vue'),
@@ -44,6 +44,12 @@ export const adminRoutes = [
         name: 'AdminDepartmentManagement',
         component: () => import('@/views/admins/DepartmentManagement.vue'),
       },
+       {
+        path: 'departments/:deptId',
+        name: 'AdminDepartmentDetails',
+        component: () => import('@/views/admins/DepartmentManagement.vue'),
+        props: true, // exposes route.params.deptId to the page if you want
+      },
       {
         path: 'subjects',
         name: 'AdminSubjectManagement',
@@ -68,6 +74,11 @@ export const adminRoutes = [
         path: 'leave-requests',
         name: 'AdminLeaveRequestManagement',
         component: () => import('@/views/admins/LeaveRequestManagement.vue'),
+      },
+      {
+        path: 'feedback',
+        name: 'AdminFeedbackManagement',
+        component: () => import('@/views/admins/Feedback.vue'),
       },
       // Catch-all route for invalid admin paths
       {

@@ -53,16 +53,24 @@
                   v-model="groupForm.program"
                   class="w-full border border-gray-300 rounded-lg px-3 py-2 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none"
                   :class="{ 'border-red-500': errors.program }"
+                  :disabled="programsLoading || !groupForm.department"
                 >
-                  <option value="">Select Program</option>
-                  <option value="Bachelor">Bachelor</option>
-                  <option value="Associate">Associate</option>
-                  <option value="Master">Master</option>
+                  <option value="">{{ programsLoading ? 'Loading programs...' : 'Select Program' }}</option>
+                  <option 
+                    v-for="program in filteredPrograms" 
+                    :key="program.id" 
+                    :value="program.program_name"
+                  >
+                    {{ program.program_name }}
+                  </option>
                 </select>
                 <ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
               </div>
               <p v-if="errors.program" class="text-red-500 text-xs mt-1">
                 {{ errors.program }}
+              </p>
+              <p v-if="!groupForm.department" class="text-gray-500 text-xs mt-1">
+                Please select a department first
               </p>
             </div>
           </div>
@@ -77,13 +85,16 @@
                   v-model="groupForm.department"
                   class="w-full border border-gray-300 rounded-lg px-3 py-2 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none"
                   :class="{ 'border-red-500': errors.department }"
+                  :disabled="departmentsLoading"
                 >
-                  <option value="">Select Department</option>
-                  <option value="ITC">ITC</option>
-                  <option value="Business">Business</option>
-                  <option value="ABA">ABA</option>
-                  <option value="Arts">Arts</option>
-                  <option value="Engineering">Engineering</option>
+                  <option value="">{{ departmentsLoading ? 'Loading departments...' : 'Select Department' }}</option>
+                  <option 
+                    v-for="department in departmentOptions" 
+                    :key="department.id" 
+                    :value="department.name"
+                  >
+                    {{ department.name }}
+                  </option>
                 </select>
                 <ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
               </div>
@@ -101,17 +112,24 @@
                   v-model="groupForm.section"
                   class="w-full border border-gray-300 rounded-lg px-3 py-2 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none"
                   :class="{ 'border-red-500': errors.section }"
+                  :disabled="sectionsLoading || !groupForm.department"
                 >
-                  <option value="">Select Section</option>
-                  <option value="A">A</option>
-                  <option value="B">B</option>
-                  <option value="C">C</option>
-                  <option value="D">D</option>
+                  <option value="">{{ sectionsLoading ? 'Loading sections...' : 'Select Section' }}</option>
+                  <option 
+                    v-for="section in filteredSections" 
+                    :key="section.id" 
+                    :value="section.name"
+                  >
+                    {{ section.name }}
+                  </option>
                 </select>
                 <ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
               </div>
               <p v-if="errors.section" class="text-red-500 text-xs mt-1">
                 {{ errors.section }}
+              </p>
+              <p v-if="!groupForm.department" class="text-gray-500 text-xs mt-1">
+                Please select a department first
               </p>
             </div>
           </div>
@@ -127,8 +145,14 @@
                 :class="{ 'border-red-500': errors.semester }"
               >
                 <option value="">Select Semester</option>
-                <option value="Semester 1">Semester 1</option>
-                <option value="Semester 2">Semester 2</option>
+                <option value="1">Semester 1</option>
+                <option value="2">Semester 2</option>
+                <option value="3">Semester 3</option>
+                <option value="4">Semester 4</option>
+                <option value="5">Semester 5</option>
+                <option value="6">Semester 6</option>
+                <option value="7">Semester 7</option>
+                <option value="8">Semester 8</option>
               </select>
               <ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
             </div>
@@ -171,10 +195,12 @@
                 >
                   <div class="flex-1 min-w-0">
                     <p class="text-sm font-medium text-gray-900 truncate">
-                      {{ student.full_name }}
+                      {{ student.latin_name || student.khmer_name || student.name || 'Unknown Student' }}
                     </p>
                     <p class="text-xs text-gray-500">
-                      {{ student.department }} - {{ student.section }} - {{ student.academic_year }}
+                      ID: {{ student.id_card || student.id }} | 
+                      {{ getDepartmentName(student.department_id) || 'Unknown Dept' }} - 
+                      {{ getSectionName(student.sub_department_id) || 'Unknown Section' }}
                     </p>
                   </div>
                 </div>
@@ -196,10 +222,15 @@
         </button>
         <button
           @click="createGroupWithStudents"
-          :disabled="!isFormValid"
+          :disabled="!isFormValid || departmentsLoading || programsLoading || sectionsLoading"
           class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
         >
-          Create Group
+          <span v-if="departmentsLoading || programsLoading || sectionsLoading">
+            Loading...
+          </span>
+          <span v-else>
+            Create Group
+          </span>
         </button>
       </div>
     </div>
@@ -207,8 +238,9 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from "vue";
+import { ref, computed, watch, onMounted } from "vue";
 import { X, ChevronDown } from "lucide-vue-next";
+import { useFilteredByDepartment, useProgramsFilteredByDepartment, useSectionsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
 
 // Props
 const props = defineProps({
@@ -225,6 +257,32 @@ const props = defineProps({
 // Emits
 const emit = defineEmits(["close", "create-group"]);
 
+// Use FilterByDepartment composables
+// Get departments for the dropdown
+const { 
+  departments, 
+  departmentOptions,
+  loading: departmentsLoading 
+} = useFilteredByDepartment({ immediate: true });
+
+// Get programs filtered by department
+const { 
+  selectedDepartmentId: selectedDepartmentIdForPrograms,
+  filtered: programsFiltered, 
+  rawList: allPrograms,
+  loading: programsLoading,
+  setDepartment: setProgramsDepartment
+} = useProgramsFilteredByDepartment({ immediate: true });
+
+// Get sections filtered by department  
+const { 
+  selectedDepartmentId: selectedDepartmentIdForSections,
+  filtered: sectionsFiltered, 
+  rawList: allSections,
+  loading: sectionsLoading,
+  setDepartment: setSectionsDepartment
+} = useSectionsFilteredByDepartment({ immediate: true });
+
 // State
 const groupForm = ref({
   name: "",
@@ -237,6 +295,17 @@ const groupForm = ref({
 
 const errors = ref({});
 
+// Computed properties for filtered options
+const filteredPrograms = computed(() => {
+  if (!groupForm.value.department) return allPrograms.value;
+  return programsFiltered.value;
+});
+
+const filteredSections = computed(() => {
+  if (!groupForm.value.department) return allSections.value;
+  return sectionsFiltered.value;
+});
+
 const isFormValid = computed(() => {
   return (
     groupForm.value.name &&
@@ -246,6 +315,48 @@ const isFormValid = computed(() => {
     groupForm.value.semester
   );
 });
+
+// Load data on component mount - FilterByDepartment handles this automatically
+// onMounted(async () => {
+//   try {
+//     await Promise.all([
+//       getAllDepartments(),
+//       getAllPrograms(),
+//       getAllSections()
+//     ]);
+//   } catch (error) {
+//     console.error('Error loading data:', error);
+//   }
+// });
+
+// Watch for department changes to reset dependent fields and update filters
+watch(() => groupForm.value.department, (newDept, oldDept) => {
+  if (newDept !== oldDept) {
+    groupForm.value.program = "";
+    groupForm.value.section = "";
+    
+    // Update the filters based on selected department
+    const selectedDept = departments.value.find(d => d.department_name === newDept);
+    if (selectedDept) {
+      setProgramsDepartment(selectedDept.id);
+      setSectionsDepartment(selectedDept.id);
+    } else {
+      setProgramsDepartment(''); // Reset to show all
+      setSectionsDepartment(''); // Reset to show all
+    }
+  }
+});
+
+// Helper functions
+const getDepartmentName = (departmentId) => {
+  const dept = departments.value.find(d => d.id === departmentId);
+  return dept ? dept.department_name : null;
+};
+
+const getSectionName = (sectionId) => {
+  const section = allSections.value.find(s => s.id === sectionId);
+  return section ? section.name : null;
+};
 
 // Methods
 const closeModal = () => {
@@ -297,13 +408,30 @@ const createGroupWithStudents = () => {
     return;
   }
 
+  // Get the selected department and section IDs
+  const selectedDepartment = departments.value.find(d => d.department_name === groupForm.value.department);
+  const selectedSection = allSections.value.find(s => s.name === groupForm.value.section);
+  const selectedProgram = allPrograms.value.find(p => p.program_name === groupForm.value.program);
+
   const newGroup = {
     ...groupForm.value,
-    students: props.students, // Include the selected students
+    // Add IDs for backend compatibility
+    department_id: selectedDepartment?.id,
+    section_id: selectedSection?.id,
+    program_id: selectedProgram?.id,
+    students: props.students, // Include the selected students with full objects
+    // Use user_id for student IDs array, with fallback to id
+    student_ids: props.students.map(s => s.user_id || s.id), 
     academic_year: new Date().getFullYear() + '-' + (new Date().getFullYear() + 1), // Auto-generate academic year
     created_at: new Date().toISOString(),
     status: "Active",
   };
+
+  console.log('Creating group with data:', newGroup);
+  console.log('Selected department:', selectedDepartment);
+  console.log('Selected program:', selectedProgram);
+  console.log('Selected section:', selectedSection);
+  console.log('Student user IDs:', newGroup.student_ids);
 
   emit("create-group", newGroup);
   closeModal();

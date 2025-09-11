@@ -3,7 +3,7 @@
     <div v-if="modelValue" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
       <div class="relative">
 
-        <div class="bg-white rounded-lg max-w-4xl w-full shadow-2xl max-h-[80vh] overflow-hidden">
+        <div class="bg-white rounded-lg max-w-6xl w-full shadow-2xl max-h-[80vh] overflow-hidden">
           <!-- Header -->
           <div class="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-3 border-b border-gray-200">
             <div class="flex items-end gap-1">

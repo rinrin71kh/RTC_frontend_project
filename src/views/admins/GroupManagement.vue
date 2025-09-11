@@ -2,345 +2,28 @@
   <div class="flex flex-col gap-4 py-5">
     
     <!-- Search and Filters -->
-    <div class="flex flex-col gap-4 px-5">
-      <!-- Search Bar -->
-      <div class="relative max-w-md w-full">
-        <input
-          v-model="search"
-          type="text"
-          placeholder="Search"
-          class="w-full rounded-xl border border-gray-300 pl-10 pr-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
-        />
-        <Search
-          class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4"
-        />
-      </div>
-
-      <!-- Filter Pills -->
-      <div class="flex flex-wrap items-center gap-3">
-        <!-- Academic Year Filter -->
-        <div class="relative">
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
-            @click="toggleDropdown('academic_year')"
-          >
-            <span class="text-sm font-medium">
-              {{ selectedAcademicYear || 'Academic Year' }}
-            </span>
-            <ChevronDown 
-              class="w-4 h-4 transition-transform duration-200" 
-              :class="{ 'rotate-180': activeDropdown === 'academic_year' }" 
-            />
-          </button>
-          
-          <div
-            v-if="activeDropdown === 'academic_year'"
-            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
-          >
-            <ul class="py-1 max-h-60 overflow-auto">
-              <li>
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('academic_year', '')"
-                >
-                  All Years
-                </button>
-              </li>
-              <li v-for="year in academicYears" :key="year">
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('academic_year', year)"
-                >
-                  {{ year }}
-                </button>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Department Filter -->
-        <div class="relative">
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
-            @click="toggleDropdown('department')"
-          >
-            <span class="text-sm font-medium">
-              {{ selectedDepartment || 'Department' }}
-            </span>
-            <ChevronDown 
-              class="w-4 h-4 transition-transform duration-200" 
-              :class="{ 'rotate-180': activeDropdown === 'department' }" 
-            />
-          </button>
-          
-          <div
-            v-if="activeDropdown === 'department'"
-            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
-          >
-            <ul class="py-1 max-h-60 overflow-auto">
-              <li>
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('department', '')"
-                >
-                  All Departments
-                </button>
-              </li>
-              <li v-for="dept in departments" :key="dept">
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('department', dept)"
-                >
-                  {{ dept }}
-                </button>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Section Filter -->
-        <div class="relative">
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
-            @click="toggleDropdown('section')"
-          >
-            <span class="text-sm font-medium">
-              {{ selectedSection || 'Section' }}
-            </span>
-            <ChevronDown 
-              class="w-4 h-4 transition-transform duration-200" 
-              :class="{ 'rotate-180': activeDropdown === 'section' }" 
-            />
-          </button>
-          
-          <div
-            v-if="activeDropdown === 'section'"
-            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
-          >
-            <ul class="py-1 max-h-60 overflow-auto">
-              <li>
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('section', '')"
-                >
-                  All Sections
-                </button>
-              </li>
-              <li v-for="section in sections" :key="section">
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('section', section)"
-                >
-                  {{ section }}
-                </button>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Shift Filter -->
-        <div class="relative">
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
-            @click="toggleDropdown('shift')"
-          >
-            <span class="text-sm font-medium">
-              {{ selectedShift || 'Shift' }}
-            </span>
-            <ChevronDown 
-              class="w-4 h-4 transition-transform duration-200" 
-              :class="{ 'rotate-180': activeDropdown === 'shift' }" 
-            />
-          </button>
-          
-          <div
-            v-if="activeDropdown === 'shift'"
-            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
-          >
-            <ul class="py-1 max-h-60 overflow-auto">
-              <li>
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('shift', '')"
-                >
-                  All Shifts
-                </button>
-              </li>
-              <li v-for="shift in shifts" :key="shift">
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                  @click="selectFilter('shift', shift)"
-                >
-                  {{ shift }}
-                </button>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <button 
-          @click="clearAllFilters" 
-          class="text-sm text-gray-600 hover:text-gray-900"
-        >
-          Clear
-        </button>
-
-        <button 
-          @click="loadGroups" 
-          :disabled="loading"
-          class="ml-2 inline-flex items-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-sm"
-        >
-          <div v-if="loading" class="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
-          {{ loading ? 'Loading...' : 'Refresh' }}
-        </button>
-      </div>
+    <div class="px-5">
+      <GroupFilter
+        v-model="filters"
+        :groups="groups"
+        :loading="loading"
+        @refresh="loadGroups"
+      />
     </div>
 
     <!-- Groups Table -->
-    <div
-      class="mx-5 bg-white rounded-lg border border-gray-200 overflow-hidden"
-    >
-      <div class="overflow-x-auto">
-        <table class="w-full">
-          <thead class="bg-gray-50 border-b border-gray-200">
-            <tr>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                <input
-                  type="checkbox"
-                  @change="selectAll"
-                  class="rounded border-gray-300"
-                />
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Group Name
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Department
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Program
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Section
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Students
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Created Date
-              </th>
-              <th
-                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Action
-              </th>
-            </tr>
-          </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            <!-- Loading state -->
-            <tr v-if="loading">
-              <td colspan="8" class="px-6 py-8 text-center text-gray-500">
-                <div class="flex items-center justify-center gap-2">
-                  <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                  Loading groups...
-                </div>
-              </td>
-            </tr>
-            <!-- Empty state -->
-            <tr v-else-if="pagedGroups.length === 0">
-              <td colspan="8" class="px-6 py-8 text-center text-gray-500">
-                No groups found
-              </td>
-            </tr>
-            <!-- Groups data -->
-            <tr
-              v-else
-              v-for="group in pagedGroups"
-              :key="group.id"
-              class="hover:bg-gray-50"
-            >
-              <td class="px-6 py-4 whitespace-nowrap">
-                <input
-                  type="checkbox"
-                  :value="group.id"
-                  v-model="selectedIds"
-                  class="rounded border-gray-300"
-                />
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900">
-                  {{ group.name }}
-                </div>
-                <div class="text-sm text-gray-500">
-                  {{ group.description }}
-                </div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ group.department }}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ group.program }}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ group.section }}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                <div class="flex items-center gap-2">
-                  <Users class="w-4 h-4 text-gray-500" />
-                  <span>{{ group.student_ids ? group.student_ids.length : 0 }}</span>
-                </div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ formatDate(group.created_at) }}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                <div class="flex items-center gap-2">
-                  <button
-                    @click="viewGroup(group)"
-                    class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 text-blue-600 hover:bg-blue-200"
-                    title="View"
-                  >
-                    <Eye class="w-4 h-4" />
-                  </button>
-                  <button
-                    @click="deleteGroup(group)"
-                    class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-red-100 text-red-600 hover:bg-red-200"
-                    title="Delete"
-                  >
-                    <Trash2 class="w-4 h-4" />
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="mx-5">
+      <GroupTable
+        :groups="pagedGroups"
+        :loading="loading"
+        :show-selection="true"
+        :selected-ids="selectedIds"
+        @view="viewGroup"
+        @edit="editGroup"
+        @delete="deleteGroup"
+        @select="id => { if (!selectedIds.includes(id)) selectedIds.push(id); else selectedIds.splice(selectedIds.indexOf(id), 1); }"
+        @selectAll="ids => selectedIds = ids"
+      />
     </div>
 
     <!-- Pagination -->
@@ -361,48 +44,55 @@
       @close="closeViewModal"
       @student-removed="handleStudentRemoved"
     />
+
+    <!-- Edit Group Modal -->
+    <UpdateGroupModal
+      :is-open="showEditModal"
+      :group="selectedGroup"
+      @close="closeEditModal"
+      @update-group="handleUpdateGroup"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, watch } from "vue";
-import {
-  Plus,
-  Download,
-  Search,
-  Eye,
-  Edit,
-  Trash2,
-  Users,
-  ChevronDown,
-} from "lucide-vue-next";
 import Pagination from "@/components/features/Pagination.vue";
 import ViewGroupModal from "@/components/admins/GroupManagement/ViewGroupModal.vue";
 import { GroupCRUD } from "@/stores/apis/GroupCRUD.js";
 import { showNotification } from "@/lib/notifications.js";
 
+import GroupTable from '@/components/admins/GroupManagement/GroupTable.vue';
+import UpdateGroupModal from '@/components/admins/GroupManagement/UpdateGroupModal.vue';
+import GroupFilter from '@/components/admins/GroupManagement/GroupFilter.vue';
+import { useDepartment } from "@/stores/global/useDepartment.js";
+import { useProgram } from "@/stores/global/useProgram.js";
+import { useSection } from "@/stores/global/useSection.js";
+
+// Composables for dynamic name resolution
+const { getDepartmentById, getDepartmentByName } = useDepartment();
+const { getProgramById, getProgramByName } = useProgram();
+const { getSectionById, getSectionByName } = useSection();
+
 // State
-const search = ref("");
-const selectedDepartment = ref("");
-const selectedAcademicYear = ref("");
-const selectedSection = ref("");
-const selectedShift = ref("");
+const filters = ref({
+  search: "",
+  academicYear: "",
+  department: "",
+  program: "",
+  section: "",
+  shift: ""
+});
 const selectedIds = ref([]);
 const currentPage = ref(1);
 const pageSize = ref(10);
-const activeDropdown = ref(null);
 const groups = ref([]);
 const loading = ref(false);
 
 // Modal states
 const showViewModal = ref(false);
+const showEditModal = ref(false);
 const selectedGroup = ref(null);
-
-// Filter options
-const academicYears = ["2024-2025", "2023-2024", "2022-2023"];
-const departments = ["ABA", "ITC", "Business", "Arts", "Engineering"];
-const sections = ["A", "B", "C", "Morning", "Afternoon"];
-const shifts = ["Morning", "Afternoon", "Evening"];
 
 // Load groups data from API
 const loadGroups = async () => {
@@ -410,8 +100,30 @@ const loadGroups = async () => {
   try {
     const result = await GroupCRUD.getAllGroups();
     if (result.success) {
-      groups.value = result.data;
-      console.log("Groups loaded:", result.data);
+      // Enhance groups with student count information
+      const groupsWithStudentCount = await Promise.all(
+        result.data.map(async (group) => {
+          try {
+            // Fetch detailed group info to get student count
+            const groupDetail = await GroupCRUD.getGroupById(group.id);
+            if (groupDetail.success && groupDetail.data) {
+              return {
+                ...group,
+                students: groupDetail.data.students || [],
+                student_ids: groupDetail.data.student_ids || [],
+                student_count: groupDetail.data.students ? groupDetail.data.students.length : 0
+              };
+            }
+            return group;
+          } catch (error) {
+            console.warn(`Failed to fetch details for group ${group.id}:`, error);
+            return group;
+          }
+        })
+      );
+      
+      groups.value = groupsWithStudentCount;
+      console.log("Groups loaded with student counts:", groupsWithStudentCount);
     } else {
       console.error("Failed to load groups:", result.error);
       showNotification("Failed to load groups", 'error');
@@ -428,37 +140,88 @@ const loadGroups = async () => {
 const filteredGroups = computed(() => {
   let filtered = groups.value;
 
-  if (search.value.trim()) {
-    const query = search.value.toLowerCase();
+  if (filters.value.search?.trim()) {
+    const query = filters.value.search.toLowerCase();
+    filtered = filtered.filter((group) => {
+      try {
+        // Get resolved names for search with fallbacks
+        const department = getDepartmentById(group.department_id) || getDepartmentById(group.dept_id);
+        const program = getProgramById(group.program_id) || getProgramById(group.programme_id);
+        const section = getSectionById(group.section_id) || getSectionById(group.sub_department_id);
+        
+        const departmentName = department?.department_name || group.department || group.department_name || '';
+        const programName = program?.program_name || group.program || group.program_name || '';
+        const sectionName = section?.name || group.section || group.section_name || '';
+        
+        return (
+          group.name?.toLowerCase().includes(query) ||
+          departmentName.toLowerCase().includes(query) ||
+          programName.toLowerCase().includes(query) ||
+          sectionName.toLowerCase().includes(query) ||
+          group.academic_year?.toLowerCase().includes(query) ||
+          group.shift?.toLowerCase().includes(query)
+        );
+      } catch (error) {
+        console.warn('Error in search filter:', error);
+        // Fallback to basic search if resolution fails
+        return (
+          group.name?.toLowerCase().includes(query) ||
+          group.department?.toLowerCase().includes(query) ||
+          group.program?.toLowerCase().includes(query) ||
+          group.section?.toLowerCase().includes(query)
+        );
+      }
+    });
+  }
+
+  if (filters.value.department) {
+    filtered = filtered.filter((group) => {
+      try {
+        const department = getDepartmentById(group.department_id) || getDepartmentById(group.dept_id);
+        const departmentName = department?.department_name || group.department || group.department_name;
+        return departmentName === filters.value.department;
+      } catch (error) {
+        console.warn('Error in department filter:', error);
+        return group.department === filters.value.department;
+      }
+    });
+  }
+
+  if (filters.value.program) {
+    filtered = filtered.filter((group) => {
+      try {
+        const program = getProgramById(group.program_id) || getProgramById(group.programme_id);
+        const programName = program?.program_name || group.program || group.program_name;
+        return programName === filters.value.program;
+      } catch (error) {
+        console.warn('Error in program filter:', error);
+        return group.program === filters.value.program;
+      }
+    });
+  }
+
+  if (filters.value.academicYear) {
     filtered = filtered.filter(
-      (group) =>
-        group.name.toLowerCase().includes(query) ||
-        group.department.toLowerCase().includes(query) ||
-        group.section.toLowerCase().includes(query)
+      (group) => group.academic_year === filters.value.academicYear
     );
   }
 
-  if (selectedDepartment.value) {
-    filtered = filtered.filter(
-      (group) => group.department === selectedDepartment.value
-    );
+  if (filters.value.section) {
+    filtered = filtered.filter((group) => {
+      try {
+        const section = getSectionById(group.section_id) || getSectionById(group.sub_department_id);
+        const sectionName = section?.name || group.section || group.section_name;
+        return sectionName === filters.value.section;
+      } catch (error) {
+        console.warn('Error in section filter:', error);
+        return group.section === filters.value.section;
+      }
+    });
   }
 
-  if (selectedAcademicYear.value) {
+  if (filters.value.shift) {
     filtered = filtered.filter(
-      (group) => group.academic_year === selectedAcademicYear.value
-    );
-  }
-
-  if (selectedSection.value) {
-    filtered = filtered.filter(
-      (group) => group.section === selectedSection.value
-    );
-  }
-
-  if (selectedShift.value) {
-    filtered = filtered.filter(
-      (group) => group.shift === selectedShift.value
+      (group) => group.shift === filters.value.shift
     );
   }
 
@@ -480,36 +243,6 @@ watch([filteredGroups, pageSize], () => {
 });
 
 // Methods
-const toggleDropdown = (key) => {
-  activeDropdown.value = activeDropdown.value === key ? null : key;
-};
-
-const selectFilter = (type, value) => {
-  switch (type) {
-    case 'academic_year':
-      selectedAcademicYear.value = value;
-      break;
-    case 'department':
-      selectedDepartment.value = value;
-      break;
-    case 'section':
-      selectedSection.value = value;
-      break;
-    case 'shift':
-      selectedShift.value = value;
-      break;
-  }
-  activeDropdown.value = null;
-};
-
-const clearAllFilters = () => {
-  selectedAcademicYear.value = "";
-  selectedDepartment.value = "";
-  selectedSection.value = "";
-  selectedShift.value = "";
-  search.value = "";
-};
-
 const formatDate = (dateString) => {
   const date = new Date(dateString);
   return date.toLocaleDateString('en-GB', { 
@@ -536,22 +269,54 @@ const closeViewModal = () => {
 };
 
 const handleStudentRemoved = (data) => {
-  console.log("Student removed from group:", data);
+  // Find and update group immediately - no async operations
+  const group = groups.value.find(g => g.id === data.groupId);
   
-  // Update the local groups data to reflect the change
-  const groupIndex = groups.value.findIndex(g => g.id === data.groupId);
-  if (groupIndex !== -1) {
-    groups.value[groupIndex].student_ids = groups.value[groupIndex].student_ids.filter(
-      id => id !== data.studentId
-    );
+  if (group) {
+    // Update arrays efficiently
+    if (group.student_ids) {
+      group.student_ids = group.student_ids.filter(id => id !== data.studentId);
+    }
+    if (group.students) {
+      group.students = group.students.filter(s => s.id !== data.studentId && s.id_card !== data.studentId);
+    }
   }
   
-  showNotification(`${data.studentName} removed from group successfully`, 'success');
+  // Immediate notification
+  showNotification(`${data.studentName} removed`, 'success');
 };
 
 const editGroup = (group) => {
-  console.log("Edit group:", group);
-  // TODO: Implement edit group modal
+  selectedGroup.value = { ...group };
+  showEditModal.value = true;
+};
+
+const closeEditModal = () => {
+  showEditModal.value = false;
+  selectedGroup.value = null;
+};
+
+const handleUpdateGroup = async (updatedGroup) => {
+  loading.value = true;
+  try {
+    // Call API to update group
+    const result = await GroupCRUD.updateGroup(selectedGroup.value.id, updatedGroup);
+    if (result.success) {
+      // Update local group list
+      const idx = groups.value.findIndex(g => g.id === selectedGroup.value.id);
+      if (idx !== -1) {
+        groups.value[idx] = { ...groups.value[idx], ...updatedGroup };
+      }
+      showNotification(`Group "${updatedGroup.name}" updated successfully`, 'success');
+      closeEditModal();
+    } else {
+      showNotification(result.message || "Failed to update group", 'error');
+    }
+  } catch (error) {
+    showNotification("Error updating group", 'error');
+  } finally {
+    loading.value = false;
+  }
 };
 
 const manageStudents = (group) => {
@@ -560,25 +325,23 @@ const manageStudents = (group) => {
 };
 
 const deleteGroup = async (group) => {
-  if (window.confirm(`Are you sure you want to delete the "${group.name}" group?`)) {
-    loading.value = true;
-    try {
-      const result = await GroupCRUD.deleteGroup(group.id);
-      if (result.success) {
-        // Remove from local array
-        groups.value = groups.value.filter((g) => g.id !== group.id);
-        showNotification(`Group "${group.name}" deleted successfully`, 'success');
-        console.log("Deleted group:", group);
-      } else {
-        console.error("Failed to delete group:", result.error);
-        showNotification(result.message || "Failed to delete group", 'error');
-      }
-    } catch (error) {
-      console.error("Error deleting group:", error);
-      showNotification("Error deleting group", 'error');
-    } finally {
-      loading.value = false;
+  loading.value = true;
+  try {
+    const result = await GroupCRUD.deleteGroup(group.id);
+    if (result.success) {
+      // Remove from local array
+      groups.value = groups.value.filter((g) => g.id !== group.id);
+      showNotification(`Group "${group.name}" deleted successfully`, 'success');
+      console.log("Deleted group:", group);
+    } else {
+      console.error("Failed to delete group:", result.error);
+      showNotification(result.message || "Failed to delete group", 'error');
     }
+  } catch (error) {
+    console.error("Error deleting group:", error);
+    showNotification("Error deleting group", 'error');
+  } finally {
+    loading.value = false;
   }
 };
 
