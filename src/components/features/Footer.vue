@@ -122,10 +122,6 @@ const submitForm = async () => {
             remark: formData.value.remark
         })
         // Success: show message
-        alert('Thank you for your feedback! We will get back to you soon.')
-        // Optionally emit event for parent to reload/append
-        // this.$emit('feedback-submitted', res.data)
-        // Reset form
         formData.value.email = ''
         formData.value.remark = ''
     } catch (e) {

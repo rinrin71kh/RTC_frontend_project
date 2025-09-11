@@ -150,63 +150,79 @@ export const GroupCRUD = {
    * @returns {Promise<Object>} Created group object
    */
   async createGroupWithStudents(groupData) {
+    let requestData = null; // Store request data for error logging
     try {
       console.log('Creating group with students:', groupData);
       
       // Extract student user_ids from students array using the helper function
       const studentUserIds = groupData.students ? groupData.students.map(resolveUserId).filter(id => id !== null) : []
+      console.log('Extracted user IDs:', studentUserIds);
       
       // Prepare group data for creation
       const groupToCreate = {
-        name: groupData.name,
+        // Use backend expected field names
+        group_name: groupData.name,           // Backend might expect 'group_name'
+        name: groupData.name,                 // Also include 'name' as fallback
         program: groupData.program,
+        program_name: groupData.program,      // Backend might expect 'program_name'
         department: groupData.department,
+        department_name: groupData.department, // Backend might expect 'department_name'
         section: groupData.section,
+        section_name: groupData.section,      // Backend might expect 'section_name'
         semester: groupData.semester,
+        semester_id: groupData.semester,      // Backend expects semester_id
         description: groupData.description || '',
         academic_year: groupData.academic_year || new Date().getFullYear() + '-' + (new Date().getFullYear() + 1),
         
         // Include IDs for backend
         department_id: groupData.department_id,
         section_id: groupData.section_id || groupData.sub_department_id, // Try both field names
+        sub_department_id: groupData.section_id || groupData.sub_department_id, // Backend might expect this
         program_id: groupData.program_id,
         
-        // Remove any undefined or null values
+        // Include user_ids array directly in the request
+        user_ids: studentUserIds
       }
 
-      // Clean up undefined values
-      Object.keys(groupToCreate).forEach(key => {
-        if (groupToCreate[key] === undefined || groupToCreate[key] === null || groupToCreate[key] === '') {
-          delete groupToCreate[key];
+      // Clean up undefined values (but keep empty strings for debugging)
+      const cleanedData = { ...groupToCreate };
+      Object.keys(cleanedData).forEach(key => {
+        if (cleanedData[key] === undefined || cleanedData[key] === null) {
+          delete cleanedData[key];
         }
+        // Don't delete empty strings initially - let backend handle validation
       });
 
-      console.log('Prepared group data:', groupToCreate);
+      // Store for error logging
+      requestData = cleanedData;
 
-      // Create the group first
-      const response = await api.post('/groups/create_group', groupToCreate)
+      console.log('Prepared group data with user_ids:', cleanedData);
+      console.log('Number of user_ids:', studentUserIds.length);
       
-      if (response.data && studentUserIds.length > 0) {
-        // If group was created successfully and we have students, assign them
-        const groupId = response.data.id || response.data.group?.id || response.data.data?.id;
-        console.log('Group created with ID:', groupId, 'Now assigning students:', studentUserIds);
-        
-        if (groupId) {
-          try {
-            // Use the assign_multiple_users endpoint to add students
-            await api.post(`/groups/assign_multiple_users`, {
-              group_id: groupId,
-              id: studentUserIds
-            });
-            console.log('Students assigned successfully');
-          } catch (assignError) {
-            console.warn('Group created but failed to assign students:', assignError);
-            // Don't fail the whole operation if group was created
-          }
-        } else {
-          console.warn('Group created but no ID found in response, cannot assign students');
-        }
+      // Validate required fields before sending
+      if (!cleanedData.name && !cleanedData.group_name) {
+        console.error('Missing group name field');
+        return {
+          success: false,
+          data: null,
+          error: 'Group name is required',
+          message: 'Group name is required'
+        };
       }
+
+      if (!cleanedData.semester_id && !cleanedData.semester) {
+        console.error('Missing semester field');
+        return {
+          success: false,
+          data: null,
+          error: 'Semester is required',
+          message: 'Semester is required'
+        };
+      }
+
+      // Create the group with students using the specific endpoint
+      const response = await api.post('/groups/create_new_group_add_student', cleanedData)
+      console.log('Group creation response:', response.data);
 
       return {
         success: true,
@@ -217,6 +233,9 @@ export const GroupCRUD = {
       }
     } catch (error) {
       console.error('Failed to create group with students:', error);
+      console.error('Error details:', error.response?.data);
+      console.error('Full error response:', error.response);
+      console.error('Request data that was sent:', requestData);
       return {
         success: false,
         data: null,
@@ -274,9 +293,9 @@ export const GroupCRUD = {
 
       console.log('Assigning students to group:', { groupId, userIds });
 
-      const response = await api.post('/groups/assign_students', {
+      const response = await api.post('/groups/assign_multiple_users', {
         group_id: groupId,
-        id: userIds
+        user_ids: userIds
       });
       
       return {
