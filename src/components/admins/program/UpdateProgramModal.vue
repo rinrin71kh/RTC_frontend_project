@@ -1,3 +1,4 @@
+<!-- /src/components/admins/program/UpdateProgramModal.vue -->
 <template>
   <form @submit.prevent="submit" class="max-w-none">
     <div class="space-y-8">
@@ -228,8 +229,8 @@ const JSON_BASE = 'http://localhost:3000'
 const PickerTable = defineComponent({
   name: 'PickerTable',
   props: {
-    rows: { type: Array, required: true },     // [{ subjectId, name, credit, hour }]
-    subjects: { type: Array, required: true }, // dropdown choices
+    rows: { type: Array, required: true },
+    subjects: { type: Array, required: true },
   },
   emits: ['remove', 'subject-change'],
   setup(props, { emit }) {
@@ -304,19 +305,19 @@ const form = ref({
 })
 
 /* ---------- catalogs ---------- */
-const departments = ref([])                 // NOW from json-server only
-const subDepartmentsAll = ref([])           // GET /subDepartments
-const programSubDepartmentsAll = ref([])    // GET /programSubDepartments
-const programSubjectsAll = ref([])          // GET /programSubjects
-const subjectsAll = ref([])                 // GET /subjects
-const programSnapshot = ref(null)           // GET /programs/:id
-const attachedDeptIds = ref([])             // GET /departments?programId=:id
+const departments = ref([])
+const subDepartmentsAll = ref([])
+const programSubDepartmentsAll = ref([])
+const programSubjectsAll = ref([])
+const subjectsAll = ref([])
+const programSnapshot = ref(null)
+const attachedDeptIds = ref([])
 
-/* ---------- derived: subject choices by department ---------- */
-const subjectsByDept = ref({})              // { [deptId]: [{id, name, credit, hour}] }
+/* ---------- derived ---------- */
+const subjectsByDept = ref({})
 
 /* ---------- UI sections ---------- */
-const sections = ref([]) // [{ id, departmentId, sem1:[...], sem2:[...] }]
+const sections = ref([])
 function addDepartmentSection(){ sections.value.push({ id: uid(), departmentId: '', sem1: [], sem2: [] }) }
 function removeDepartmentSection(idx){ sections.value.splice(idx, 1) }
 function addRow(target){ target.push({ subjectId: '', name: '', credit: null, hour: null }) }
@@ -360,11 +361,9 @@ const degreeOptions = computed(() => {
 })
 const canSubmit = computed(() => !!form.value.degree_level && Number(form.value.duration_years) >= 1)
 
-/* ---------- build subjectsByDept ---------- */
+/* ---------- subjectsByDept ---------- */
 function rebuildSubjectsByDept() {
   const byDept = {}
-
-  // always create a bucket per department that has at least one subDepartment
   subDepartmentsAll.value.forEach(sd => {
     const deptId = S(sd.departmentId)
     if (!byDept[deptId]) byDept[deptId] = []
@@ -383,13 +382,11 @@ function rebuildSubjectsByDept() {
     }
   }
 
-  // A) canonical: subject.sub_department_id -> department
   subjectsAll.value.forEach(subj => {
     const sd = subDepartmentsAll.value.find(x => S(x.id) === S(subj.sub_department_id ?? subj.subDepartmentId))
     if (sd) push(S(sd.departmentId), subj)
   })
 
-  // B) fallback: subDepartment.subjectIds -> subjects
   subDepartmentsAll.value.forEach(sd => {
     const ids = Array.isArray(sd.subjectIds) ? sd.subjectIds : []
     ids.forEach(sid => {
@@ -400,7 +397,6 @@ function rebuildSubjectsByDept() {
 
   subjectsByDept.value = byDept
 }
-
 
 function materializeFromSubjectId(subjectId) {
   const sid = S(subjectId)
@@ -413,12 +409,11 @@ function materializeFromSubjectId(subjectId) {
   }
 }
 
-/* ---------- hydrate sections (relations + snapshot + attached depts) ---------- */
+/* ---------- hydrate ---------- */
 function hydrateSections(program) {
   const programId = S(program.id)
   const sectionsByDept = {}
 
-  // 1) Prefer snapshot
   const snap = programSnapshot.value || {}
   const snapSemByDept = Array.isArray(snap.semestersByDepartment) ? snap.semestersByDepartment : []
   const snapDeptIds   = Array.isArray(snap.departmentIds) ? snap.departmentIds.map(S) : []
@@ -436,7 +431,6 @@ function hydrateSections(program) {
       sec.sem2.push(...sem2.map(r => materializeFromSubjectId(r.subjectId ?? r)))
     })
   } else {
-    // 2) Fallback only if snapshot is empty
     const pSubjects = programSubjectsAll.value.filter(ps => S(ps.programId) === programId)
     pSubjects.forEach(ps => {
       const sd = subDepartmentsAll.value.find(x => S(x.id) === S(ps.subDepartmentId))
@@ -453,11 +447,10 @@ function hydrateSections(program) {
     : [{ id: uid(), departmentId: '', sem1: [], sem2: [] }]
 }
 
-
-/* ---------- data loaders (json-server only for departments) ---------- */
-async function fetchDepartments() {  // <-- FIXED: json-server
+/* ---------- data loaders ---------- */
+async function fetchDepartments() {
   try {
-    const res = await axios.get(`${JSON_BASE}/departments`, { params: { _limit: 2000 } })
+    const res = await axios.get(`${JSON_BASE}/departments`, { params: { _limit: 2000, _: Date.now() } })
     departments.value = Array.isArray(res.data)
       ? res.data.map(d => ({ ...d, id: S(d.id), name: d.name ?? d.department_name }))
       : []
@@ -469,10 +462,10 @@ async function fetchDepartments() {  // <-- FIXED: json-server
 async function fetchJsonServerCatalog() {
   try {
     const [sds, psds, pss, subs] = await Promise.all([
-      axios.get(`${JSON_BASE}/subDepartments`),
-      axios.get(`${JSON_BASE}/programSubDepartments`),
-      axios.get(`${JSON_BASE}/programSubjects`),
-      axios.get(`${JSON_BASE}/subjects`, { params: { _limit: 3000 } }),
+      axios.get(`${JSON_BASE}/subDepartments`, { params: { _: Date.now() } }),
+      axios.get(`${JSON_BASE}/programSubDepartments`, { params: { _: Date.now() } }),
+      axios.get(`${JSON_BASE}/programSubjects`, { params: { _: Date.now() } }),
+      axios.get(`${JSON_BASE}/subjects`, { params: { _limit: 3000, _: Date.now() } }),
     ])
     subDepartmentsAll.value        = Array.isArray(sds.data) ? sds.data.map(x => ({ ...x, id: S(x.id), departmentId: S(x.departmentId) })) : []
     programSubDepartmentsAll.value = Array.isArray(psds.data) ? psds.data : []
@@ -489,14 +482,14 @@ async function fetchJsonServerCatalog() {
 }
 async function fetchProgramSnapshot(programId) {
   try {
-    const res = await axios.get(`${JSON_BASE}/programs/${S(programId)}`)
+    const res = await axios.get(`${JSON_BASE}/programs/${S(programId)}`, { params: { _: Date.now() } })
     programSnapshot.value = res.data || null
   } catch { programSnapshot.value = null }
 }
 async function fetchAttachedDepartments(programId) {
   try {
-    const res = await axios.get(`${JSON_BASE}/departments`, { params: { programId: S(programId) } })
-    attachedDeptIds.value = Array.isArray(res.data) ? res.data.map(d => S(d.id)) : []
+    const all = await axios.get(`${JSON_BASE}/departments`, { params: { _limit: 2000, _: Date.now() } })
+    attachedDeptIds.value = Array.isArray(all.data) ? all.data.filter(d => S(d.programId) === S(programId)).map(d => S(d.id)) : []
   } catch { attachedDeptIds.value = [] }
 }
 
@@ -534,7 +527,7 @@ async function submit() {
   const programId = S(props.program.id)
 
   try {
-    // 1) Management API update (best-effort)
+    // 1) Best-effort management API (optional)
     const payload = {
       degree_level: form.value.degree_level,
       duration_years: Number(form.value.duration_years),
@@ -569,7 +562,7 @@ async function submit() {
       updated_at: new Date().toISOString(),
     })
 
-    // 3) Sync relations
+    // 3) Sync relations programSubDepartments / programSubjects
     const subjToSubDep = new Map(
       subjectsAll.value.map(s => [S(s.id), S(s.sub_department_id ?? s.subDepartmentId)])
     )
@@ -628,11 +621,10 @@ async function submit() {
       }
     }
 
-    // 4) Attach/detach departments by programId (json-server) so list page matches
-    const previouslyAttached = await axios
-      .get(`${JSON_BASE}/departments`, { params: { programId } })
-      .then(r => Array.isArray(r.data) ? r.data.map(d => S(d.id)) : [])
-      .catch(() => [])
+    // 4) Attach/detach departments (robust to type mismatches)
+    const allDeptResp = await axios.get(`${JSON_BASE}/departments`, { params: { _limit: 2000, _: Date.now() } })
+    const allDepts = Array.isArray(allDeptResp.data) ? allDeptResp.data : []
+    const previouslyAttached = allDepts.filter(d => S(d.programId) === programId).map(d => S(d.id))
     const toDetach = previouslyAttached.filter(id => !departmentIds.includes(S(id)))
 
     // attach selected
@@ -640,7 +632,8 @@ async function submit() {
       departmentIds.map(async (id) => {
         try {
           const cur = await axios.get(`${JSON_BASE}/departments/${id}`).then(r => r.data)
-          await axios.patch(`${JSON_BASE}/departments/${id}`, { ...cur, programId, updated_at: new Date().toISOString() })
+          const typedProgramId = typeof cur.programId === 'number' ? Number(programId) : programId
+          await axios.patch(`${JSON_BASE}/departments/${id}`, { ...cur, programId: typedProgramId, updated_at: new Date().toISOString() })
         } catch (e) { console.error('⚠️ attach department failed:', id, e?.response?.data || e) }
       })
     )
@@ -663,7 +656,8 @@ async function submit() {
     ])
     hydrateSections({ ...props.program })
 
-    emit('success', { id: props.program.id })
+    // include departmentIds so parent can optimistically refresh if desired
+    emit('success', { id: props.program.id, departmentIds })
   } catch (err) {
     const data = err?.response?.data
     if (data?.errors) {
@@ -682,15 +676,13 @@ watch(
   () => props.program,
   async (p) => {
     if (!p) return
-    // top fields
     form.value.program_code   = p.code ?? p.program_code ?? ''
     form.value.program_name   = p.name ?? p.program_name ?? ''
     form.value.degree_level   = p.degree_level ?? p.degree ?? ''
     form.value.duration_years = Number(p.duration_years ?? 1)
 
-    // catalogs + snapshots for this program
     await Promise.all([
-      fetchDepartments(),          // <-- json-server departments only
+      fetchDepartments(),
       fetchJsonServerCatalog(),
       fetchProgramSnapshot(p.id),
       fetchAttachedDepartments(p.id),

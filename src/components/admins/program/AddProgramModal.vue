@@ -155,7 +155,9 @@ import { Input } from '@/components/ui/input'
 import { Plus, X, ChevronRight } from 'lucide-vue-next'
 import ProgramCRUD from '@/stores/apis/ProgramCRUD'
 import DepartmentCRUD from '@/stores/apis/DepartmentCRUD'
-import SubDepartmentCRUD from '@/stores/apis/SubDepartmentCRUD' // used only to list sub-departments for a department
+
+const JSON_BASE = 'http://localhost:3000'
+const S = (v) => String(v ?? '')
 
 /* ---------- Row table (subject picker + readonly credit/hour) ---------- */
 const PickerTable = defineComponent({
@@ -224,6 +226,8 @@ const PickerTable = defineComponent({
 })
 
 /* ---------- state ---------- */
+const emit = defineEmits(['success'])
+
 const saving = ref(false)
 const program = reactive({ code: '', name: '' })
 
@@ -231,7 +235,7 @@ const departments = ref([])   // all departments
 const sections = ref([])      // [{ id, departmentId, expanded, sem1:[], sem2:[] }]
 
 // caches
-const subDeptsByDept = reactive({})  // { [deptId]: [{id, name, ...}] }
+const subDeptsByDept = reactive({})  // { [deptId]: [{id, name, subjectIds[], ...}] }
 const subjectsByDept = reactive({})  // { [deptId]: [{id, name, credit, hour}] }
 
 /* ---------- program code suggestion (auto-prefill) ---------- */
@@ -313,40 +317,59 @@ async function onDepartmentChanged(sec) {
 
   if (!sec.departmentId) return
 
-  // Ensure sub-departments are cached, then build the list of subjects allowed for the department
+  // Ensure sub-departments are cached, then (re)build the subject list
   await preloadSubDepartmentsFor(sec.departmentId)
   await buildSubjectsForDepartment(sec.departmentId)
 }
 
-/* Load sub-departments for a department and cache */
+/* Load sub-departments for a department and cache (normalize IDs + subjectIds) */
 async function preloadSubDepartmentsFor(deptId) {
   const key = String(deptId || '')
   if (!key || subDeptsByDept[key]) return
 
-  // Try CRUD with filter; if not supported, fallback to axios
-  let list = []
-  const res = await SubDepartmentCRUD.listAll({ departmentId: key }).catch(() => null)
-  if (res?.success) list = res.data
-  else {
-    const r = await axios.get('http://localhost:3000/subDepartments', { params: { departmentId: key } })
-    list = Array.isArray(r.data) ? r.data : []
-  }
-  subDeptsByDept[key] = list.map(sd => ({ ...sd, id: String(sd.id), departmentId: String(sd.departmentId) }))
+  const r = await axios.get(`${JSON_BASE}/subDepartments`, { params: { departmentId: key } }).catch(() => null)
+  const list = Array.isArray(r?.data) ? r.data : []
+  subDeptsByDept[key] = list.map(sd => ({
+    ...sd,
+    id: String(sd.id),
+    departmentId: String(sd.departmentId),
+    subjectIds: Array.isArray(sd.subjectIds) ? sd.subjectIds.map(String) : []
+  }))
 }
 
-/* Build subjects list for a department: union of all subjects in its sub-departments */
+/* Build subjects list for a department:
+   UNION of (A) subject.sub_department_id ∈ dept's sub-departments
+          + (B) subjects referenced in each subDepartment.subjectIds
+*/
 async function buildSubjectsForDepartment(deptId) {
   const key = String(deptId || '')
   if (!key) return
   const subList = subDeptsByDept[key] || []
-  const subIds = new Set(subList.map(sd => String(sd.id)))
-  if (subjectsByDept[key]) return  // already built
+  const subIdSet = new Set(subList.map(sd => String(sd.id)))
 
-  // Fetch all subjects then filter locally by sub_department_id ∈ subIds
-  const r = await axios.get('http://localhost:3000/subjects', { params: { _limit: 2000 } })
-  const all = Array.isArray(r.data) ? r.data : []
-  const filtered = all.filter(s => subIds.has(String(s.sub_department_id ?? s.subDepartmentId)))
-  subjectsByDept[key] = filtered.map(s => ({
+  // Fetch all subjects once; build maps for quick lookups
+  const r = await axios.get(`${JSON_BASE}/subjects`, { params: { _limit: 3000 } }).catch(() => null)
+  const all = Array.isArray(r?.data) ? r.data : []
+
+  const byId = new Map(all.map(s => [String(s.id), s]))
+  const merged = new Map()
+
+  // A) canonical relation
+  for (const s of all) {
+    const subId = String(s.sub_department_id ?? s.subDepartmentId ?? '')
+    if (subId && subIdSet.has(subId)) merged.set(String(s.id), s)
+  }
+
+  // B) explicit relation on subDept.subjectIds
+  for (const sd of subList) {
+    for (const sid of sd.subjectIds || []) {
+      const s = byId.get(String(sid))
+      if (s) merged.set(String(s.id), s)
+    }
+  }
+
+  // map to dropdown rows
+  subjectsByDept[key] = [...merged.values()].map(s => ({
     id: String(s.id),
     name: s.subject_name ?? s.name ?? s.title ?? '',
     credit: Number(s.credit ?? 0),
@@ -386,54 +409,79 @@ async function createProgram() {
   try {
     const departmentIds = sections.value.map((s) => String(s.departmentId))
 
+    // snapshot payload
+    const semestersByDepartment = sections.value.map((s) => ({
+      departmentId: String(s.departmentId),
+      sem1: s.sem1.filter(r => r.subjectId).map(r => ({ subjectId: r.subjectId, credit: r.credit, hour: r.hour })),
+      sem2: s.sem2.filter(r => r.subjectId).map(r => ({ subjectId: r.subjectId, credit: r.credit, hour: r.hour })),
+    }))
+
     const payload = {
       code: program.code.trim(),
       name: program.name.trim(),
       departmentIds,
-      // keep per-department semesters in the program doc
-      semestersByDepartment: sections.value.map((s) => ({
-        departmentId: String(s.departmentId),
-        sem1: s.sem1.filter(r => r.subjectId).map(r => ({ subjectId: r.subjectId, credit: r.credit, hour: r.hour })),
-        sem2: s.sem2.filter(r => r.subjectId).map(r => ({ subjectId: r.subjectId, credit: r.credit, hour: r.hour })),
-      })),
+      semestersByDepartment,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }
 
-    // Prefer ProgramCRUD.create/attachDepartments; otherwise axios fallback
-    const hasCreate = typeof ProgramCRUD?.create === 'function'
-    const hasAttach = typeof ProgramCRUD?.attachDepartments === 'function'
-
-    let createRes
-    if (hasCreate) {
-      createRes = await ProgramCRUD.create(payload)
-      if (!createRes.success) throw new Error(createRes.message || 'Failed to create program')
-    } else {
-      const { data } = await axios.post('http://localhost:3000/programs', payload)
-      createRes = { success: true, data }
-    }
+    // Create program
+    const createRes = await ProgramCRUD.create(payload)
+    if (!createRes.success) throw new Error(createRes.message || 'Failed to create program')
 
     const programId = String(createRes.data?.id)
 
-    if (hasAttach) {
-      const linkRes = await ProgramCRUD.attachDepartments(programId, departmentIds)
-      if (!linkRes.success) throw new Error(linkRes.message || 'Program created, but failed to attach departments')
-    } else {
-      // Fallback: set department.programId for grouping
-      await Promise.all(
-        departmentIds.map(async (id) => {
-          const cur = await axios.get(`http://localhost:3000/departments/${id}`).then(r => r.data)
-          await axios.put(`http://localhost:3000/departments/${id}`, {
-            ...cur,
-            programId: programId,
-            updated_at: new Date().toISOString(),
+    // Attach departments (so listing groups by programId)
+    const linkRes = await ProgramCRUD.attachDepartments(programId, departmentIds)
+    if (!linkRes.success) throw new Error(linkRes.message || 'Program created, but failed to attach departments')
+
+    // Create relations: programSubDepartments + programSubjects
+    // Map subject -> subDepartment via subjects table
+    const allSubjectsResp = await axios.get(`${JSON_BASE}/subjects`, { params: { _limit: 3000 } }).catch(() => null)
+    const allSubjects = Array.isArray(allSubjectsResp?.data) ? allSubjectsResp.data : []
+    const subjToSubDep = new Map(allSubjects.map(s => [S(s.id), S(s.sub_department_id ?? s.subDepartmentId)]))
+
+    // desired PSD (unique) and PS rows
+    const desiredPS = []
+    const desiredPSD = new Set()
+
+    for (const sec of sections.value) {
+      for (const [semester, rows] of [[1, sec.sem1], [2, sec.sem2]]) {
+        rows.forEach((r, orderIdx) => {
+          if (!r.subjectId) return
+          const subDepartmentId = subjToSubDep.get(S(r.subjectId))
+          if (!subDepartmentId) return
+          desiredPSD.add(S(subDepartmentId))
+          desiredPS.push({
+            programId,
+            subDepartmentId: S(subDepartmentId),
+            subjectId: S(r.subjectId),
+            semester: Number(semester),
+            order: orderIdx + 1,
           })
         })
-      )
+      }
     }
 
-    alert('Program created successfully!')
-    // reset
+    // POST PSD
+    await Promise.all(
+      Array.from(desiredPSD).map(subId =>
+        axios.post(`${JSON_BASE}/programSubDepartments`, { programId, subDepartmentId: subId })
+          .catch(() => {})
+      )
+    )
+
+    // POST PS
+    await Promise.all(
+      desiredPS.map(row =>
+        axios.post(`${JSON_BASE}/programSubjects`, row).catch(() => {})
+      )
+    )
+
+    // emit success so list refreshes
+    emit('success', createRes.data)
+
+    // reset local
     program.code = ''
     program.name = ''
     sections.value = []
