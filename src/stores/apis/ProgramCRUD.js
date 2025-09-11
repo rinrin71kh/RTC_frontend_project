@@ -157,6 +157,51 @@ const ProgramCRUD = {
       return fail(e, 'Failed to attach departments to program')
     }
   },
+  // helper: remove a department from a program snapshot
+async removeDepartmentFromProgram(programId, departmentId) {
+  try {
+    const prog = await api.get(`${ENDPOINTS.PROGRAMS}/${programId}`).then(r => r.data).catch(() => null)
+    if (!prog) return ok(true, 'No program snapshot to update')
+
+    const depId = String(departmentId)
+    const nextDeptIds = (prog.departmentIds || []).map(String).filter(id => id !== depId)
+    const nextSemByDept = (prog.semestersByDepartment || []).filter(e => String(e.departmentId) !== depId)
+
+    const { data } = await api.patch(`${ENDPOINTS.PROGRAMS}/${programId}`, {
+      ...prog,
+      departmentIds: nextDeptIds,
+      semestersByDepartment: nextSemByDept,
+      updated_at: new Date().toISOString(),
+    })
+    return ok(data, 'Program snapshot updated (department removed)')
+  } catch (e) {
+    return fail(e, 'Failed to update program snapshot (detach dept)')
+  }
+},
+// add inside your exported ProgramCRUD object
+async removeDepartmentFromProgram(programId, departmentId) {
+  try {
+    const id = String(programId)
+    const depId = String(departmentId)
+    const { data: prog } = await api.get(`${ENDPOINTS.PROGRAMS}/${id}`).catch(() => ({ data: null }))
+    if (!prog) return ok(true, 'No snapshot to update')
+
+    const nextDeptIds = (prog.departmentIds || []).map(String).filter(d => d !== depId)
+    const nextSemByDept = (prog.semestersByDepartment || []).filter(e => String(e.departmentId) !== depId)
+
+    await api.patch(`${ENDPOINTS.PROGRAMS}/${id}`, {
+      ...prog,
+      departmentIds: nextDeptIds,
+      semestersByDepartment: nextSemByDept,
+      updated_at: new Date().toISOString(),
+    })
+    return ok(true, 'Department removed from program snapshot')
+  } catch (e) {
+    return fail(e, 'Failed to update program snapshot')
+  }
+}
+
+
 }
 
 export default ProgramCRUD

@@ -363,29 +363,45 @@ const canSubmit = computed(() => !!form.value.degree_level && Number(form.value.
 /* ---------- build subjectsByDept ---------- */
 function rebuildSubjectsByDept() {
   const byDept = {}
-  for (const sd of subDepartmentsAll.value) {
+
+  // always create a bucket per department that has at least one subDepartment
+  subDepartmentsAll.value.forEach(sd => {
     const deptId = S(sd.departmentId)
     if (!byDept[deptId]) byDept[deptId] = []
+  })
+
+  const push = (deptId, subj) => {
+    const arr = byDept[deptId] || (byDept[deptId] = [])
+    const sid = S(subj.id)
+    if (!arr.some(x => S(x.id) === sid)) {
+      arr.push({
+        id: sid,
+        name: subj.subject_name ?? subj.name ?? subj.title ?? '',
+        credit: Number(subj.credit ?? 0),
+        hour: Number(subj.total_hours ?? subj.totalHours ?? subj.hour ?? 0),
+      })
+    }
   }
-  for (const subj of subjectsAll.value) {
-    const subDepId = S(subj.sub_department_id ?? subj.subDepartmentId)
-    const subDep = subDepartmentsAll.value.find(x => S(x.id) === subDepId)
-    if (!subDep) continue
-    const deptId = S(subDep.departmentId)
-    if (!byDept[deptId]) byDept[deptId] = []
-    byDept[deptId].push({
-      id: S(subj.id),
-      name: subj.subject_name ?? subj.name ?? subj.title ?? '',
-      credit: Number(subj.credit ?? 0),
-      hour: Number(subj.total_hours ?? subj.totalHours ?? subj.hour ?? 0),
+
+  // A) canonical: subject.sub_department_id -> department
+  subjectsAll.value.forEach(subj => {
+    const sd = subDepartmentsAll.value.find(x => S(x.id) === S(subj.sub_department_id ?? subj.subDepartmentId))
+    if (sd) push(S(sd.departmentId), subj)
+  })
+
+  // B) fallback: subDepartment.subjectIds -> subjects
+  subDepartmentsAll.value.forEach(sd => {
+    const ids = Array.isArray(sd.subjectIds) ? sd.subjectIds : []
+    ids.forEach(sid => {
+      const subj = subjectsAll.value.find(s => S(s.id) === S(sid))
+      if (subj) push(S(sd.departmentId), subj)
     })
-  }
-  for (const k of Object.keys(byDept)) {
-    const seen = new Set()
-    byDept[k] = byDept[k].filter(r => (seen.has(r.id) ? false : (seen.add(r.id), true)))
-  }
+  })
+
   subjectsByDept.value = byDept
 }
+
+
 function materializeFromSubjectId(subjectId) {
   const sid = S(subjectId)
   const subj = subjectsAll.value.find(s => S(s.id) === sid)
@@ -400,55 +416,43 @@ function materializeFromSubjectId(subjectId) {
 /* ---------- hydrate sections (relations + snapshot + attached depts) ---------- */
 function hydrateSections(program) {
   const programId = S(program.id)
-
-  // union of depts from relations + snapshot + attached
-  const relatedDeptIds = new Set(
-    programSubDepartmentsAll.value
-      .filter(psd => S(psd.programId) === programId)
-      .map(psd => {
-        const sd = subDepartmentsAll.value.find(x => S(x.id) === S(psd.subDepartmentId))
-        return sd ? S(sd.departmentId) : null
-      })
-      .filter(Boolean)
-  )
-  const snapDeptIds = Array.isArray(programSnapshot.value?.departmentIds)
-    ? programSnapshot.value.departmentIds.map(S) : []
-  snapDeptIds.forEach(id => relatedDeptIds.add(S(id)))
-  attachedDeptIds.value.forEach(id => relatedDeptIds.add(S(id)))
-
   const sectionsByDept = {}
-  for (const deptId of relatedDeptIds) {
-    sectionsByDept[deptId] = { id: uid(), departmentId: deptId, sem1: [], sem2: [] }
-  }
 
-  // fill from programSubjects
-  const pSubjects = programSubjectsAll.value.filter(ps => S(ps.programId) === programId)
-  for (const ps of pSubjects) {
-    const sd = subDepartmentsAll.value.find(x => S(x.id) === S(ps.subDepartmentId))
-    if (!sd) continue
-    const deptId = S(sd.departmentId)
-    if (!sectionsByDept[deptId]) sectionsByDept[deptId] = { id: uid(), departmentId: deptId, sem1: [], sem2: [] }
-    const row = materializeFromSubjectId(ps.subjectId)
-    if (Number(ps.semester) === 1) sectionsByDept[deptId].sem1.push(row)
-    else if (Number(ps.semester) === 2) sectionsByDept[deptId].sem2.push(row)
-  }
+  // 1) Prefer snapshot
+  const snap = programSnapshot.value || {}
+  const snapSemByDept = Array.isArray(snap.semestersByDepartment) ? snap.semestersByDepartment : []
+  const snapDeptIds   = Array.isArray(snap.departmentIds) ? snap.departmentIds.map(S) : []
 
-  // fallback to stored snapshot
-  if (!pSubjects.length && Array.isArray(programSnapshot.value?.semestersByDepartment)) {
-    for (const entry of programSnapshot.value.semestersByDepartment) {
-      const deptId = S(entry.departmentId)
-      if (!sectionsByDept[deptId]) sectionsByDept[deptId] = { id: uid(), departmentId: deptId, sem1: [], sem2: [] }
+  if (snapDeptIds.length || snapSemByDept.length) {
+    const allDeptIds = new Set([...snapDeptIds, ...snapSemByDept.map(e => S(e.departmentId))])
+    allDeptIds.forEach(did => { sectionsByDept[did] = { id: uid(), departmentId: did, sem1: [], sem2: [] } })
+
+    snapSemByDept.forEach(entry => {
+      const did = S(entry.departmentId)
+      const sec = sectionsByDept[did] || (sectionsByDept[did] = { id: uid(), departmentId: did, sem1: [], sem2: [] })
       const sem1 = Array.isArray(entry.sem1) ? entry.sem1 : []
       const sem2 = Array.isArray(entry.sem2) ? entry.sem2 : []
-      sectionsByDept[deptId].sem1.push(...sem1.map(r => materializeFromSubjectId(r.subjectId ?? r)))
-      sectionsByDept[deptId].sem2.push(...sem2.map(r => materializeFromSubjectId(r.subjectId ?? r)))
-    }
+      sec.sem1.push(...sem1.map(r => materializeFromSubjectId(r.subjectId ?? r)))
+      sec.sem2.push(...sem2.map(r => materializeFromSubjectId(r.subjectId ?? r)))
+    })
+  } else {
+    // 2) Fallback only if snapshot is empty
+    const pSubjects = programSubjectsAll.value.filter(ps => S(ps.programId) === programId)
+    pSubjects.forEach(ps => {
+      const sd = subDepartmentsAll.value.find(x => S(x.id) === S(ps.subDepartmentId))
+      if (!sd) return
+      const deptId = S(sd.departmentId)
+      const sec = sectionsByDept[deptId] || (sectionsByDept[deptId] = { id: uid(), departmentId: deptId, sem1: [], sem2: [] })
+      const row = materializeFromSubjectId(ps.subjectId)
+      ;(Number(ps.semester) === 1 ? sec.sem1 : sec.sem2).push(row)
+    })
   }
 
   sections.value = Object.values(sectionsByDept).length
     ? Object.values(sectionsByDept)
     : [{ id: uid(), departmentId: '', sem1: [], sem2: [] }]
 }
+
 
 /* ---------- data loaders (json-server only for departments) ---------- */
 async function fetchDepartments() {  // <-- FIXED: json-server

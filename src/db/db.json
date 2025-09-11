@@ -860,9 +860,9 @@
       "name": "Engineering",
       "description": "Engineering Department",
       "headId": "HOD004",
-      "programId": null,
+      "programId": "f314",
       "active": true,
-      "updated_at": "2025-09-10T15:52:04.658Z",
+      "updated_at": "2025-09-11T03:57:21.019Z",
       "id": "3"
     },
     {
@@ -985,13 +985,26 @@
       "departmentId": "38d0",
       "active": true,
       "subjectIds": [
-        "202",
         "301",
         "63a4",
         "cc65"
       ],
-      "updated_at": "2025-09-10T15:00:22.034Z",
+      "updated_at": "2025-09-11T03:43:28.152Z",
       "id": "0d43"
+    },
+    {
+      "id": "37fe",
+      "code": "HELLO-02",
+      "name": "dd",
+      "description": "",
+      "departmentId": "38d0",
+      "active": true,
+      "subjectIds": [
+        "202",
+        "301"
+      ],
+      "created_at": "2025-09-11T03:57:55.621Z",
+      "updated_at": "2025-09-11T03:57:55.621Z"
     }
   ],
   "subjects": [
@@ -1287,6 +1300,60 @@
           "sem2": []
         }
       ]
+    },
+    {
+      "id": "f314",
+      "code": "TST125-001",
+      "name": "Test1",
+      "degree_level": "Master",
+      "duration_years": 1,
+      "departmentIds": [
+        "3",
+        "38d0"
+      ],
+      "semestersByDepartment": [
+        {
+          "departmentId": "3",
+          "sem1": [
+            {
+              "subjectId": "301",
+              "credit": 3,
+              "hour": 8
+            }
+          ],
+          "sem2": [
+            {
+              "subjectId": "cc65",
+              "credit": 2,
+              "hour": 1
+            }
+          ]
+        },
+        {
+          "departmentId": "38d0",
+          "sem1": [
+            {
+              "subjectId": "202",
+              "credit": 3,
+              "hour": 15
+            }
+          ],
+          "sem2": [
+            {
+              "subjectId": "63a4",
+              "credit": 3,
+              "hour": 60
+            }
+          ]
+        }
+      ],
+      "semesters": {
+        "sem1": [],
+        "sem2": []
+      },
+      "created_at": "2025-09-11T03:57:20.957Z",
+      "updated_at": "2025-09-11T04:01:19.138Z",
+      "degree": "Master"
     }
   ],
   "programSubDepartments": [
@@ -1329,6 +1396,26 @@
       "id": "efac",
       "programId": "feed",
       "subDepartmentId": "21"
+    },
+    {
+      "id": "f6e8",
+      "programId": null,
+      "subDepartmentId": "31"
+    },
+    {
+      "id": "520c",
+      "programId": "f314",
+      "subDepartmentId": "31"
+    },
+    {
+      "id": "de5d",
+      "programId": "f314",
+      "subDepartmentId": "22"
+    },
+    {
+      "id": "8983",
+      "programId": "f314",
+      "subDepartmentId": "23"
     }
   ],
   "programSubjects": [
@@ -1425,6 +1512,22 @@
       "programId": "cacc",
       "subDepartmentId": "31",
       "subjectId": "301",
+      "semester": 2,
+      "order": 1
+    },
+    {
+      "id": "a253",
+      "programId": null,
+      "subDepartmentId": "31",
+      "subjectId": "301",
+      "semester": 1,
+      "order": 1
+    },
+    {
+      "id": "1530",
+      "programId": null,
+      "subDepartmentId": "31",
+      "subjectId": "cc65",
       "semester": 2,
       "order": 1
     }

@@ -434,18 +434,17 @@ async function confirmUnassignDepartment () {
   const payload = deptToUnassign.value
   if (!payload) return
   const { programId, departmentId } = payload
+
   try {
-    // disable the one being removed
     const set = new Set(rowDeletingIds.value); set.add(departmentId); rowDeletingIds.value = set
 
-    // 1) your existing API to clear programId on department
+    // 1) detach department record
     const res = await DepartmentCRUD.unassignFromProgram(departmentId)
-    if (!res.success) throw new Error(res.message || 'Failed to remove department from program')
+    if (!res.success) throw new Error(res.message || 'Failed to detach department')
 
-    // 2) clean json-server relations so Edit will not resurrect it
-    await hardDetachDepartmentFromProgram(programId, departmentId)
+    // 2) prune from /programs/:id snapshot so Edit modal won’t bring it back
+    await ProgramCRUD.removeDepartmentFromProgram(programId, departmentId)
 
-    // 3) refresh list
     await fetchCatalog()
   } catch (err) {
     alert(err?.message || 'Failed to remove department from program.')
@@ -455,6 +454,8 @@ async function confirmUnassignDepartment () {
     deptToUnassign.value = null
   }
 }
+
+
 
 /* OPEN EDIT: fetch the latest program payload so modal rehydrates correctly */
 async function openEditFor(p) {
