@@ -1,12 +1,13 @@
 <template>
   <div class="bg-white rounded shadow-lg overflow-x-auto">
-    <table class="min-w-full border-collapse">
+    <p v-if="!leaves.length" class="p-3 text-center text-gray-500">No leave requests found</p>
+    <table v-else class="min-w-full border-collapse">
       <thead>
         <tr class="bg-gray-300 border-b">
           <th class="p-3 text-center">Leave Type</th>
           <th class="p-3 text-center">Start Date</th>
           <th class="p-3 text-center">End Date</th>
-          <th class="p-3 text-center">Total Day</th>
+          <th class="p-3 text-center">Total Days</th>
           <th class="p-3 text-center">Submit Date</th>
           <th class="p-3 text-center">Status</th>
         </tr>
@@ -24,7 +25,7 @@
               :class="{
                 'bg-green-500 text-white': leave.status === 'Approved',
                 'bg-yellow-500 text-white': leave.status === 'Pending',
-                'bg-red-500 text-white': leave.status === 'Rejected'
+                'bg-red-500 text-white': leave.status === 'Rejected',
               }"
             >
               {{ leave.status }}
@@ -37,15 +38,15 @@
 </template>
 
 <script setup>
-import { defineProps } from "vue"
+import { defineProps } from "vue";
 
 // Receive leave data from parent
 const props = defineProps({
   leaves: {
     type: Array,
-    default: () => []
-  }
-})
+    default: () => [],
+  },
+});
 </script>
 
 <style scoped>

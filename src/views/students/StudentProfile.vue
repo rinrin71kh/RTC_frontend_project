@@ -1,145 +1,155 @@
 <template>
-  <section class="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
-    <!-- Card -->
-    <div class="rounded-2xl bg-gray-100 shadow-sm ring-1 ring-black/5 overflow-hidden">
-      <!-- Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 p-6">
-        <img
-          :src="profile.avatar || defaultAvatar"
-          alt="Profile photo"
-          class="h-24 w-24 rounded-full object-cover ring-2 ring-white/70 shadow"
-        />
-        <div class="min-w-0 flex-1">
-          <h1
-            class="text-2xl sm:text-3xl font-bold tracking-tight truncate"
-            :title="profile.fullName"
-          >
-            {{ profile.fullName }}
-          </h1>
-          <p class="text-gray-600 mt-1 flex flex-wrap items-center gap-x-2">
-            <span>{{ profile.major || '—' }}</span>
-            <span class="hidden sm:inline">•</span>
-            <span>{{ profile.yearText || '—' }}</span>
-          </p>
-        </div>
+  <div class="min-h-screen bg-gray-200 p-8">
+    <div class="max-w-4xl mx-auto bg-gray-300 rounded-lg p-8">
+
+      <!-- Loading State -->
+      <div v-if="loading" class="flex justify-center items-center h-64">
+        <span class="text-lg font-semibold text-gray-700">Loading profile...</span>
       </div>
 
-      <!-- Body -->
-      <div class="p-6 pt-0">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- Personal -->
-          <div class="rounded-xl bg-gray-200 p-5">
-            <div class="mb-4 flex items-center gap-2">
-              <span class="text-xl">👤</span>
-              <h2 class="text-lg font-semibold">Personal Information</h2>
+      <!-- Error State -->
+      <div v-else-if="error" class="text-red-600 font-semibold text-center">
+        Failed to load profile. Please try again later.
+      </div>
+
+      <!-- Profile Display -->
+      <div v-else>
+        <!-- Header Section -->
+        <div class="flex items-center gap-6 mb-8">
+          <div class="w-32 h-32 rounded-full overflow-hidden bg-blue-500 flex-shrink-0">
+            <img 
+              :src="profile.photo || 'https://via.placeholder.com/150'" 
+              alt="Profile picture" 
+              class="w-full h-full object-cover"
+            />
+          </div>
+          <div>
+            <h1 class="text-4xl font-bold text-black mb-2">{{ profile.name }}</h1>
+            <p class="text-gray-600 text-lg">{{ profile.department }} • {{ profile.grade }}</p> 
+          </div>
+        </div>
+
+        <!-- Information Sections -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <!-- Personal Information -->
+          <div>
+            <div class="flex items-center gap-2 mb-6">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" />
+              </svg>
+              <h2 class="text-xl font-semibold text-black">Personal Information</h2>
             </div>
-            <div class="grid grid-cols-1 gap-4">
-              <FormRow label="Full Name"      :value="profile.fullName" />
-              <FormRow label="Date of Birth"  :value="profile.dob" />
-              <FormRow label="Gender"         :value="profile.gender" />
-              <FormRow label="Address"        :value="profile.address" />
-              <FormRow label="Email Address"  :value="profile.email" />
-              <FormRow label="Phone Number"   :value="profile.phone" />
+            
+            <div class="space-y-4">
+              <div v-for="(value, label) in personalInfo" :key="label">
+                <label class="block text-sm font-medium text-gray-700 mb-1">{{ label }}</label>
+                <input 
+                  type="text" 
+                  :value="value" 
+                  readonly 
+                  class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg text-gray-900"
+                />
+              </div>
             </div>
           </div>
 
-          <!-- Academic -->
-          <div class="rounded-xl bg-gray-200 p-5">
-            <div class="mb-4 flex items-center gap-2">
-              <span class="text-xl">🎓</span>
-              <h2 class="text-lg font-semibold">Academic Information</h2>
+          <!-- Academic Information -->
+          <div>
+            <div class="flex items-center gap-2 mb-6">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84L5.25 8.051a.999.999 0 01.356-.257l4-1.714a1 1 0 11.788 1.838L7.667 9.088l1.94.831a1 1 0 00.787 0l7-3a1 1 0 000-1.838l-7-3zM3.31 9.397L5 10.12v4.102a8.969 8.969 0 00-1.05-.174 1 1 0 01-.89-.89 11.115 11.115 0 01.25-3.762zM9.3 16.573A9.026 9.026 0 007 14.935v-3.957l1.818.78a3 3 0 002.364 0l5.508-2.361a11.026 11.026 0 01.25 3.762 1 1 0 01-.89.89 8.968 8.968 0 00-5.35 2.524 1 1 0 01-1.4 0zM6 18a1 1 0 001-1v-2.065a8.935 8.935 0 00-2-.712V17a1 1 0 001 1z"/>
+              </svg>
+              <h2 class="text-xl font-semibold text-black">Academic Information</h2>
             </div>
-            <div class="grid grid-cols-1 gap-4">
-              <FormRow label="ID"             :value="profile.studentId" />
-              <FormRow label="Degree"         :value="profile.degree" />
-              <FormRow label="Grade"          :value="profile.grade" />
-              <FormRow label="Department"     :value="profile.department" />
-              <FormRow label="Promotion"      :value="profile.promotion" />
-              <FormRow label="Sub-Department" :value="profile.subDepartment" />
+            
+            <div class="space-y-4">
+              <div v-for="(value, label) in academicInfo" :key="label">
+                <label class="block text-sm font-medium text-gray-700 mb-1">{{ label }}</label>
+                <input 
+                  type="text" 
+                  :value="value" 
+                  readonly 
+                  class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg text-gray-900"
+                />
+              </div>
             </div>
           </div>
         </div>
       </div>
+
     </div>
-  </section>
+  </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { reactive, computed, onMounted, ref } from 'vue'
+import { getStudentProfile } from '@/stores/Student/StudentProfile'
 
-/**
- * Props
- * You can pass a `profile` object; sensible defaults are provided for quick testing.
- */
-const props = defineProps({
-  profile: {
-    type: Object,
-    default: () => ({
-      avatar: '',
-      fullName: 'John Doooooooooooooe',
-      major: 'Medical',
-      yearText: '2nd Year Student',
-      dob: '20-July-2005',
-      gender: 'Male',
-      address: 'St 123, NO 50Z',
-      email: 'JohnDonut@gmail.com',
-      phone: '011 123 123',
-      studentId: 'e20211234',
-      degree: 'Bachelor',
-      grade: 'Year 4',
-      department: 'GIC',
-      promotion: '25',
-      subDepartment: 'WEB'
-    })
-  }
+const loading = ref(true)
+const error = ref(null)
+
+const profile = reactive({
+  photo: '',
+  name: '',
+  dob: '',
+  gender: '',
+  address: '',
+  email: '',
+  phone: '',
+  id: '',
+  program: '',
+  grade: '',
+  department: '',
+  promotion: '',
+  subDepartment: ''
 })
 
-const profile = computed(() => props.profile)
+onMounted(async () => { 
+  try {
+    const data = await getStudentProfile()
 
-// simple fallback avatar (solid color SVG) – replace with your asset if you want
-const defaultAvatar =
-  'data:image/svg+xml;utf8,' +
-  encodeURIComponent(`
-    <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
-      <rect width="100%" height="100%" fill="#e5e7eb"/>
-      <circle cx="128" cy="96" r="48" fill="#9ca3af"/>
-      <rect x="48" y="168" width="160" height="64" rx="32" fill="#9ca3af"/>
-    </svg>
-  `)
-</script>
-
-<!-- Reusable read-only field -->
-<script>
-export default {
-  components: {
-    FormRow: {
-      props: {
-        label: { type: String, required: true },
-        value: { type: [String, Number], default: '' }
-      },
-      template: `
-        <label class="block">
-          <span class="block text-xs font-semibold text-gray-700 mb-1 uppercase tracking-wide">{{ label }}</span>
-          <div
-            class="w-full rounded-full bg-white px-4 py-2 text-gray-900 shadow-sm ring-1 ring-black/10
-                   focus-within:ring-2 focus-within:ring-black/20">
-            <input
-              :value="value || '—'"
-              readonly
-              class="w-full bg-transparent outline-none cursor-default"
-              aria-readonly="true"
-            />
-          </div>
-        </label>
-      `
-    }
+    // ✅ must use data.user
+    profile.photo = data.user.user_detail?.profile_picture || ''
+    profile.name = data.user?.name || ''
+    profile.dob = data.user.user_detail?.date_of_birth || ''
+    profile.gender = data.user.user_detail?.gender || ''
+    profile.address = data.user.user_detail?.current_address || data.user.user_detail?.address || ''
+    profile.email = data.user?.email || ''
+    profile.phone = data.user.user_detail?.phone_number || ''
+    profile.id = data.user.user_detail?.id_card || ''
+    profile.program = data.user.user_detail?.program?.program_name || ''
+    profile.grade = data.user.user_detail?.grade || ''
+    profile.department = data.user.user_detail?.department?.department_name || ''
+    profile.promotion = data.promotion?.[0]?.name || ''
+    profile.subDepartment = data.user.user_detail?.sub_department?.name || ''
+  } catch (err) {
+    console.error('❌ Failed to fetch profile:', err)
+    error.value = err.message || 'Unknown error'
+  } finally {
+    loading.value = false
   }
-}
+}) 
+
+
+const personalInfo = computed(() => ({
+  'FULL NAME': profile.name,
+  'DATE OF BIRTH': profile.dob,
+  'GENDER': profile.gender,
+  'ADDRESS': profile.address,
+  'EMAIL ADDRESS': profile.email,
+  'PHONE NUMBER': profile.phone
+}))
+
+const academicInfo = computed(() => ({
+  'ID': profile.id,
+  'PROGRAM': profile.program,
+  'GRADE': profile.grade,
+  'DEPARTMENT': profile.department,
+  'PROMOTION': profile.promotion,
+  'SECTION': profile.subDepartment
+}))
 </script>
 
-<style scoped>
-/* Keep long emails/addresses tidy on small screens */
-input {
-  text-overflow: ellipsis;
-}
+<style>
+/* Optional custom styles */
 </style>

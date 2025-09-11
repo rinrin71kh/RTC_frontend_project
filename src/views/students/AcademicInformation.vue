@@ -5,7 +5,7 @@
       <select
         v-model="selectedYear"
         class="border border-gray-700 p-2 rounded-[10px] w-40 text-center"
-      > 
+      >
         <option disabled value="">Academic Year</option>
         <option v-for="year in years" :key="year" :value="year">
           {{ year }}
@@ -14,8 +14,11 @@
     </div>
 
     <!-- Semester 1 -->
-     <h2 class="font-bold mb-2">Semester 1</h2>
-    <div v-if="data[selectedYear]" class="mb-6 bg-white rounded-xl shadow-lg text-center overflow-hidden">
+    <h2 class="font-bold mb-2">Semester 1</h2>
+    <div
+      v-if="academicData[selectedYear]"
+      class="mb-6 bg-white rounded-xl shadow-lg text-center overflow-hidden"
+    >
       <table class="min-w-full border-collapse text-center table-fixed">
         <thead>
           <tr class="bg-gray-200 border-b">
@@ -27,7 +30,7 @@
         </thead>
         <tbody>
           <tr
-            v-for="(item, index) in data[selectedYear]?.semester1 || []"
+            v-for="(item, index) in academicData[selectedYear]?.semester1 || []"
             :key="index"
             class="border-b"
           >
@@ -42,10 +45,13 @@
 
     <!-- Semester 2 -->
     <h2 class="font-bold mb-2">Semester 2</h2>
-    <div v-if="data[selectedYear]" class="bg-white rounded-lg shadow-lg text-center overflow-hidden">
+    <div
+      v-if="academicData[selectedYear]"
+      class="bg-white rounded-lg shadow-lg text-center overflow-hidden"
+    >
       <table class="min-w-full border-collapse text-center table-fixed">
         <thead>
-          <tr class="bg-gray-200 border-b ">
+          <tr class="bg-gray-200 border-b">
             <th class="p-2 text-center w-1/4">Subject</th>
             <th class="p-2 text-center w-1/4">Credit</th>
             <th class="p-2 text-center w-1/4">Absence</th>
@@ -54,7 +60,7 @@
         </thead>
         <tbody>
           <tr
-            v-for="(item, index) in data[selectedYear]?.semester2 || []"
+            v-for="(item, index) in academicData[selectedYear]?.semester2 || []"
             :key="index"
             class="border-b"
           >
@@ -70,48 +76,58 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
+import { getAcademicInfo } from "@/stores/Student/AcademicInfo";
 
-const years = ["Year1", "Year2", "Year3"];
-const selectedYear = ref(years[0]);
+const years = ref([]);
+const selectedYear = ref("");
+const academicData = ref({});
 
-const data = {
-  Year1: {
-    semester1: [
-      { subject: "Calculus III", credit: 2, absence: 0, score: 10 },
-      { subject: "Electricity", credit: 3, absence: 2, score: 10 },
-      { subject: "Linear Algebra", credit: 2, absence: 4, score: 10 },
-      { subject: "Mechanic II", credit: 3, absence: 3, score: 10 },
-    ],
-    semester2: [
-      { subject: "Calculus III", credit: 2, absence: 0, score: 10 },
-      { subject: "Electricity", credit: 3, absence: 2, score: 10 },
-      { subject: "Linear Algebra", credit: 2, absence: 4, score: 10 },
-      { subject: "Mechanic II", credit: 3, absence: 3, score: 10 },
-    ],
-  },
-  Year2: {
-    semester1: [
-      { subject: "Calculus III", credit: 2, absence: 0, score: 10 },
-      { subject: "Electricity", credit: 3, absence: 2, score: 10 },
-      { subject: "Linear Algebra", credit: 2, absence: 4, score: 10 },
-    ],
-    semester2: [
-      { subject: "Calculus III", credit: 2, absence: 0, score: 10 },
-      { subject: "Electricity", credit: 3, absence: 2, score: 10 },
-      { subject: "Linear Algebra", credit: 2, absence: 4, score: 10 },
-    ],
-  },
-  Year3: {
-    semester1: [
-      { subject: "Programming", credit: 3, absence: 0, score: 10 },
-      { subject: "Database", credit: 3, absence: 1, score: 9 },
-    ],
-    semester2: [
-      { subject: "Networking", credit: 3, absence: 2, score: 8 },
-      { subject: "AI Basics", credit: 2, absence: 0, score: 10 },
-    ],
-  },
-};
+onMounted(async () => {
+  try {
+    const response = await getAcademicInfo(); // call API
+    console.log("Academic Info (raw):", response);
+
+    // ✅ Get duration from backend
+    const durationYears =
+      response.user?.user_detail?.program?.duration_years || 4;
+
+    // ✅ Generate Year1 → YearN
+    years.value = Array.from({ length: durationYears }, (_, i) => `Year${i + 1}`);
+    selectedYear.value = years.value[0]; // default first year
+
+    // ✅ Initialize academicData for each year
+    const mappedData = {};
+    years.value.forEach((year) => {
+      mappedData[year] = { semester1: [], semester2: [] };
+    });
+
+    // ✅ Fill Year1 from groups (backend currently only returns Year1 groups)
+    if (response.groups) {
+      mappedData["Year1"].semester1 = response.groups
+        .filter((g) => g.semester_number === 1)
+        .map((g) => ({
+          subject: g.name || "Unknown Subject",
+          credit: "-", // backend doesn’t provide
+          absence: "-", // backend doesn’t provide
+          score: "-", // backend doesn’t provide
+        }));
+
+      mappedData["Year1"].semester2 = response.groups
+        .filter((g) => g.semester_number === 2)
+        .map((g) => ({ 
+          subject: g.name || "Unknown Subject",
+          credit: "-",
+          absence: "-",
+          score: "-",
+        }));
+    }
+
+    academicData.value = mappedData;
+    console.log("📌 academicData mapped:", academicData.value);
+  } catch (error) {
+    console.error("❌ Failed to fetch academic info:", error);
+  }
+});
 </script>
-
+ 
