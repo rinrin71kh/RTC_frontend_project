@@ -147,15 +147,35 @@
                 {{ student.gender === 'M' ? 'Male' : student.gender === 'F' ? 'Female' : student.gender || 'N/A' }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                <button
-                  @click="removeStudentFromGroup(student)"
-                  :disabled="isRemoving || removingStudents.includes(student.id)"
-                  class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-red-100 text-red-600 hover:bg-red-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-                  :title="isRemoving ? 'Processing...' : 'Remove from group'"
-                >
-                  <div v-if="removingStudents.includes(student.id)" class="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
-                  <X v-else class="w-4 h-4" />
-                </button>
+                <AlertDialog>
+                  <AlertDialogTrigger as-child>
+                    <button
+                      :disabled="isRemoving || removingStudents.includes(student.id)"
+                      class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-red-100 text-red-600 hover:bg-red-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                      :title="isRemoving ? 'Processing...' : 'Remove from group'"
+                    >
+                      <div v-if="removingStudents.includes(student.id)" class="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
+                      <Trash2 v-else class="w-4 h-4" />
+                    </button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>{{$t('remove_student')}}</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Are you sure you want to remove "{{ student.khmer_name || student.latin_name || `Student #${student.id_card}` }}" from this group? This action cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>{{$t('cancel')}}</AlertDialogCancel>
+                      <AlertDialogAction 
+                        class="bg-red-600 hover:bg-red-700 text-white" 
+                        @click="removeStudentFromGroup(student)"
+                      >
+                        {{$t('remove')}}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </td>
             </tr>
           </tbody>
@@ -188,12 +208,23 @@
 
 <script setup>
 import { ref, computed, watch, onMounted } from "vue";
-import { X } from "lucide-vue-next";
+import { X, Trash2 } from "lucide-vue-next";
 import { GroupCRUD } from "@/stores/apis/GroupCRUD.js";
 import { showNotification } from "@/lib/notifications.js";
 import { useDepartment } from "@/stores/global/useDepartment.js";
 import { useProgram } from "@/stores/global/useProgram.js";
 import { useSection } from "@/stores/global/useSection.js";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 // Props
 const props = defineProps({
@@ -364,10 +395,7 @@ const removeStudentFromGroup = (student) => {
   const studentId = student.id;
   const userId = student.user_id || student.id;
 
-  // Quick confirm - if cancelled, return immediately
-  if (!confirm(`Remove "${studentName}"?`)) return;
-
-  // Immediate UI state update
+  // Immediate UI state update (no confirmation needed as AlertDialog handles it)
   isRemoving.value = true;
   if (!removingStudents.value) removingStudents.value = [];
   removingStudents.value.push(studentId);

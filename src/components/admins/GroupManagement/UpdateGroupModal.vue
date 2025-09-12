@@ -50,16 +50,24 @@
 									v-model="groupForm.program"
 									class="w-full border border-gray-300 rounded-lg px-3 py-2 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none"
 									:class="{ 'border-red-500': errors.program }"
+									:disabled="programsLoading || !groupForm.department"
 								>
-									<option value="">Select Program</option>
-									<option value="Bachelor">Bachelor</option>
-									<option value="Associate">Associate</option>
-									<option value="Master">Master</option>
+									<option value="">{{ programsLoading ? 'Loading programs...' : 'Select Program' }}</option>
+									<option 
+										v-for="program in filteredPrograms" 
+										:key="program.id" 
+										:value="program.program_name"
+									>
+										{{ program.program_name }}
+									</option>
 								</select>
 								<ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
 							</div>
 							<p v-if="errors.program" class="text-red-500 text-xs mt-1">
 								{{ errors.program }}
+							</p>
+							<p v-if="!groupForm.department" class="text-gray-500 text-xs mt-1">
+								Please select a department first
 							</p>
 						</div>
 					</div>
@@ -74,13 +82,16 @@
 									v-model="groupForm.department"
 									class="w-full border border-gray-300 rounded-lg px-3 py-2 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none"
 									:class="{ 'border-red-500': errors.department }"
+									:disabled="departmentsLoading"
 								>
-									<option value="">Select Department</option>
-									<option value="ITC">ITC</option>
-									<option value="Business">Business</option>
-									<option value="ABA">ABA</option>
-									<option value="Arts">Arts</option>
-									<option value="Engineering">Engineering</option>
+									<option value="">{{ departmentsLoading ? 'Loading departments...' : 'Select Department' }}</option>
+									<option 
+										v-for="department in departmentOptions" 
+										:key="department.id" 
+										:value="department.name"
+									>
+										{{ department.name }}
+									</option>
 								</select>
 								<ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
 							</div>
@@ -98,17 +109,24 @@
 									v-model="groupForm.section"
 									class="w-full border border-gray-300 rounded-lg px-3 py-2 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none"
 									:class="{ 'border-red-500': errors.section }"
+									:disabled="sectionsLoading || !groupForm.department"
 								>
-									<option value="">Select Section</option>
-									<option value="A">A</option>
-									<option value="B">B</option>
-									<option value="C">C</option>
-									<option value="D">D</option>
+									<option value="">{{ sectionsLoading ? 'Loading sections...' : 'Select Section' }}</option>
+									<option 
+										v-for="section in filteredSections" 
+										:key="section.id" 
+										:value="section.name"
+									>
+										{{ section.name }}
+									</option>
 								</select>
 								<ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
 							</div>
 							<p v-if="errors.section" class="text-red-500 text-xs mt-1">
 								{{ errors.section }}
+							</p>
+							<p v-if="!groupForm.department" class="text-gray-500 text-xs mt-1">
+								Please select a department first
 							</p>
 						</div>
 					</div>
@@ -124,8 +142,14 @@
 								:class="{ 'border-red-500': errors.semester }"
 							>
 								<option value="">Select Semester</option>
-								<option value="Semester 1">Semester 1</option>
-								<option value="Semester 2">Semester 2</option>
+								<option value="1">Semester 1</option>
+								<option value="2">Semester 2</option>
+								<option value="3">Semester 3</option>
+								<option value="4">Semester 4</option>
+								<option value="5">Semester 5</option>
+								<option value="6">Semester 6</option>
+								<option value="7">Semester 7</option>
+								<option value="8">Semester 8</option>
 							</select>
 							<ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
 						</div>
@@ -159,10 +183,15 @@
 				</button>
 				<button
 					@click="updateGroup"
-					:disabled="!isFormValid"
+					:disabled="!isFormValid || departmentsLoading || programsLoading || sectionsLoading"
 					class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
 				>
-					Update Group
+					<span v-if="departmentsLoading || programsLoading || sectionsLoading">
+						Loading...
+					</span>
+					<span v-else>
+						Update Group
+					</span>
 				</button>
 			</div>
 		</div>
@@ -172,6 +201,7 @@
 <script setup>
 import { ref, computed, watch } from "vue";
 import { X, ChevronDown } from "lucide-vue-next";
+import { useFilteredByDepartment, useProgramsFilteredByDepartment, useSectionsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
 
 const props = defineProps({
 	isOpen: {
@@ -186,6 +216,32 @@ const props = defineProps({
 
 const emit = defineEmits(["close", "update-group"]);
 
+// Use FilterByDepartment composables
+// Get departments for the dropdown
+const { 
+  departments, 
+  departmentOptions,
+  loading: departmentsLoading 
+} = useFilteredByDepartment({ immediate: true });
+
+// Get programs filtered by department
+const { 
+  selectedDepartmentId: selectedDepartmentIdForPrograms,
+  filtered: programsFiltered, 
+  rawList: allPrograms,
+  loading: programsLoading,
+  setDepartment: setProgramsDepartment
+} = useProgramsFilteredByDepartment({ immediate: true });
+
+// Get sections filtered by department  
+const { 
+  selectedDepartmentId: selectedDepartmentIdForSections,
+  filtered: sectionsFiltered, 
+  rawList: allSections,
+  loading: sectionsLoading,
+  setDepartment: setSectionsDepartment
+} = useSectionsFilteredByDepartment({ immediate: true });
+
 const groupForm = ref({
 	name: "",
 	program: "",
@@ -197,31 +253,84 @@ const groupForm = ref({
 
 const errors = ref({});
 
-const isFormValid = computed(() => {
-	return (
-		groupForm.value.name &&
-		groupForm.value.program &&
-		groupForm.value.department &&
-		groupForm.value.section &&
-		groupForm.value.semester
-	);
+// Computed properties for filtered options
+const filteredPrograms = computed(() => {
+  if (!groupForm.value.department) return allPrograms.value;
+  return programsFiltered.value;
 });
 
-const closeModal = () => {
+const filteredSections = computed(() => {
+  if (!groupForm.value.department) return allSections.value;
+  return sectionsFiltered.value;
+});
+
+const isFormValid = computed(() => {
+  return (
+    groupForm.value.name &&
+    groupForm.value.program &&
+    groupForm.value.department &&
+    groupForm.value.section &&
+    groupForm.value.semester
+  );
+});const closeModal = () => {
 	emit("close");
 	resetForm();
 };
 
+// Watch for department changes to reset dependent fields and update filters
+watch(() => groupForm.value.department, (newDept, oldDept) => {
+  if (newDept !== oldDept) {
+    groupForm.value.program = "";
+    groupForm.value.section = "";
+    
+    // Update the filters based on selected department
+    const selectedDept = departments.value.find(d => d.department_name === newDept);
+    if (selectedDept) {
+      setProgramsDepartment(selectedDept.id);
+      setSectionsDepartment(selectedDept.id);
+    } else {
+      setProgramsDepartment(''); // Reset to show all
+      setSectionsDepartment(''); // Reset to show all
+    }
+  }
+});
+
+// Helper functions
+const getDepartmentName = (departmentId) => {
+  const dept = departments.value.find(d => d.id === departmentId);
+  return dept ? dept.department_name : null;
+};
+
+const getSectionName = (sectionId) => {
+  const section = allSections.value.find(s => s.id === sectionId);
+  return section ? section.name : null;
+};
+
+const getProgramName = (programId) => {
+  const program = allPrograms.value.find(p => p.id === programId);
+  return program ? program.program_name : null;
+};
+
 const resetForm = () => {
 	if (props.group) {
+		// Initialize form with existing group data, resolving IDs to names
 		groupForm.value = {
 			name: props.group.name || "",
-			program: props.group.program || "",
-			department: props.group.department || "",
-			section: props.group.section || "",
+			program: props.group.program || props.group.program_name || getProgramName(props.group.program_id) || "",
+			department: props.group.department || props.group.department_name || getDepartmentName(props.group.department_id) || "",
+			section: props.group.section || props.group.section_name || getSectionName(props.group.section_id || props.group.sub_department_id) || "",
 			semester: props.group.semester || "",
 			description: props.group.description || "",
 		};
+
+		// Set up filters for existing department
+		const selectedDept = departments.value.find(d => 
+			d.department_name === groupForm.value.department || d.id === props.group.department_id
+		);
+		if (selectedDept) {
+			setProgramsDepartment(selectedDept.id);
+			setSectionsDepartment(selectedDept.id);
+		}
 	} else {
 		groupForm.value = {
 			name: "",
@@ -247,7 +356,28 @@ const validateForm = () => {
 
 const updateGroup = () => {
 	if (!validateForm()) return;
-	emit("update-group", { ...groupForm.value });
+
+	// Get the selected department, program, and section IDs
+	const selectedDepartment = departments.value.find(d => d.department_name === groupForm.value.department);
+	const selectedSection = allSections.value.find(s => s.name === groupForm.value.section);
+	const selectedProgram = allPrograms.value.find(p => p.program_name === groupForm.value.program);
+
+	const updatedGroup = {
+		...groupForm.value,
+		// Add IDs for backend compatibility
+		department_id: selectedDepartment?.id,
+		section_id: selectedSection?.id,
+		program_id: selectedProgram?.id,
+		// Keep original group ID if it exists
+		id: props.group?.id,
+	};
+
+	console.log('Updating group with data:', updatedGroup);
+	console.log('Selected department:', selectedDepartment);
+	console.log('Selected program:', selectedProgram);
+	console.log('Selected section:', selectedSection);
+
+	emit("update-group", updatedGroup);
 	closeModal();
 };
 

@@ -1,9 +1,9 @@
 <template>
   <div :class="['flex flex-col gap-4 py-5', locale === 'kh' ? 'khmer-text' : '']">
     <!-- Top bar -->
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between px-5">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between px-3 sm:px-5 gap-4">
       <!-- Search -->
-      <div class="relative max-w-md w-full">
+      <div class="relative w-full max-w-md">
         <input
           v-model="search"
           type="text"
@@ -15,89 +15,106 @@
         </span>
       </div>
 
-      <!-- Button -->
-      <div class="flex flex-col md:flex-row md:items-center gap-3">
+      <!-- Button Section -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:w-auto">
         <!-- Selected count indicator -->
-        <div v-if="selectedIds.length > 0" class="text-sm text-gray-600 font-medium">
+        <div v-if="selectedIds.length > 0" class="text-sm text-gray-600 font-medium order-first sm:order-none">
           {{ selectedIds.length }} {{ t('student') }}<span v-if="selectedIds.length > 1">s</span> {{ t('selected') }}
         </div>
 
-        <div class="flex gap-3">
-          <!--Add student to new group-->
-          <button
-            @click="openAddToNewGroup"
-            :disabled="selectedIds.length === 0"
-            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
-          >
-            <Plus />
-            {{ t('add_new_group') }}
-          </button>
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-2 sm:gap-3">
+          <!-- Group Management Buttons - Stack on mobile, inline on larger screens -->
+          <div class="flex flex-col xs:flex-row gap-2 sm:gap-3">
+            <!--Add student to new group-->
+            <button
+              @click="openAddToNewGroup"
+              :disabled="selectedIds.length === 0"
+              class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#235AA6] text-white px-3 sm:px-4 py-2.5 text-sm sm:text-base transition disabled:bg-gray-300 disabled:cursor-not-allowed whitespace-nowrap"
+            >
+              <Plus class="w-4 h-4 sm:w-5 sm:h-5" />
+              <span class="hidden sm:inline">{{ t('add_new_group') }}</span>
+              <span class="sm:hidden">New Group</span>
+            </button>
 
-          <!--Add student to existing group-->
-          <button
-            @click="openAddToExistingGroup"
-            :disabled="selectedIds.length === 0"
-            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
-          >
-            <Plus />
-            {{ t('add_existing_group') }}
-          </button>
+            <!--Add student to existing group-->
+            <button
+              @click="openAddToExistingGroup"
+              :disabled="selectedIds.length === 0"
+              class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#235AA6] text-white px-3 sm:px-4 py-2.5 text-sm sm:text-base transition disabled:bg-gray-300 disabled:cursor-not-allowed whitespace-nowrap"
+            >
+              <Plus class="w-4 h-4 sm:w-5 sm:h-5" />
+              <span class="hidden sm:inline">{{ t('add_existing_group') }}</span>
+              <span class="sm:hidden">Add Group</span>
+            </button>
+          </div>
 
-          <!--Add student-->
-          <button
-            @click="openAdd"
-            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 transition"
-          >
-            <Plus />
-            {{ t('add_student') }}
-          </button>
+          <!-- Primary Actions - Stack on mobile, inline on larger screens -->
+          <div class="flex flex-col xs:flex-row gap-2 sm:gap-3">
+            <!--Add student-->
+            <button
+              @click="openAdd"
+              class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#235AA6] text-white px-3 sm:px-4 py-2.5 text-sm sm:text-base transition whitespace-nowrap"
+            >
+              <Plus class="w-4 h-4 sm:w-5 sm:h-5" />
+              <span class="hidden sm:inline">{{ t('add_student') }}</span>
+              <span class="sm:hidden">Add Student</span>
+            </button>
 
-          <!-- Export -->
-          <button
-            @click="exportCsv"
-            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-[#FF7700] text-white px-4 py-2.5 transition"
-          >
-            <Download />
-            {{ t('export') }}
-          </button>
+            <!-- Export -->
+            <button
+              @click="exportCsv"
+              class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-[#FF7700] text-white px-3 sm:px-4 py-2.5 text-sm sm:text-base transition whitespace-nowrap"
+            >
+              <Download class="w-4 h-4 sm:w-5 sm:h-5" />
+              <span class="hidden sm:inline">{{ t('export') }}</span>
+              <span class="sm:hidden">Export</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- Filters -->
-    <StudentFilterRole
-      ref="filterComponent"
-      @update:filters="handleFiltersUpdate"
-      @clear-filters="handleClearFilters"
-    />
+    <div>
+      <StudentFilterRole
+        ref="filterComponent"
+        @update:filters="handleFiltersUpdate"
+        @clear-filters="handleClearFilters"
+      />
+    </div>
 
     <!-- Student Table -->
-    <StudentTable
-      :students="pagedRows"
-      :selected-ids="selectedIds"
-      :sort-field="currentSortField"
-      :sort-direction="currentSortDirection"
-      :columns="tableColumns"
-      :loading="loading"
-      :show-selection="true"
-      @view="view"
-      @edit="edit"
-      @delete="remove"
-      @select="handleRowSelect"
-      @selectAll="handleSelectAll"
-      @sort="handleSort"
-    />
+    <div class="overflow-x-auto">
+      <StudentTable
+        :students="pagedRows"
+        :selected-ids="selectedIds"
+        :sort-field="currentSortField"
+        :sort-direction="currentSortDirection"
+        :columns="tableColumns"
+        :loading="loading"
+        :show-selection="true"
+        @view="view"
+        @edit="edit"
+        @delete="remove"
+        @select="handleRowSelect"
+        @selectAll="handleSelectAll"
+        @sort="handleSort"
+      />
+    </div>
 
     <!-- Pagination -->
-    <Pagination
-      v-model:current-page="page"
-      v-model:page-size="pageSize"
-      :total-items="filteredRows.length"
-      :page-size-options="[10, 25, 50, 100]"
-      :item-label="t('students')"
-      @page-change="handlePageChange"
-      @page-size-change="handlePageSizeChange"
-    />
+    <div class="px-3 sm:px-5">
+      <Pagination
+        v-model:current-page="page"
+        v-model:page-size="pageSize"
+        :total-items="filteredRows.length"
+        :page-size-options="[10, 25, 50, 100]"
+        :item-label="t('students')"
+        @page-change="handlePageChange"
+        @page-size-change="handlePageSizeChange"
+      />
+    </div>
 
     <!-- Add Student Modal -->
     <AddStudentModal
@@ -666,9 +683,107 @@ function exportCsv() {
 </script>
 
 <style scoped>
-@media (max-width: 768px) {
+/* Enhanced responsive styles */
+@media (max-width: 480px) {
+  /* Extra small screens - phones */
+  table {
+    font-size: 11px;
+  }
+  
+  .khmer-text {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Small screens - larger phones */
   table {
     font-size: 12px;
+  }
+  
+  .khmer-text {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Medium screens - tablets */
+  table {
+    font-size: 13px;
+  }
+  
+  .khmer-text {
+    font-size: 15px;
+  }
+}
+
+/* Custom breakpoint for xs screens */
+@media (min-width: 475px) {
+  .xs\:flex-row {
+    flex-direction: row;
+  }
+}
+
+/* Ensure buttons don't get too small on mobile */
+button {
+  min-height: 40px;
+}
+
+/* Better spacing for mobile */
+@media (max-width: 640px) {
+  .gap-4 {
+    gap: 0.75rem;
+  }
+  
+  .gap-3 {
+    gap: 0.5rem;
+  }
+  
+  .gap-2 {
+    gap: 0.375rem;
+  }
+}
+
+/* Responsive container adjustments */
+@media (max-width: 1024px) {
+  .lg\:flex-row {
+    flex-direction: column;
+  }
+  
+  .lg\:justify-between {
+    justify-content: flex-start;
+  }
+  
+  .lg\:w-auto {
+    width: 100%;
+  }
+}
+
+/* Better button text visibility on small screens */
+@media (max-width: 640px) {
+  .sm\:hidden {
+    display: inline;
+  }
+  
+  .hidden.sm\:inline {
+    display: none;
+  }
+}
+
+/* Table responsiveness */
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Better touch targets for mobile */
+@media (max-width: 768px) {
+  button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+  
+  input {
+    min-height: 44px;
   }
 }
 </style>
