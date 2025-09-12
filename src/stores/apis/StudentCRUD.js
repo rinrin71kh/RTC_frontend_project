@@ -424,31 +424,48 @@ export const StudentCRUD = {
       console.error('❌ Full error response:', error.response);
       console.error('❌ Error status:', error.response?.status);
       console.error('❌ Error data details:', JSON.stringify(error.response?.data, null, 2));
-      
-      // Parse backend validation errors
+
+      const status = error.response?.status;
+      const data = error.response?.data;
+
       let errorMessage = 'Failed to create student';
-      if (error.response?.data) {
-        const errorData = error.response.data;
-        if (errorData.message) {
-          errorMessage = errorData.message;
-        } else if (errorData.errors) {
-          // Handle Laravel validation errors
-          const validationErrors = Object.entries(errorData.errors)
-            .map(([field, messages]) => `${field}: ${Array.isArray(messages) ? messages.join(', ') : messages}`)
-            .join('; ');
-          errorMessage = `Validation failed: ${validationErrors}`;
-        } else if (typeof errorData === 'string') {
-          errorMessage = errorData;
+      let errorsOut = [];
+
+      if (data) {
+        // Laravel-style validation { errors: { field: ["msg"] } }
+        if (data.errors && typeof data.errors === 'object') {
+          errorsOut = Object.entries(data.errors).map(
+            ([field, msgs]) => `${field}: ${Array.isArray(msgs) ? msgs.join(', ') : msgs}`
+          );
+          errorMessage = 'Validation failed';
+        }
+
+        // Fallback shapes — e.g. { message: "...", error: "The email has already been taken." }
+        if (!errorsOut.length && typeof data.error === 'string' && data.error.trim()) {
+          // If error mentions email, tag it to the email field for inline UI
+          if (/email/i.test(data.error)) {
+            errorsOut.push(`email: ${data.error}`);
+          } else {
+            errorsOut.push(data.error);
+          }
+          errorMessage = data.message || errorMessage;
+        } else if (!errorsOut.length && typeof data === 'string') {
+          errorsOut.push(data);
+        } else if (data.message && !errorsOut.length) {
+          errorMessage = data.message;
         }
       }
-      
+
       return {
         success: false,
         data: null,
-        error: error.response?.data || error.message,
-        message: errorMessage
-      }
+        error: data || error.message,
+        message: errorMessage,
+        errors: errorsOut,   // <<—— IMPORTANT for the UI
+        status
+      };
     }
+
   },
 
   /**

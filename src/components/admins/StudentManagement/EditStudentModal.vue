@@ -132,7 +132,9 @@
                           v-model="form.khmer_name"
                           type="text"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.khmer_name }"
                         />
+                        <p v-if="errors.khmer_name" class="text-red-500 text-xs mt-1">{{ errors.khmer_name }}</p>
                       </div>
 
                       <div>
@@ -143,7 +145,9 @@
                           v-model="form.latin_name"
                           type="text"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.latin_name }"
                         />
+                        <p v-if="errors.latin_name" class="text-red-500 text-xs mt-1">{{ errors.latin_name }}</p>
                       </div>
 
                       <div>
@@ -154,6 +158,7 @@
                           <select
                             v-model="form.gender"
                             class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
+                            :class="{ 'border-red-500 focus:ring-red-500': errors.gender }"
                           >
                             <option value="" disabled>{{$t('select_gender')}}</option>
                             <option
@@ -168,6 +173,7 @@
                             class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
                           />
                         </div>
+                        <p v-if="errors.gender" class="text-red-500 text-xs mt-1">{{ errors.gender }}</p>
                       </div>
 
                       <div>
@@ -178,7 +184,9 @@
                           v-model="form.date_of_birth"
                           type="date"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.date_of_birth }"
                         />
+                        <p v-if="errors.date_of_birth" class="text-red-500 text-xs mt-1">{{ errors.date_of_birth }}</p>
                       </div>
 
                       <div>
@@ -298,7 +306,9 @@
                           v-model="form.phone_number"
                           type="tel"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.phone_number }"
                         />
+                        <p v-if="errors.phone_number" class="text-red-500 text-xs mt-1">{{ errors.phone_number }}</p>
                       </div>
                       <div>
                         <label class="block text-sm text-gray-600 mb-1">
@@ -308,7 +318,9 @@
                           v-model="form.email"
                           type="email"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.email }"
                         />
+                        <p v-if="errors.email" class="text-red-500 text-xs mt-1">{{ errors.email }}</p>
                       </div>
                       <div class="md:col-span-2">
                         <label class="block text-sm text-gray-600 mb-1">
@@ -527,6 +539,7 @@
                       <select
                         v-model="form.department_id"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.department_id }"
                         :disabled="departmentLoading"
                       >
                         <option value="" disabled>
@@ -540,6 +553,7 @@
                         class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
                       />
                     </div>
+                    <p v-if="errors.department_id" class="text-red-500 text-xs mt-1">{{ errors.department_id }}</p>
                   </div>
                   <div>
                     <label class="block text-sm text-gray-600 mb-1">
@@ -549,6 +563,7 @@
                       <select
                         v-model="form.program_id"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.program }"
                         :disabled="programLoading"
                       >
                         <option value="" disabled>
@@ -562,6 +577,7 @@
                         class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
                       />
                     </div>
+                    <p v-if="errors.program" class="text-red-500 text-xs mt-1">{{ errors.program }}</p>
                   </div>
                   <div>
                     <label class="block text-sm text-gray-600 mb-1">
@@ -571,6 +587,7 @@
                       <select
                         v-model="form.sub_department_id"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.section }"
                         :disabled="sectionLoading"
                       >
                         <option value="" disabled>
@@ -584,6 +601,7 @@
                         class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
                       />
                     </div>
+                    <p v-if="errors.section" class="text-red-500 text-xs mt-1">{{ errors.section }}</p>
                   </div>
                   <div>
                     <label class="block text-sm text-gray-600 mb-1">
@@ -709,6 +727,10 @@ import { X, ChevronDown, Info } from "lucide-vue-next";
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
 // Import composables for departments, programs, and sections
 import { useFilteredByDepartment, useProgramsFilteredByDepartment, useSectionsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
+// Import validation composable
+import { useStudentFormValidate } from "@/stores/global/useFormValidate.js";
+// Import notification utility
+import { showNotification } from "@/lib/notifications.js";
 
 /** Props / Emits */
 const props = defineProps({
@@ -738,6 +760,14 @@ const emit = defineEmits(["update:modelValue", "save", "promote"]);
 
 const open = computed(() => props.modelValue);
 const close = () => emit("update:modelValue", false);
+
+// ✅ Use reusable form validation composable
+const { 
+  errors, 
+  validateStudent, 
+  clearErrors, 
+  mapServerErrors 
+} = useStudentFormValidate();
 
 // All groups available to select/display
 const allGroups = computed(() => {
@@ -1108,6 +1138,9 @@ watch(
 );
 
 const emitSave = async () => {
+  // Clear previous validation errors
+  clearErrors();
+
   // Clone current form
   const formData = { ...form.value };
 
@@ -1120,7 +1153,7 @@ const emitSave = async () => {
   formData.id = formData.id ?? props.student?.id ?? null;
 
   if (!formData.user_id) {
-    alert('Missing user_id for update. Please reload the student and try again.');
+    showNotification('Missing user_id for update. Please reload the student and try again.', 'error');
     return;
   }
 
@@ -1148,18 +1181,23 @@ const emitSave = async () => {
     }
   }
 
-  // ✅ Validate required fields
-  const requiredFields = [
-    'name','latin_name','khmer_name','gender','email','phone_number',
-    'department_id','sub_department_id','program_id','academic_year'
-  ];
-  const missing = requiredFields.filter(f => !formData[f] || String(formData[f]).trim() === '');
-  if (missing.length) {
-    alert(`Please fill in all required fields: ${missing.join(', ')}`);
-    return;
-  }
-  if (!formData.name || formData.name.trim() === '') {
-    alert('Name field is required and cannot be empty');
+  // ✅ Use reusable validation composable
+  // Map form data to validation format (program_id -> program, sub_department_id -> section)
+  const validationData = {
+    latin_name: formData.latin_name,
+    khmer_name: formData.khmer_name,
+    email: formData.email,
+    phone_number: formData.phone_number,
+    gender: formData.gender,
+    date_of_birth: formData.date_of_birth,
+    department_id: formData.department_id,
+    program: formData.program_id, // Map program_id to program for validation
+    section: formData.sub_department_id, // Map sub_department_id to section for validation
+  };
+
+  if (!validateStudent(validationData)) {
+    console.log("❌ Edit validation failed:", { ...errors });
+    showNotification('Please correct the validation errors and try again.', 'error');
     return;
   }
 
@@ -1221,14 +1259,14 @@ const onPhotoChange = (e) => {
   // Validate file type using a more specific check
   const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
   if (!allowedTypes.includes(file.type)) {
-    alert('Please select a valid image file (JPEG, PNG, GIF, or WebP)');
+    showNotification('Please select a valid image file (JPEG, PNG, GIF, or WebP)', 'error');
     return;
   }
   
   // Validate file size (max 2MB)
   const maxSize = 2 * 1024 * 1024; // 2MB in bytes
   if (file.size > maxSize) {
-    alert('Image size should be less than 2MB');
+    showNotification('Image size should be less than 2MB', 'error');
     e.target.value = '';
     return;
   }
@@ -1247,7 +1285,7 @@ const onPhotoChange = (e) => {
       console.log('📸 Edit modal - Photo preview created successfully');
     };
     img.onerror = () => {
-      alert('The selected file is not a valid image');
+      showNotification('The selected file is not a valid image', 'error');
       e.target.value = '';
       form.value.file = null;
       form.value.profile_picture = '';
@@ -1255,7 +1293,7 @@ const onPhotoChange = (e) => {
     img.src = reader.result;
   };
   reader.onerror = () => {
-    alert('Error reading file');
+    showNotification('Error reading file', 'error');
     e.target.value = '';
     form.value.file = null;
     form.value.profile_picture = '';

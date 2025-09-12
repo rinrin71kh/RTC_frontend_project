@@ -212,7 +212,7 @@ const props = defineProps({
   // Selection props
   showSelection: {
     type: Boolean,
-    default: true,
+    default: false,
   },
   selectedIds: {
     type: Array,

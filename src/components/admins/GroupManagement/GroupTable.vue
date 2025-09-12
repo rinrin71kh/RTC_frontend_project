@@ -3,8 +3,7 @@
 		:data="enhancedGroups"
 		:columns="columns"
 		:loading="loading"
-		:show-selection="showSelection"
-		:selected-ids="selectedIds"
+		:show-selection="false"
 		:show-actions="true"
 		:show-view-action="true"
 		:show-edit-action="true"
@@ -15,8 +14,6 @@
 		@view="$emit('view', $event)"
 		@edit="$emit('edit', $event)"
 		@delete="$emit('delete', $event)"
-		@select="$emit('select', $event)"
-		@selectAll="$emit('selectAll', $event)"
 	>
 		<!-- Department name slot with loading state -->
 		<template #column-department_name="{ value, row }">
@@ -64,14 +61,6 @@ const props = defineProps({
 	loading: {
 		type: Boolean,
 		default: false
-	},
-	showSelection: {
-		type: Boolean,
-		default: false
-	},
-	selectedIds: {
-		type: Array,
-		default: () => []
 	}
 });
 

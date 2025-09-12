@@ -148,6 +148,19 @@ export function useAddUser(type, options = {}) {
     return { ...base, department: state.department, tenure_start: state.tenure_start }
   }
 
+  // async function submit() {
+  //   const errors = validate()
+  //   if (errors.length) return { ok: false, errors }
+
+  //   const payload = buildPayload()
+  //   if (options.createFn) {
+  //     const res = await options.createFn(payload)
+  //     if (!res.success) return { ok: false, errors: [String(res.error || 'Create failed')] }
+  //     return { ok: true, data: res.data, payload }
+  //   }
+  //   return { ok: true, payload }
+  // }
+
   async function submit() {
     const errors = validate()
     if (errors.length) return { ok: false, errors }
@@ -155,11 +168,21 @@ export function useAddUser(type, options = {}) {
     const payload = buildPayload()
     if (options.createFn) {
       const res = await options.createFn(payload)
-      if (!res.success) return { ok: false, errors: [String(res.error || 'Create failed')] }
+
+      if (!res.success) {
+        // ✅ Use parsed messages from StudentCRUD
+        const errs = Array.isArray(res.errors) && res.errors.length
+          ? res.errors
+          : [res.message || 'Create failed']
+
+        return { ok: false, errors: errs }
+      }
+
       return { ok: true, data: res.data, payload }
     }
     return { ok: true, payload }
   }
+
 
   function reset() {
     Object.assign(state, defaultsFor(type))
