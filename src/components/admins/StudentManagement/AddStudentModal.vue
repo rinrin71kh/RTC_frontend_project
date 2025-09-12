@@ -6,27 +6,27 @@
       <div class="absolute inset-0 bg-black/40" @click="closeAdd"></div>
 
       <!-- dialog -->
-      <div class="absolute inset-0 flex items-center justify-center p-4">
+      <div class="absolute inset-0 flex items-center justify-center p-2 sm:p-4">
         <div
           role="dialog"
           aria-modal="true"
-          class="w-full max-w-3xl rounded-2xl bg-white shadow-xl"
+          class="w-full max-w-3xl max-h-[95vh] sm:max-h-[90vh] rounded-2xl bg-white shadow-xl flex flex-col"
         >
-          <!-- header -->
-          <div class="flex items-center justify-between px-5 py-4 border-b">
-            <h3 class="text-lg font-semibold">{{$t('add_student')}}</h3>
+          <!-- header - fixed -->
+          <div class="flex items-center justify-between px-4 sm:px-5 py-3 sm:py-4 border-b flex-shrink-0">
+            <h3 class="text-base sm:text-lg font-semibold">{{$t('add_student')}}</h3>
             <button class="p-2 rounded-md hover:bg-gray-100" @click="closeAdd">
               <X class="w-5 h-5" />
             </button>
           </div>
 
-          <!-- body -->
-          <div class="px-6 py-5">
-            <div class="flex flex-col items-center gap-4">
+          <!-- body - scrollable -->
+          <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5">
+            <div class="flex flex-col items-center gap-3 sm:gap-4">
               <!-- photo -->
-              <div class="flex flex-col items-center">
+              <div class="flex flex-col items-center flex-shrink-0">
                 <label
-                  class="relative w-38 h-49 border-2 border-gray-300 rounded-sm overflow-hidden bg-gray-50 cursor-pointer hover:border-blue-400 hover:bg-gray-100 transition-colors"
+                  class="relative w-28 h-36 sm:w-32 sm:h-40 md:w-38 md:h-49 border-2 border-gray-300 rounded-sm overflow-hidden bg-gray-50 cursor-pointer hover:border-blue-400 hover:bg-gray-100 transition-colors"
                 >
                   <input
                     type="file"
@@ -38,8 +38,8 @@
                     v-if="!newStudent.profile_picture"
                     class="absolute inset-0 flex flex-col items-center justify-center text-gray-500"
                   >
-                    <Plus class="w-8 mb-2" />
-                    <span class="text-xs text-center">
+                    <Plus class="w-6 sm:w-8 mb-1 sm:mb-2" />
+                    <span class="text-xs text-center px-1">
                       {{$t('click_to_upload_photo')}}
                     </span>
                   </div>
@@ -51,7 +51,7 @@
                   />
                   <div
                     v-if="newStudent.profile_picture"
-                    class="absolute inset-0 bg-opacity-0 hover:bg-opacity-50 transition-all flex items-center justify-center"
+                    class="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-50 transition-all flex items-center justify-center"
                   >
                     <span
                       class="text-white opacity-0 hover:opacity-100 text-sm font-medium"
@@ -62,16 +62,16 @@
                 </label>
               </div>
 
-              <!-- two columns -->
-              <div class="flex flex-col gap-4 w-full">
+              <!-- form sections -->
+              <div class="flex flex-col gap-3 sm:gap-4 w-full">
                 <!-- Personal Information -->
                 <div>
-                  <div class="flex items-center font-semibold mb-2">
-                    <Info class="w-4 text-gray-500 mr-1" />
-                    <h1>{{$t('personal_information')}}</h1>
+                  <div class="flex items-center font-semibold mb-2 sm:mb-3">
+                    <Info class="w-4 text-gray-500 mr-1 flex-shrink-0" />
+                    <h1 class="text-sm sm:text-base">{{$t('personal_information')}}</h1>
                   </div>
                   <div
-                    class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-2.5"
+                    class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 sm:gap-x-5 gap-y-2 sm:gap-y-2.5"
                   >
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -80,7 +80,7 @@
                       <input
                         v-model="newStudent.latin_name"
                         type="text"
-                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                         :class="{ 'border-red-500 focus:ring-red-500': errors.latin_name }"
                         :placeholder="$t('enter_name_latin')"
                       />
@@ -93,7 +93,7 @@
                       <input
                         v-model="newStudent.khmer_name"
                         type="text"
-                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                         :class="{ 'border-red-500 focus:ring-red-500': errors.khmer_name }"
                         :placeholder="$t('enter_name_khmer')"
                       />
@@ -106,7 +106,7 @@
                       <div class="relative">
                         <select
                           v-model="newStudent.gender"
-                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          class="w-full rounded-lg border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                           :class="{ 'border-red-500 focus:ring-red-500': errors.gender }"
                         >
                           <option value="" disabled>{{$t('select_gender')}}</option>
@@ -131,7 +131,7 @@
                       <input
                         v-model="newStudent.date_of_birth"
                         type="date"
-                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                         :class="{ 'border-red-500 focus:ring-red-500': errors.date_of_birth }"
                         :placeholder="$t('select_date_of_birth')"
                       />
@@ -144,7 +144,7 @@
                       <input
                         v-model="newStudent.email"
                         type="email"
-                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                         :class="{ 'border-red-500 focus:ring-red-500': errors.email }"
                         :placeholder="$t('enter_email_address')"
                       />
@@ -157,7 +157,7 @@
                       <input
                         v-model="newStudent.phone_number"
                         type="tel"
-                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                         :class="{ 'border-red-500 focus:ring-red-500': errors.phone_number }"
                         :placeholder="$t('enter_phone_number')"
                       />
@@ -168,12 +168,12 @@
 
                 <!-- Academic Information -->
                 <div>
-                  <div class="flex items-center font-semibold mb-2">
-                    <Info class="w-4 text-gray-500 mr-1" />
-                    <h1>{{$t('academic_information')}}</h1>
+                  <div class="flex items-center font-semibold mb-2 sm:mb-3">
+                    <Info class="w-4 text-gray-500 mr-1 flex-shrink-0" />
+                    <h1 class="text-sm sm:text-base">{{$t('academic_information')}}</h1>
                   </div>
                   <div
-                    class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-2.5"
+                    class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 sm:gap-x-5 gap-y-2 sm:gap-y-2.5"
                   >
                     <!-- Academic Year (Disabled but shows current) -->
                     <div>
@@ -184,7 +184,7 @@
                         v-model="newStudent.academic_year"
                         type="text"
                         disabled
-                        class="w-86 rounded-lg border px-3 py-2 bg-gray-100 text-gray-700 cursor-not-allowed"
+                        class="w-full rounded-lg border px-3 py-2 text-sm bg-gray-100 text-gray-700 cursor-not-allowed"
                         :placeholder="getCurrentAcademicYear()"
                       />
                     </div>
@@ -197,7 +197,7 @@
                       <div class="relative">
                         <select
                           v-model="newStudent.program"
-                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          class="w-full rounded-lg border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                           :class="{ 'border-red-500 focus:ring-red-500': errors.program }"
                           :disabled="programsLoading || !newStudent.department_id"
                         >
@@ -228,7 +228,7 @@
                       <div class="relative">
                         <select
                           v-model="newStudent.department_id"
-                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          class="w-full rounded-lg border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                           :class="{ 'border-red-500 focus:ring-red-500': errors.department_id }"
                           :disabled="departmentsLoading"
                         >
@@ -256,7 +256,7 @@
                       <div class="relative">
                         <select
                           v-model="newStudent.section"
-                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          class="w-full rounded-lg border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                           :class="{ 'border-red-500 focus:ring-red-500': errors.section }"
                           :disabled="sectionsLoading || !newStudent.department_id"
                         >
@@ -284,16 +284,16 @@
             </div>
           </div>
 
-          <!-- footer -->
-          <div class="px-6 py-4 border-t flex justify-end gap-2">
+          <!-- footer - fixed -->
+          <div class="px-4 sm:px-6 py-3 sm:py-4 border-t flex justify-end gap-2 flex-shrink-0 bg-white">
             <button
-              class="px-4 py-2 rounded-lg bg-[#FF4040] text-white border"
+              class="px-3 sm:px-4 py-2 text-sm rounded-lg bg-[#FF4040] text-white border hover:bg-[#ff3030] transition-colors"
               @click="closeAdd"
             >
               {{$t('cancel')}}
             </button>
             <button
-              class="px-4 py-2 rounded-lg bg-[#235AA6] text-white"
+              class="px-3 sm:px-4 py-2 text-sm rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a91] transition-colors"
               @click="saveStudent"
             >
               {{$t('save')}}
@@ -606,5 +606,47 @@ onBeforeUnmount(() => {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+/* Y-axis responsiveness improvements */
+@media (max-height: 700px) {
+  .max-h-\[95vh\] {
+    max-height: 98vh;
+  }
+}
+
+@media (max-height: 600px) {
+  .max-h-\[95vh\] {
+    max-height: 100vh;
+  }
+  
+  /* Reduce gaps on very short screens */
+  .gap-3 {
+    gap: 0.5rem;
+  }
+  
+  .gap-4 {
+    gap: 0.75rem;
+  }
+}
+
+@media (max-height: 500px) {
+  /* Further reduce spacing on extremely short screens */
+  .py-3 {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  
+  .py-4 {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+}
+
+/* Mobile optimizations */
+@media (max-width: 640px) {
+  .gap-y-2 {
+    row-gap: 0.375rem;
+  }
 }
 </style>
