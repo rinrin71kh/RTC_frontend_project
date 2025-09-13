@@ -13,6 +13,7 @@ const api = axios.create({
 });
 
 //  If we're sending FormData, let the browser set multipart boundary
+
 api.interceptors.request.use((config) => {
   if (config.data instanceof FormData) {
     delete config.headers['Content-Type'];
