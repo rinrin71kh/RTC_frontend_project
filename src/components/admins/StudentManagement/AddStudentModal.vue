@@ -21,7 +21,7 @@
           </div>
 
           <!-- body - scrollable -->
-          <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5">
+          <div class="flex-1 overflow-y-auto px-4 sm:px-6  sm:py-5">
             <div class="flex flex-col items-center gap-3 sm:gap-4">
               <!-- photo -->
               <div class="flex flex-col items-center flex-shrink-0">
@@ -189,37 +189,6 @@
                       />
                     </div>
 
-                    <!-- Program (renamed from Promotion) -->
-                    <div>
-                      <label class="block text-sm text-gray-600 mb-1">
-                        {{$t('program')}}
-                      </label>
-                      <div class="relative">
-                        <select
-                          v-model="newStudent.program"
-                          class="w-full rounded-lg border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-                          :class="{ 'border-red-500 focus:ring-red-500': errors.program }"
-                          :disabled="programsLoading || !newStudent.department_id"
-                        >
-                          <option value="">{{ programsLoading ? 'Loading programs...' : $t('select_program') }}</option>
-                          <option
-                            v-for="p in programOptions"
-                            :key="p"
-                            :value="p"
-                          >
-                            {{ p }}
-                          </option>
-                        </select>
-                        <ChevronDown
-                          class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
-                        />
-                      </div>
-                      <p v-if="errors.program" class="text-red-500 text-xs mt-1">{{ errors.program }}</p>
-                      <p v-if="!newStudent.department_id" class="text-gray-500 text-xs mt-1">
-                        Please select a department first
-                      </p>
-                    </div>
-
                     <!-- Department -->
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -248,6 +217,38 @@
                       <p v-if="errors.department_id" class="text-red-500 text-xs mt-1">{{ errors.department_id }}</p>
                     </div>
 
+                    <!-- Program (renamed from Promotion) -->
+                    <div>
+                      <label class="block text-sm text-gray-600 mb-1">
+                        {{$t('program')}}
+                      </label>
+                      <div class="relative">
+                        <select
+                          v-model="newStudent.program"
+                          class="w-full rounded-lg border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.program }"
+                          :disabled="programsLoading || !newStudent.department_id"
+                        >
+                          <option value="">{{ 
+                            programsLoading ? 'Loading programs...' : 
+                            !newStudent.department_id ? 'Please select a department first' : 
+                            $t('select_program') 
+                          }}</option>
+                          <option
+                            v-for="p in programOptions"
+                            :key="p"
+                            :value="p"
+                          >
+                            {{ p }}
+                          </option>
+                        </select>
+                        <ChevronDown
+                          class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
+                        />
+                      </div>
+                      <p v-if="errors.program" class="text-red-500 text-xs mt-1">{{ errors.program }}</p>
+                    </div>
+
                     <!-- Section -->
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -260,7 +261,11 @@
                           :class="{ 'border-red-500 focus:ring-red-500': errors.section }"
                           :disabled="sectionsLoading || !newStudent.department_id"
                         >
-                          <option value="">{{ sectionsLoading ? 'Loading sections...' : $t('select_section') }}</option>
+                          <option value="">{{ 
+                            sectionsLoading ? 'Loading sections...' : 
+                            !newStudent.department_id ? 'Please select a department first' : 
+                            $t('select_section') 
+                          }}</option>
                           <option
                             v-for="s in sectionOptions"
                             :key="s"
@@ -274,9 +279,6 @@
                         />
                       </div>
                       <p v-if="errors.section" class="text-red-500 text-xs mt-1">{{ errors.section }}</p>
-                      <p v-if="!newStudent.department_id" class="text-gray-500 text-xs mt-1">
-                        Please select a department first
-                      </p>
                     </div>
                   </div>
                 </div>
@@ -285,7 +287,7 @@
           </div>
 
           <!-- footer - fixed -->
-          <div class="px-4 sm:px-6 py-3 sm:py-4 border-t flex justify-end gap-2 flex-shrink-0 bg-white">
+          <div class="px-4 sm:px-6 py-3 sm:py-4 border-t flex justify-end gap-2 flex-shrink-0 rounded-b-2xl bg-white">
             <button
               class="px-3 sm:px-4 py-2 text-sm rounded-lg bg-[#FF4040] text-white border hover:bg-[#ff3030] transition-colors"
               @click="closeAdd"
