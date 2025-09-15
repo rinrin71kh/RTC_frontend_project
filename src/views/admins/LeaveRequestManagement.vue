@@ -35,27 +35,19 @@
       </div>
     </div>
 
-    <!-- Error Message -->
-    <div v-if="error" class="px-5">
-      <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg flex items-center">
-        <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
-        </svg>
-        <span>{{ error }}</span>
-        <button 
-          @click="fetchLeaveRequests()" 
-          class="ml-auto text-red-800 hover:text-red-900 underline font-medium"
-        >
-          Retry
-        </button>
-      </div>
-    </div>
-
     <!-- Table -->
     <LeaveRequestTable
       :leave-requests="filteredLeaveRequests"
       :loading="loading"
       @view="handleView"
+    />
+
+    <!-- View Leave Request Modal -->
+    <ViewLeaveRequestForm
+      v-if="showViewModal"
+      :leave-request="selectedLeaveRequest"
+      @close="closeViewModal"
+      @updated="handleLeaveRequestUpdated"
     />
 
     <!-- Pagination -->
@@ -78,9 +70,10 @@ import { ref, computed, onMounted, watch } from 'vue';
 import AdminLeaveRequestStatus from '@/components/admins/LeaveRequestManagement.vue/AdminLeaveRequestStatus.vue';
 import LeaveRequestFilter from '@/components/admins/LeaveRequestManagement.vue/LeaveRequestFilter.vue';
 import LeaveRequestTable from '@/components/admins/LeaveRequestManagement.vue/LeaveRequestTable.vue';
+import ViewLeaveRequestForm from '@/components/admins/LeaveRequestManagement.vue/ViewLeaveRequestForm.vue';
 import { ClipboardList, Search } from 'lucide-vue-next';
 import Pagination from '@/components/features/Pagination.vue';
-import apiLeave from '@/stores/apis/LeaveRequestManagement.js'; // ✅ import the default object
+import apiLeave from '@/stores/apis/LeaveRequestManagement.js';
 
 // Reactive data
 const allLeaveRequests = ref([]); 
@@ -90,6 +83,8 @@ const search = ref('');
 const filters = ref({});
 const page = ref(1);
 const pageSize = ref(10);
+const showViewModal = ref(false);
+const selectedLeaveRequest = ref(null);
 const statusStats = ref({
   pending: 0,
   approved: 0,
@@ -186,8 +181,19 @@ const totalFilteredItems = computed(() => {
 const statusCounts = computed(() => statusStats.value);
 
 function handleView(row) {
-  console.log('View leave request:', row.originalData);
-  alert('View: ' + JSON.stringify(row.originalData, null, 2));
+  selectedLeaveRequest.value = row;
+  showViewModal.value = true;
+}
+
+function closeViewModal() {
+  showViewModal.value = false;
+  selectedLeaveRequest.value = null;
+}
+
+function handleLeaveRequestUpdated() {
+  // Refresh the leave requests data after approval/rejection
+  fetchLeaveRequests();
+  closeViewModal();
 }
 
 function handleFilterUpdate(newFilters) {
