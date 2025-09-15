@@ -4,9 +4,15 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "vite --mode development",
+    "dev:local": "vite --mode local",
+    "dev:prod": "vite --mode production",
+    "build": "vite build --mode production",
+    "build:dev": "vite build --mode development",
+    "build:local": "vite build --mode local",
     "preview": "vite preview",
+    "preview:dev": "vite preview --mode development",
+    "preview:local": "vite preview --mode local",
     "serve-db": "json-server src/db/db.json --port 3000"
   },
   "dependencies": {
@@ -34,6 +40,7 @@
     "pinia": "^3.0.3",
     "primevue": "^4.3.7",
     "reka-ui": "^2.4.1",
+    "secure-env": "^1.2.0",
     "tailwind-merge": "^3.3.1",
     "tw-animate-css": "^1.3.6",
     "vue": "^3.5.17",
