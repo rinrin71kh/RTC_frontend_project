@@ -14,10 +14,25 @@
         + Add Leave Request
       </button>
     </div>
+
     <!-- Status cards -->
     <LeaveRequestStatus :stats="leaveStats" />
+
     <!-- Table -->
-    <LeaveRequestTable :leaves="leaves" />
+    <LeaveRequestTable :leaves="pagedLeaves" />
+
+    <!-- Pagination -->
+    <div class="mt-4 flex justify-center">
+      <Pagination
+        v-model:currentPage="page"
+        v-model:pageSize="pageSize"
+        :totalItems="leaves.length"
+        itemLabel="leaves"
+        @pageChange="handlePageChange"
+        @pageSizeChange="handlePageSizeChange"
+      />
+    </div>
+
     <!-- Modal Form -->
     <div
       v-if="showForm"
@@ -37,18 +52,25 @@ import LeaveRequestStatus from "@/components/students/LeaveReqestStatus.vue";
 import LeaveRequestTable from "@/components/students/LeaveRequestTable.vue";
 import LeaveRequestForm from "@/components/features/LeaveRequestForm.vue";
 import { getLeaveRequestsService } from "@/stores/Student/LeaveRequestFrom"; 
+import Pagination from "@/components/features/Pagination.vue";
 
-// Modal visibility
 const showForm = ref(false);
-
-// Reactive leave data
 const leaves = reactive([]);
 
-// ✅ Fetch leave requests from backend on mount
+// Pagination state
+const page = ref(1);
+const pageSize = ref(10); // default page size
+
+// ✅ Paged data
+const pagedLeaves = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return leaves.slice(start, start + pageSize.value);
+});
+
+// Fetch leaves
 const fetchLeaves = async () => {
   try {
     const requests = await getLeaveRequestsService();
-    // Transform fetched data to match table format
     const formattedLeaves = requests.map((request) => ({
       id: request.id,
       type: request.type,
@@ -62,26 +84,32 @@ const fetchLeaves = async () => {
       emergency_contact: request.emergency_contact,
       document: request.document,
     }));
-    leaves.splice(0, leaves.length, ...formattedLeaves); // Reset and fill reactive array
+    leaves.splice(0, leaves.length, ...formattedLeaves);
   } catch (err) {
     console.error("❌ Failed to fetch leaves:", err);
   }
 };
-
 onMounted(fetchLeaves);
 
-// ✅ Handle new leave after form submission
+// Add new leave
 const handleNewLeave = (newLeave) => {
-  // Use the formatted data from LeaveRequestForm.vue
-  leaves.push(newLeave); // Push new leave into table
+  leaves.push(newLeave);
   showForm.value = false;
 };
 
-// ✅ Compute stats dynamically
+// Stats
 const leaveStats = computed(() => ({
   total: leaves.length,
   approved: leaves.filter((l) => l.status === "Approved").length,
   rejected: leaves.filter((l) => l.status === "Rejected").length,
   pending: leaves.filter((l) => l.status === "Pending").length,
 }));
+
+// Event handlers
+const handlePageChange = (paginationData) => {
+  console.log("Page changed:", paginationData);
+};
+const handlePageSizeChange = (paginationData) => {
+  console.log("Page size changed:", paginationData);
+};
 </script>
