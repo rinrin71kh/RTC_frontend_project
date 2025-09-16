@@ -1,15 +1,15 @@
 <template>
   <div class="w-full flex justify-between items-center bg-[#235AA6] px-12">
-    <h1 :class="['text-xl text-white font-bold', locale === 'kh' ? 'khmer-text' : '']">
-      {{ t(authStore.userRole) }}
+    <h1 :class="['text-xl text-white font-bold', khmerTextClass]">
+      {{ roleDisplay }}
     </h1>
     <!-- Right side - Controls -->
     <div class="flex items-center gap-4">
-      <Bell class="text-white" />
+      <Bell class="w-4 h-4 text-white" />
       <ChangeLanguage class="text-white" />
-
       <!-- User Profile Dropdown -->
       <div
+        ref="dropdownRef"
         class="relative"
         @mouseenter="showDropdown"
         @mouseleave="hideDropdown"
@@ -17,11 +17,12 @@
         <button
           @click="toggleDropdown"
           class="flex items-center gap-2 px-2 py-1 rounded"
+          aria-label="Toggle user profile dropdown"
+          :aria-expanded="isDropdownOpen"
         >
-          <img src="/logo.png" alt="Logo" class="w-15 h-15 rounded-full" />
-          <p class="text-white">{{ authStore.user?.name || t('user') }}</p>
+          <img src="/logo.png" alt="Profile photo" class="w-12 h-12 rounded-full" />
+          <p class="text-white">{{ profile.name }}</p>
         </button>
-
         <!-- Dropdown Menu -->
         <div
           v-if="isDropdownOpen"
@@ -35,15 +36,14 @@
               @click="viewProfile"
               class="flex items-center gap-3 w-full px-4 py-3 text-black"
             >
-              <img src="/logo.png" alt="Profile" class="w-15 rounded-full" />
+              <img :src="profile.photo || '/default-photo.png'" alt="Profile Photo" class="w-15 rounded-full" />
               <span>
-              <template v-if="authStore.userRole === 'student'">Student Profile</template>
-              <template v-else-if="authStore.userRole === 'teacher'">Teacher Profile</template>
-              <template v-else-if="authStore.userRole === 'hod'">Head of Department Profile</template>
-              <template v-else>Profile</template>
-            </span>
+                <template v-if="authStore.userRole === 'student'">Student Profile</template>
+                <template v-else-if="authStore.userRole === 'teacher'">Teacher Profile</template>
+                <template v-else-if="authStore.userRole === 'hod'">Head of Department Profile</template>
+                <template v-else>Profile</template>
+              </span>
             </button>
-
             <button
               @click="logout"
               class="flex items-center justify-center w-full my-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors"
@@ -59,48 +59,56 @@
 </template>
 
 <script setup>
-
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, reactive, computed, onMounted, onUnmounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useAuthStore } from "@/stores/Authentication/authStore.js";
 import ChangeLanguage from "@/components/language/ChangLanguage.vue";
 import { Bell, LogOut } from "lucide-vue-next";
-import { getStudentProfile } from '@/stores/Student/StudentProfile'
+import { getStudentProfile } from '@/stores/Student/StudentProfile';
+// import { getTeacherProfile } from '@/stores/Teacher/TeacherProfile';
+// import { getHodProfile } from '@/stores/Hod/HodProfile';
 
 const { t, locale } = useI18n();
-
 const router = useRouter();
 const route = useRoute();
 const authStore = useAuthStore();
-
+const dropdownRef = ref(null);
 const isDropdownOpen = ref(false);
-let hoverTimeout = null;
+const hoverTimeout = ref(null);
+const error = ref(null);
+const loading = ref(false);
+
+const profile = reactive({
+  name: '',
+  photo:''
+});
+
+const khmerTextClass = computed(() => (locale.value === 'kh' ? 'khmer-text' : ''));
+const roleDisplay = computed(() => t(authStore.userRole) || authStore.userRole);
 
 const toggleDropdown = () => {
   isDropdownOpen.value = !isDropdownOpen.value;
 };
 
 const showDropdown = () => {
-  if (hoverTimeout) {
-    clearTimeout(hoverTimeout);
+  if (hoverTimeout.value) {
+    clearTimeout(hoverTimeout.value);
   }
   isDropdownOpen.value = true;
 };
 
 const hideDropdown = () => {
-  hoverTimeout = setTimeout(() => {
+  hoverTimeout.value = setTimeout(() => {
     isDropdownOpen.value = false;
-  }, 150); // Small delay to prevent flickering when moving between elements
+  }, 150);
 };
 
 const viewProfile = () => {
-  let profileRoute = '/en/student/Student-Profile';
-  if (authStore.userRole === 'student') profileRoute = '/en/student/Student-Profile';
-  else if (authStore.userRole === 'teacher') profileRoute = '/teacher/profile';
-  else if (authStore.userRole === 'hod') profileRoute = '/hod/profile';
-  // Add more roles as needed
-
+  let profileRoute = `/${locale.value}/student/Student-Profile`; 
+  if (authStore.userRole === 'student') profileRoute = `/${locale.value}/student/student-profile`;
+  else if (authStore.userRole === 'teacher') profileRoute = `/${locale.value}/teacher/teacher-profile`;
+  else if (authStore.userRole === 'hod') profileRoute = `/${locale.value}/hod/profile`;
   router.push(profileRoute);
   isDropdownOpen.value = false;
 };
@@ -112,21 +120,32 @@ const logout = () => {
   isDropdownOpen.value = false;
 };
 
-// Close dropdown when clicking outside
 const handleClickOutside = (event) => {
-  if (!event.target.closest(".relative")) {
+  if (dropdownRef.value && !dropdownRef.value.contains(event.target)) {
     isDropdownOpen.value = false;
   }
 };
 
-onMounted(() => {
+onMounted(async () => {
   document.addEventListener("click", handleClickOutside);
+  try {
+    loading.value = true;
+    const data = await getStudentProfile(); // Replace with role-based fetching if needed
+    profile.name = data?.user?.name || '';
+    profile.photo = data.user.user_detail?.profile_picture || '';
+  } catch (err) {
+    console.error('❌ Failed to fetch profile:', err);
+    error.value = err.message || 'Unknown error';
+  } finally {
+    loading.value = false;
+  }
 });
 
 onUnmounted(() => {
   document.removeEventListener("click", handleClickOutside);
-  if (hoverTimeout) {
-    clearTimeout(hoverTimeout);
+  if (hoverTimeout.value) {
+    clearTimeout(hoverTimeout.value);
   }
 });
 </script>
+

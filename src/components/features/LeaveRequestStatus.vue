@@ -1,4 +1,4 @@
-<!-- <template>
+<template>
 	<div class="flex gap-6">
 		<div class="flex-1 rounded-xl border-t-4 border-[#FF7700] bg-white shadow-lg p-4 text-center">
 			<div class="text-2xl font-bold text-[#FF7700]">{{ pending }}</div>
@@ -26,4 +26,4 @@ defineProps({
 	rejected: { type: Number, default: 0 },
 	total: { type: Number, default: 0 }
 });
-</script> -->
+</script>
