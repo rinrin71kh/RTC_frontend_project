@@ -148,48 +148,46 @@ export const deleteLeaveRequest = async (id) => {
 };
 
 // Approve leave request
+// LeaveRequestManagement.js
 export const approveLeaveRequest = async (id, approvalData = {}) => {
   try {
-    const response = await api.put(`/request/approve_leave_request/${id}`, {
+    const res = await api.put('/request/approve_leave_request', {
+      request_id: id,
       status: 'approved',
       approved_at: new Date().toISOString(),
       ...approvalData
     });
-    return {
-      success: true,
-      data: response.data,
-      message: response.data?.message || 'Leave request approved successfully'
-    };
+    return { success: true, data: res.data, message: res.data?.message || 'Leave request approved successfully' };
   } catch (error) {
-    console.error('Error approving leave request:', error);
-    return {
-      success: false,
-      error: error.response?.data?.message || 'Failed to approve leave request'
-    };
+    return { success: false, error: error.response?.data?.message || 'Failed to approve leave request' };
   }
 };
 
 // Reject leave request
-export const rejectLeaveRequest = async (id, rejectionData = {}) => {
+export const rejectLeaveRequest = async (id, { remark, ...rest } = {}) => {
   try {
-    const response = await api.put(`/request/reject_leave_request/${id}`, {
+    const response = await api.put('/request/reject_leave_request', {
+      request_id: id,
       status: 'rejected',
       rejected_at: new Date().toISOString(),
-      ...rejectionData
+      remark,
+      ...rest,
     });
+
     return {
       success: true,
       data: response.data,
-      message: response.data?.message || 'Leave request rejected successfully'
+      message: response.data?.message || 'Leave request rejected successfully',
     };
   } catch (error) {
     console.error('Error rejecting leave request:', error);
     return {
       success: false,
-      error: error.response?.data?.message || 'Failed to reject leave request'
+      error: error.response?.data?.message || 'Failed to reject leave request',
     };
   }
 };
+
 
 // Get leave requests by user
 export const getLeaveRequestsByUser = async (userId, params = {}) => {

@@ -51,7 +51,7 @@
                   />
                   <div
                     v-if="newStudent.profile_picture"
-                    class="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-50 transition-all flex items-center justify-center"
+                    class="absolute inset-0 bg-opacity-0 hover:bg-opacity-50 transition-all flex items-center justify-center"
                   >
                     <span
                       class="text-white opacity-0 hover:opacity-100 text-sm font-medium"
