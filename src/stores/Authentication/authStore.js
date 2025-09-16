@@ -11,6 +11,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   // Use API from .env via axios instance
   console.log('🌐 Auth Store using API from .env:', import.meta.env.VITE_API_BASE_URL)
+  console.log('🌐 Auth Store using API target from .env:', import.meta.env.VITE_API_TARGET_URL)
 
   // Helper function to get token from storage
   function getStoredToken() {

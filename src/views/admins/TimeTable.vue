@@ -122,7 +122,7 @@ function onEventDblClick(ev: CalEvent) { onEventDelete(ev) }
     <div class="mb-3 flex items-center justify-between gap-2">
       <h2 class="text-3xl font-bold">Week 37 (September 2025)</h2>
       <button type="button" class="rounded border px-3 py-1 text-sm" @click="loadFromApi">
-        Reload (from local)
+        Reload
       </button>
     </div>
 
