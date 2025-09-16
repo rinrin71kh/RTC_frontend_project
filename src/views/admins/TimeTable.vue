@@ -5,7 +5,8 @@ import 'vue-cal/dist/vuecal.css'
 import { showNotification } from '@/lib/notifications'
 
 /* ---------- Config ---------- */
-const API_BASE = '/api'
+const API_BASE = '/api'           // {{base_url}}
+const API_BASE_TABLES = '/api'    // {{base_url2}} (time-table list)
 const snapTo = 15
 const MIN_MIN = 50
 
@@ -31,9 +32,9 @@ type APISlot = {
   subject_id: number | null
   remark: string | null
   day_of_week: string
-  time_slot: string               // {"start_time":"08:00:00","end_time":"09:00:00"}
+  time_slot: string
   location_id: number | null
-  time_slot_date: string          // "DD-MM-YYYY" or "YYYY-MM-DD"
+  time_slot_date: string
   time_table?: { id:number; name:string }
   teacher?: { id:number; name:string }
   location?: { id:number; name:string }
@@ -42,6 +43,12 @@ type APISlot = {
 type TimeSlotListResponse = { time_slots: { data: APISlot[]; current_page: number; last_page: number } }
 type StaffListResponse = { users: { data: Array<{ id:number; name:string; roles?: Array<{role_key:string}> }> } }
 type LocationsResponse = { locations: { data: Array<{ id:number; name:string }> } }
+type TimeTablesResponse = {
+  time_tables: {
+    data: Array<{ id:number; name:string; group_id?:number }>
+    current_page: number; last_page: number; next_page_url?: string | null
+  }
+}
 
 /* ---------- State ---------- */
 const allEvents = ref<CalEvent[]>([])
@@ -54,11 +61,17 @@ const initialDate = ref<Date>(new Date())
 const timeFromM = ref(7 * 60)
 const timeToM   = ref(18 * 60)
 
-// time-table filter (by NAME)
+/** Time table list (from get_all_time_table) */
 const timeTableOptions = ref<Array<{ id:number; name:string }>>([])
 const selectedTimeTableId = ref<number | null>(null)
 
-// lists for editor
+/** Filters: Group + Semester (by NAME in UI, send IDs in query) */
+const groupOptions    = ref<Array<{ id:number; name:string }>>([])
+const semesterOptions = ref<Array<{ id:number; name:string }>>([])
+const filterGroupId    = ref<number | null>(null)
+const filterSemesterId = ref<number | null>(null)
+
+/** Lists for the slot editor */
 const staffOptions = ref<Array<{ id:number; name:string }>>([])
 const roomOptions  = ref<Array<{ id:number; name:string }>>([])
 
@@ -86,12 +99,12 @@ function widenCalendarWindow(evts: CalEvent[]){
   if (!evts.length){ timeFromM.value = 7*60; timeToM.value = 18*60; return }
   let minM=24*60, maxM=0
   for (const e of evts){ minM = Math.min(minM, minutesOf(e.start)); maxM = Math.max(maxM, minutesOf(e.end)) }
-  timeFromM.value = Math.max(0, Math.floor(minM/60 - 1) * 60)   // pad 1h top
-  timeToM.value   = Math.min(24*60, Math.ceil(maxM/60 + 1) * 60) // pad 1h bottom
+  timeFromM.value = Math.max(0, Math.floor(minM/60 - 1) * 60)
+  timeToM.value   = Math.min(24*60, Math.ceil(maxM/60 + 1) * 60)
 }
 async function forceLayout(){ await nextTick(); window.dispatchEvent(new Event('resize')) }
 
-/* ---------- API ---------- */
+/* ---------- API: slots ---------- */
 async function fetchAllTimeSlotsPage(page=1){
   const res = await fetch(`${API_BASE}/time_table/get_all_time_slots?page=${page}`, { headers:{Accept:'application/json'} })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -107,34 +120,79 @@ async function fetchAllTimeSlots(): Promise<APISlot[]>{
   }
   return all
 }
-async function fetchStaff(){
-  const res = await fetch(`${API_BASE}/users/get_all_users?role=Staff`, { headers:{Accept:'application/json'} })
+
+/* ---------- API: groups & semesters (for filter dropdowns) ---------- */
+async function fetchGroups(){
+  const res = await fetch(`${API_BASE}/groups/get_all_groups`, { headers:{Accept:'application/json'} })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const json = await res.json() as StaffListResponse
-  const list = Array.isArray(json?.users?.data) ? json.users.data : []
-  staffOptions.value = list
-    .filter(u => (u.roles || []).some(r => r.role_key === 'Staff'))
-    .map(u => ({ id: u.id, name: u.name }))
+  const json:any = await res.json()
+  const list = Array.isArray(json?.groups?.data) ? json.groups.data : []
+  groupOptions.value = list.map((g:any)=>({ id:g.id, name:g.name })).sort((a,b)=>a.name.localeCompare(b.name))
+}
+async function fetchSemesters(){
+  const res = await fetch(`${API_BASE}/managements/get_all_semesters`, { headers:{Accept:'application/json'} })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const json:any = await res.json()
+  const list = Array.isArray(json?.semesters?.data) ? json.semesters.data : []
+  semesterOptions.value = list
+    .map((s:any)=>({ id:s.id, name:s.semester_key || `Semester ${s.semester_number}` }))
     .sort((a,b)=>a.name.localeCompare(b.name))
 }
-async function fetchRooms(){
-  const res = await fetch(`${API_BASE}/locations/get_all_locations`, { headers:{Accept:'application/json'} })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const json = await res.json() as LocationsResponse
-  const list = Array.isArray(json?.locations?.data) ? json.locations.data : []
-  roomOptions.value = list.map(l=>({ id:l.id, name:l.name })).sort((a,b)=>a.name.localeCompare(b.name))
+
+/* ---------- API: time tables (filtered list for dropdown) ---------- */
+async function fetchTimeTablesFiltered(groupId:number|null, semesterId:number|null){
+  const params = new URLSearchParams()
+  if (groupId != null)    params.append('group_id', String(groupId))
+  if (semesterId != null) params.append('semester_id', String(semesterId))
+  let url = `${API_BASE_TABLES}/time_table/get_all_time_table${params.toString() ? `?${params.toString()}` : ''}`
+
+  // Endpoint returns paginated object; collect all pages if needed.
+  const items: Array<{ id:number; name:string }> = []
+  let guard = 0
+  while (url && guard < 50){
+    const res = await fetch(url, { headers:{Accept:'application/json'} })
+    if (!res.ok) throw new Error(`TTABLES ${res.status}`)
+    const json = await res.json() as TimeTablesResponse
+    items.push(...((json?.time_tables?.data || []).map(t => ({ id:t.id, name:t.name }))))
+    // If the API ever adds pagination here, support it; otherwise this will be null.
+    // @ts-ignore
+    url = (json?.time_tables?.next_page_url || null)
+    guard++
+  }
+  return items
+}
+
+async function refreshTimeTables(){
+  try{
+    // Try filtered first
+    const filtered = await fetchTimeTablesFiltered(filterGroupId.value, filterSemesterId.value)
+    if (!filtered.length){
+      showNotification('No time tables match these filters.', 'error')
+    }
+    timeTableOptions.value = filtered.sort((a,b)=>a.name.localeCompare(b.name))
+  }catch(e:any){
+    // Graceful fallback: try unfiltered to avoid blank UI and 404 splash
+    const fallback = await fetchTimeTablesFiltered(null, null)
+    timeTableOptions.value = fallback.sort((a,b)=>a.name.localeCompare(b.name))
+    const code = String(e?.message || '')
+    error.value = code.startsWith('TTABLES') ? `Could not fetch filtered time tables (${code.replace('TTABLES ','')}). Showing all.` : 'Failed to fetch filtered time tables. Showing all.'
+  }
+
+  // Maintain or pick a selection
+  if (!timeTableOptions.value.length){
+    selectedTimeTableId.value = null
+  }else if (!timeTableOptions.value.some(t => t.id === selectedTimeTableId.value)){
+    selectedTimeTableId.value = timeTableOptions.value[0].id
+  }
 }
 
 /* ---------- Build events from API ---------- */
 function buildEventsFromSlots(slots: APISlot[]){
   const events: CalEvent[] = []
-  const tables = new Map<number,string>()
   for (const s of slots){
     let start_time = '08:00:00', end_time = '09:00:00'
     try{ const j = JSON.parse(s.time_slot||'{}'); start_time = j.start_time || start_time; end_time = j.end_time || end_time }catch{}
     const { start, end } = slotToDates(s.time_slot_date, start_time, end_time)
-    const ttName = s.time_table?.name
-    if (s.time_table_id && ttName) tables.set(s.time_table_id, ttName)
     events.push({
       id: s.id,
       title: (s.remark && s.remark.trim()) || 'Untitled',
@@ -144,20 +202,13 @@ function buildEventsFromSlots(slots: APISlot[]){
       roomId: s.location_id ?? undefined,
       roomName: s.location?.name ?? '',
       timeTableId: s.time_table_id,
-      timeTableName: ttName
+      timeTableName: s.time_table?.name
     })
-  }
-  // fill filter options
-  timeTableOptions.value = Array.from(tables, ([id,name]) => ({ id, name })).sort((a,b)=>a.name.localeCompare(b.name))
-  if (selectedTimeTableId.value == null && timeTableOptions.value.length){
-    // prefer something human (try "Updated time table"), else first
-    const prefer = timeTableOptions.value.find(x => /updated time table/i.test(x.name)) || timeTableOptions.value[0]
-    selectedTimeTableId.value = prefer.id
   }
   return events
 }
 
-/* ---------- CRUD helpers ---------- */
+/* ---------- CRUD helpers for slots ---------- */
 function toYMD(date: Date){
   const y=date.getFullYear(), m=String(date.getMonth()+1).padStart(2,'0'), d=String(date.getDate()).padStart(2,'0')
   return `${y}-${m}-${d}`
@@ -210,7 +261,6 @@ const filteredEvents = computed(() =>
 )
 watch([filteredEvents], async () => {
   const evts = filteredEvents.value
-  // initial date jumps to earliest in the table
   const first = evts.slice().sort((a,b)=>+a.start - +b.start)[0]
   initialDate.value = first ? new Date(first.start) : new Date()
   widenCalendarWindow(evts)
@@ -294,7 +344,6 @@ async function saveEditor(){
   if (!draft.value.roomId){ formError.value = 'Please choose a room.'; return }
   if (draft.value.end <= draft.value.start){ formError.value = 'End time must be after start time.'; return }
 
-  // local overlap check (same room & same day inside selected table)
   const sameDay = (a:Date,b:Date)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()
   const overlaps = (as:Date,ae:Date,bs:Date,be:Date)=> as<be && bs<ae
   const hit = filteredEvents.value.find(ev =>
@@ -314,7 +363,7 @@ async function saveEditor(){
       showNotification('Time slot created.', 'success')
     }
     showEditor.value = false; draft.value = null
-    await load() // refetch everything, filter reapplied automatically
+    await load()
   }catch(e:any){
     const msg = e?.message || (isEditing.value ? 'Failed to update time slot' : 'Failed to create time slot')
     formError.value = msg; showNotification(msg, 'error')
@@ -357,15 +406,40 @@ async function onEventDelete(ev: CalEvent){
   }
 }
 
-/* ---------- Load ---------- */
+/* ---------- Loaders ---------- */
+async function fetchStaff(){
+  const res = await fetch(`${API_BASE}/users/get_all_users?role=Staff`, { headers:{Accept:'application/json'} })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const json = await res.json() as StaffListResponse
+  const list = Array.isArray(json?.users?.data) ? json.users.data : []
+  staffOptions.value = list
+    .filter(u => (u.roles || []).some(r => r.role_key === 'Staff'))
+    .map(u => ({ id: u.id, name: u.name }))
+    .sort((a,b)=>a.name.localeCompare(b.name))
+}
+async function fetchRooms(){
+  const res = await fetch(`${API_BASE}/locations/get_all_locations`, { headers:{Accept:'application/json'} })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const json = await res.json() as LocationsResponse
+  const list = Array.isArray(json?.locations?.data) ? json.locations.data : []
+  roomOptions.value = list.map(l=>({ id:l.id, name:l.name })).sort((a,b)=>a.name.localeCompare(b.name))
+}
+
+watch([filterGroupId, filterSemesterId], async () => {
+  loading.value = true
+  await refreshTimeTables()
+  loading.value = false
+})
+
 async function load(){
   loading.value = true; error.value = null
   try{
-    await Promise.all([fetchStaff(), fetchRooms()])
-    const slots = await fetchAllTimeSlots()
+    await Promise.all([fetchStaff(), fetchRooms(), fetchGroups(), fetchSemesters()])
+    await refreshTimeTables() // sets timeTableOptions + selectedTimeTableId
+
+    const slots = await fetchAllTimeSlots() // we always load all slots; we display only selected table below
     allEvents.value = buildEventsFromSlots(slots)
 
-    // pick initial date/time range for selected table
     const evts = filteredEvents.value
     const first = evts.slice().sort((a,b)=>+a.start - +b.start)[0]
     initialDate.value = first ? new Date(first.start) : new Date()
@@ -376,22 +450,106 @@ async function load(){
     allEvents.value = []
   }finally{ loading.value = false }
 }
+
+/* ---------- Time table create/delete ---------- */
+const showCreateTable = ref(false)
+const newTableName = ref('Time Slot for GIC Internship')
+const newTableDesc = ref('Time table for group Internship.')
+const newTableGroupId = ref<number | null>(null)
+
+async function createTimeTable(name:string, description:string, groupId:number){
+  const res = await fetch(`${API_BASE_TABLES}/time_table/create_new_time_table`, {
+    method:'POST', headers:{ 'Content-Type':'application/json', Accept:'application/json' },
+    body: JSON.stringify({ name, description, group_id: groupId })
+  })
+  const txt = await res.text(); let json:any = {}; try{ json = JSON.parse(txt) }catch{}
+  if (!res.ok) throw new Error(json?.message || `HTTP ${res.status}`)
+  const newId = json?.time_table?.id ?? json?.data?.id ?? json?.id
+  const newName = json?.time_table?.name ?? json?.data?.name ?? name
+  if (typeof newId === 'number'){
+    const exists = timeTableOptions.value.some(t => t.id === newId)
+    if (!exists) timeTableOptions.value.push({ id:newId, name:newName })
+    selectedTimeTableId.value = newId
+  }
+  showNotification('Time table created.', 'success')
+}
+
+async function deleteTimeTable(tableId:number){
+  const res = await fetch(`${API_BASE_TABLES}/time_table/remove_time_table/${tableId}`, {
+    method:'DELETE', headers:{ Accept:'application/json' }
+  })
+  const txt = await res.text(); let json:any = {}; try{ json = JSON.parse(txt) }catch{}
+  if (!res.ok) throw new Error(json?.message || `HTTP ${res.status}`)
+  showNotification('Time table deleted.', 'success')
+  timeTableOptions.value = timeTableOptions.value.filter(t => t.id !== tableId)
+  if (selectedTimeTableId.value === tableId) selectedTimeTableId.value = timeTableOptions.value[0]?.id ?? null
+}
+
+async function doCreateTable(){
+  if (!newTableName.value.trim() || newTableGroupId.value == null){
+    showNotification('Name and Group are required.', 'error'); return
+  }
+  try{
+    await createTimeTable(newTableName.value.trim(), newTableDesc.value.trim(), Number(newTableGroupId.value))
+    showCreateTable.value = false
+    await refreshTimeTables()
+  }catch(e:any){
+    showNotification(e?.message || 'Failed to create time table', 'error')
+  }
+}
+async function doDeleteTable(){
+  const id = selectedTimeTableId.value
+  if (!id){ showNotification('No time table selected.', 'error'); return }
+  try{
+    await deleteTimeTable(id)
+    await refreshTimeTables()
+  }catch(e:any){
+    showNotification(e?.message || 'Failed to delete time table', 'error')
+  }
+}
+
 onMounted(load)
 </script>
 
 <template>
-  <div class="p-4 space-y-3">
-    <div class="flex items-center gap-3">
-      <h2 class="text-3xl font-bold">Time Table</h2>
+  <div class="p-4 space-y-4">
+    <h2 class="text-3xl font-bold">Time Table</h2>
 
-      <div class="ml-auto flex items-center gap-3">
-        <label class="text-sm text-gray-600">Time table</label>
-        <select v-model.number="selectedTimeTableId" class="border rounded px-3 py-2 text-sm min-w-[18rem]">
+    <!-- Filters row (labels above controls) -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">Time table</label>
+        <select v-model.number="selectedTimeTableId"
+                class="border rounded px-3 py-2 text-sm w-full"
+                :disabled="loading || !timeTableOptions.length">
           <option v-for="t in timeTableOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
         </select>
-        <button class="text-sm underline" :disabled="loading" @click="load">
-          {{ loading ? 'Loading…' : 'Reload' }}
-        </button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">Group</label>
+        <select class="border rounded px-3 py-2 text-sm w-full"
+                :disabled="loading"
+                v-model="filterGroupId">
+          <option :value="null">(all groups)</option>
+          <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.name }}</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">Semester</label>
+        <select class="border rounded px-3 py-2 text-sm w-full"
+                :disabled="loading"
+                v-model="filterSemesterId">
+          <option :value="null">(all semesters)</option>
+          <option v-for="s in semesterOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
+        </select>
+      </div>
+
+      <div class="flex gap-2 justify-end">
+        <button class="px-3 py-2 rounded border" @click="showCreateTable = true" :disabled="loading">New time table</button>
+        <button class="px-3 py-2 rounded border text-red-600" @click="doDeleteTable" :disabled="loading || !selectedTimeTableId">Delete current</button>
+        <button class="px-3 py-2 rounded underline" :disabled="loading" @click="filterGroupId=null; filterSemesterId=null">Clear</button>
       </div>
     </div>
 
@@ -439,9 +597,37 @@ onMounted(load)
       </template>
     </vue-cal>
 
-    <div v-if="!loading && !filteredEvents.length" class="text-sm text-gray-500">No events for this time table.</div>
+    <div v-if="!loading && !filteredEvents.length" class="text-sm text-gray-500">No events for this selection.</div>
 
-    <!-- Create/Edit dialog -->
+    <!-- Create time table dialog -->
+    <div v-if="showCreateTable" class="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
+      <div class="bg-white rounded-lg shadow-lg p-5 w-full max-w-xl space-y-4">
+        <div class="text-xl font-semibold">Create Time Table</div>
+        <div class="grid gap-3">
+          <div>
+            <label class="block text-sm mb-1">Name</label>
+            <input v-model="newTableName" class="border rounded px-3 py-2 w-full" placeholder="Time Slot for GIC Internship" />
+          </div>
+          <div>
+            <label class="block text-sm mb-1">Description</label>
+            <input v-model="newTableDesc" class="border rounded px-3 py-2 w-full" placeholder="Time table for group Internship." />
+          </div>
+          <div>
+            <label class="block text-sm mb-1">Group</label>
+            <select v-model.number="newTableGroupId" class="border rounded px-3 py-2 w-full">
+              <option :value="null">(pick a group)</option>
+              <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.name }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button class="px-3 py-2 rounded border" @click="showCreateTable=false">Cancel</button>
+          <button class="px-3 py-2 rounded bg-blue-600 text-white" @click="doCreateTable">Create</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create/Edit slot dialog -->
     <div v-if="showEditor" class="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
       <div class="bg-white rounded-lg shadow-lg p-5 w-full max-w-xl space-y-4">
         <div class="text-xl font-semibold">{{ isEditing ? 'Edit' : 'Create' }} Time Slot</div>
@@ -483,9 +669,9 @@ onMounted(load)
 </template>
 
 <style scoped>
-/* Calendar container: own scroll area so you can see all hours */
+/* Calendar container */
 :deep(.timetable-cal.vuecal){
-  height: calc(100vh - 120px);
+  height: calc(100vh - 180px);
   border-radius: 12px;
   border: 1px solid #e5e7eb;
   background: #fff;
@@ -493,12 +679,13 @@ onMounted(load)
 
 /* Allow VueCal’s internal scroller; remove horizontal hour grid lines (keep left labels) */
 :deep(.vuecal__view){ overflow: auto !important; }
-:deep(.vuecal__bg .vuecal__cell){ border-bottom: none !important; }   /* remove hour lines */
-:deep(.vuecal__time-column .vuecal__time-cell){ border-bottom: none !important; } /* remove ticks */
+:deep(.vuecal__bg .vuecal__cell){ border-bottom: none !important; }
+:deep(.vuecal__time-column .vuecal__time-cell){ border-bottom: none !important; }
 :deep(.vuecal__now-line), :deep(.vuecal__now-label){ display:none!important; }
 
-/* Make hour rows tall AND make events have a comfortable minimum height */
-
+/* Sizing */
+:deep(.vuecal__time-cell){ height: 40px !important; }
+:deep(.vuecal__event){ min-height: 120px !important; }
 
 /* Card styling */
 :deep(.vuecal__event){
@@ -510,41 +697,23 @@ onMounted(load)
   margin-top: 0 !important;
   box-sizing: border-box;
 }
-/* 1h ≈ 112px so cards feel roomier */
-:deep(.vuecal__time-cell){
-  height: 40px !important;
-}
-
-/* Make every event card a bit taller (was 96px) */
-:deep(.vuecal__event){
-  min-height: 120px !important;
-}
-
-/* Keep the body visible if it’s close to the min height */
-.event-card{
-  padding: 12px 14px;          /* tiny bump so meta lines breathe */
-  grid-template-rows: auto auto 1fr;
-}
-.event-body{
-  overflow: auto;               /* scroll if it ever overflows */
-}
-
-:deep(.vuecal__event:hover){
-  transform: translateY(-1px);
-  box-shadow: 0 10px 24px rgba(17,24,39,.08);
-  border-color: rgba(31,41,55,.06);
-}
-:deep(.vuecal__event.event-blue){ background:#eef4ff; border-color:#c7d2fe; }
-
 .event-card{
   height: 100%;
   padding: 10px 12px;
   display: grid;
-  grid-template-rows: auto auto 1fr; /* title, time, scrollable body */
+  grid-template-rows: auto auto 1fr;
   gap: 4px;
   font-size: 13px;
   line-height: 1.28;
   min-height: 0;
+  background:#eef4ff;
+  border: 1px solid #c7d2fe;
+  border-radius: 14px;
+}
+:deep(.vuecal__event:hover){
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(17,24,39,.08);
+  border-color: rgba(31,41,55,.06);
 }
 .event-title{ font-weight: 800; font-size: 14px; }
 .event-time{ opacity:.85; font-size: 12.5px; }
