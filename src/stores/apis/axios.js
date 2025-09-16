@@ -1,8 +1,8 @@
 import axios from 'axios';
 
-// Prefer explicit env everywhere; fall back to dev proxy only in DEV
-const API_BASE_URL = import.meta.env.DEV 
-  ? '/api' // Development proxy
+// Prefer explicit env; fall back to dev proxy only in DEV
+const API_BASE_URL = import.meta.env.DEV
+  ? '/api'                  // Development proxy
   : 'https://api.rtc-bb.camai.kh/api'; // Production direct URL
 
 console.log('🌐 API Base URL:', API_BASE_URL || '(not set)');
@@ -17,12 +17,11 @@ const api = axios.create({
   },
 });
 
-// Endpoints that must NOT send a Bearer token
-const SKIP_AUTH = ['/auth/login', '/auth/register'];
+// 🔧 Only skip login (register requires auth on your server)
+const SKIP_AUTH = ['/auth/login'];
 
 api.interceptors.request.use(
   (config) => {
-    // Attach token from either storage (rememberMe -> localStorage, session -> sessionStorage)
     const ls = localStorage.getItem('auth_token');
     const ss = sessionStorage.getItem('auth_token');
     const token = ls || ss;
@@ -30,23 +29,18 @@ api.interceptors.request.use(
     const url = `${config.baseURL || ''}${config.url || ''}`;
     console.log(`🚀 API Request: ${config.method?.toUpperCase()} ${url}`);
 
-    const needsAuth = token && !SKIP_AUTH.some((p) => (config.url || '').includes(p));
-    if (needsAuth) {
+    if (token && !SKIP_AUTH.some((p) => (config.url || '').includes(p))) {
       config.headers.Authorization = `Bearer ${token}`;
       console.log('🔑 Added Bearer token to request');
     }
 
-    // If sending FormData, let the browser set Content-Type with boundary
+    // Let browser set boundary for FormData
     if (config.data instanceof FormData) {
       delete config.headers['Content-Type'];
     }
-
     return config;
   },
-  (error) => {
-    console.error('❌ Request Error:', error);
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
 api.interceptors.response.use(
@@ -55,13 +49,7 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
-    const status = error.response?.status;
-    const data = error.response?.data;
-    console.error('❌ Response Error:', status, data);
-
-    // Optional: handle 401 globally (e.g., redirect to login)
-    // if (status === 401) { /* … */ }
-
+    console.error('❌ Response Error:', error.response?.status, error.response?.data);
     return Promise.reject(error);
   }
 );
