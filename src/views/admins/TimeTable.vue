@@ -512,7 +512,7 @@ onMounted(load)
 }
 /* 1h ≈ 112px so cards feel roomier */
 :deep(.vuecal__time-cell){
-  height: 120px !important;
+  height: 40px !important;
 }
 
 /* Make every event card a bit taller (was 96px) */
