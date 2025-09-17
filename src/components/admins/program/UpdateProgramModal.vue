@@ -8,70 +8,40 @@
           <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-gray-200 text-gray-700 text-xs font-bold">i</span>
           <h3 class="font-semibold">Program Information</h3>
         </div>
-
+        <!-- program info section -->
         <div class="px-4 py-4">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <!-- Program Code + Suggest -->
-            <div class="flex flex-col">
-              <label class="text-sm font-medium mb-1">Program Code</label>
-              <div class="flex gap-2">
-                <input
-                  v-model="form.program_code"
-                  type="text"
-                  placeholder="e.g. BSE25-001"
-                  class="h-10 rounded-2xl border px-3 outline-none focus:ring-2 focus:ring-[#235AA6] flex-1"
-                />
-                <button
-                  v-if="!form.program_code?.trim()"
-                  type="button"
-                  @click="applySuggestedCode()"
-                  :disabled="suggesting || !form.program_name.trim()"
-                  class="whitespace-nowrap rounded-xl bg-gray-900 text-white px-3 py-2 text-sm font-semibold hover:bg-black disabled:opacity-60"
-                  title="Suggest a code based on the program name"
-                >
-                  {{ suggesting ? '...' : 'Suggest' }}
-                </button>
-              </div>
-              <p v-if="suggestedCode && suggestedCode !== form.program_code" class="text-xs text-gray-500 mt-1">
-                Suggested:
-                <button type="button" class="underline" @click.prevent="form.program_code = suggestedCode">
-                  {{ suggestedCode }}
-                </button>
-              </p>
-            </div>
-
-            <!-- Program Name -->
-            <div class="flex flex-col">
+          <!-- 6-col layout for precise widths -->
+          <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+            <!-- Program Name (4/6) -->
+            <div class="flex flex-col md:col-span-4">
               <label class="text-sm font-medium mb-1">Program Name</label>
               <input
                 v-model="form.program_name"
                 type="text"
                 placeholder="Enter Program Name"
-                class="h-10 rounded-2xl border px-3 outline-none focus:ring-2 focus:ring-[#235AA6]"
+                class="h-10 w-full rounded-2xl border px-3 outline-none focus:ring-2 focus:ring-[#235AA6]"
               />
               <p v-if="errors.program_name" class="text-red-600 text-sm mt-1">{{ errors.program_name }}</p>
             </div>
 
-            <!-- Degree Level -->
-            <div class="flex flex-col">
+            <!-- Degree Level (2/6) -->
+            <div class="flex flex-col md:col-span-2">
               <label class="text-sm font-medium mb-1">
                 Degree Level <span class="text-red-600">*</span>
               </label>
               <select
                 v-model="form.degree_level"
                 required
-                class="h-10 rounded-2xl border px-3 outline-none bg-white focus:ring-2 focus:ring-[#235AA6]"
+                class="h-10 w-full rounded-2xl border px-3 outline-none bg-white focus:ring-2 focus:ring-[#235AA6]"
               >
                 <option value="">Select degree level</option>
-                <option v-for="opt in degreeOptions" :key="opt.value" :value="opt.value">
-                  {{ opt.label }}
-                </option>
+                <option v-for="opt in degreeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
               </select>
               <p v-if="errors.degree_level" class="text-red-600 text-sm mt-1">{{ errors.degree_level }}</p>
             </div>
 
-            <!-- Duration -->
-            <div class="flex flex-col">
+            <!-- Duration (2/6) -->
+            <div class="flex flex-col md:col-span-2">
               <label class="text-sm font-medium mb-1">
                 Duration (years) <span class="text-red-600">*</span>
               </label>
@@ -79,112 +49,126 @@
                 v-model.number="form.duration_years"
                 type="number" min="1"
                 placeholder="Enter Duration"
-                class="h-10 rounded-2xl border px-3 outline-none focus:ring-2 focus:ring-[#235AA6]"
+                class="h-10 w-full rounded-2xl border px-3 outline-none focus:ring-2 focus:ring-[#235AA6]"
                 required
               />
               <p v-if="errors.duration_years" class="text-red-600 text-sm mt-1">{{ errors.duration_years }}</p>
             </div>
+
+            <!-- Department (4/6) — matches Program Name -->
+            <div class="flex flex-col md:col-span-4">
+              <label class="text-sm font-medium mb-1">
+                Department <span class="text-red-600">*</span>
+              </label>
+              <select
+                v-model="form.department_id"
+                class="h-10 w-full rounded-2xl border px-3 outline-none bg-white focus:ring-2 focus:ring-[#235AA6]"
+                :disabled="loadingDepartments"
+                required
+              >
+                <option value="">Select department…</option>
+                <option v-for="d in departments" :key="d.id" :value="String(d.id)">{{ d.department_name }}</option>
+              </select>
+              <p v-if="errors.department_id" class="text-red-600 text-sm mt-1">{{ errors.department_id }}</p>
+            </div>
           </div>
         </div>
+
+
+        <!-- program info section -->
       </section>
 
-      <!-- ============= Departments & Subjects (no accordion) ============= -->
+      <!-- ============= Subjects in Program ============= -->
       <section class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200 overflow-hidden">
         <div class="flex items-center justify-between px-4 py-3 border-b bg-gray-50">
           <div class="flex items-center gap-2">
             <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-gray-200 text-gray-700 text-xs font-bold">i</span>
-            <h3 class="font-semibold">Departments & Subjects</h3>
+            <h3 class="font-semibold">Subjects</h3>
           </div>
-          <button
-            type="button"
-            @click="addDepartmentSection"
-            class="inline-flex items-center gap-2 rounded-xl bg-[#235AA6] px-3 py-1.5 text-white font-semibold shadow hover:bg-[#1f4f93]"
-          >
-            <span class="text-xs leading-none">+</span>
-            <span class="text-xs">Add Department</span>
-          </button>
+
+          <!-- Add subject control -->
+          <div class="flex items-center gap-2">
+            <select
+              v-model="subjectToAdd"
+              class="h-9 rounded-xl border px-3 outline-none bg-white focus:ring-2 focus:ring-[#235AA6] min-w-[18rem]"
+              :disabled="addingSubject || loadingAllSubjects"
+              title="Select a subject to add"
+            >
+              <option value="">Select subject…</option>
+              <option
+                v-for="s in availableSubjects"
+                :key="s.id"
+                :value="String(s.id)"
+              >
+                {{ s.subject_code ? `${s.subject_code} — ${s.subject_name}` : s.subject_name }}
+              </option>
+            </select>
+
+            <button
+              type="button"
+              @click="addSubject()"
+              :disabled="!subjectToAdd || addingSubject"
+              class="inline-flex items-center gap-2 rounded-xl bg-[#235AA6] px-3 py-1.5 text-white font-semibold shadow hover:bg-[#1f4f93] disabled:opacity-60"
+            >
+              <span v-if="addingSubject" class="inline-block h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+              <span>{{ addingSubject ? 'Adding…' : '+ Add Subject' }}</span>
+            </button>
+          </div>
         </div>
 
-        <div class="px-4 py-4 space-y-3">
-          <div
-            v-for="(sec, idx) in sections"
-            :key="sec.id"
-            class="rounded-xl bg-white shadow-sm border border-gray-200"
-          >
-            <!-- Department row -->
-            <div class="flex items-center justify-between px-4 py-3">
-              <div class="flex items-center gap-3">
-                <label class="text-sm text-gray-700">Department</label>
-                <select
-                  v-model="sec.departmentId"
-                  @change="onDepartmentChanged(sec)"
-                  class="border-black border rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-black min-w-[16rem]"
-                >
-                  <option value="">Select department…</option>
-                  <option v-for="d in departments" :key="d.id" :value="String(d.id)">
-                    {{ d.name || d.department_name }}
-                  </option>
-                </select>
-              </div>
+        <div class="px-4 py-4">
+          <div class="overflow-x-auto border rounded-lg">
+            <table class="min-w-full text-sm">
+              <thead>
+                <tr class="bg-gray-100 text-left">
+                  <th class="px-3 py-2 font-semibold w-24">ID</th>
+                  <th class="px-3 py-2 font-semibold">Subject</th>
+                  <th class="px-3 py-2 font-semibold w-20">Credit</th>
+                  <th class="px-3 py-2 font-semibold w-24">Hours</th>
+                  <th class="px-3 py-2 font-semibold w-24 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="loadingSubjectsInProgram">
+                  <td colspan="5" class="px-3 py-3 text-center text-gray-500">Loading…</td>
+                </tr>
 
-              <div class="flex items-center gap-2">
-                <button
-                  type="button"
-                  class="p-2 rounded bg-red-600 hover:bg-red-700"
-                  @click.stop="removeDepartmentSection(idx)"
-                  title="Remove this department section"
-                >
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
-                    <path d="M6 6l12 12M18 6L6 18" stroke="white" stroke-width="2" stroke-linecap="round"/>
-                  </svg>
-                </button>
-              </div>
-            </div>
+                <tr v-else-if="subjectsInProgram.length === 0">
+                  <td colspan="5" class="px-3 py-3 text-center text-gray-500 italic">No subjects in this program.</td>
+                </tr>
 
-            <!-- Semester 1 -->
-            <div class="px-5 pb-5 pt-0 space-y-2">
-              <div class="flex justify-between items-center">
-                <div class="text-xs text-gray-700 font-medium">Semester 1</div>
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1 rounded bg-gray-800 text-white text-xs px-2 py-1 hover:bg-black"
-                  @click="addRow(sec.sem1)"
-                  :disabled="!sec.departmentId"
-                  title="Add subject"
-                >
-                  + Add Subject
-                </button>
-              </div>
-              <PickerTable
-                :rows="sec.sem1"
-                :subjects="subjectsByDept[sec.departmentId] || []"
-                @remove="(i) => sec.sem1.splice(i,1)"
-                @subject-change="(p) => onSubjectPicked(sec, 'sem1', p)"
-              />
-            </div>
-
-            <!-- Semester 2 -->
-            <div class="px-5 pb-5 pt-0 space-y-2">
-              <div class="flex justify-between items-center">
-                <div class="text-xs text-gray-700 font-medium">Semester 2</div>
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1 rounded bg-gray-800 text-white text-xs px-2 py-1 hover:bg-black"
-                  @click="addRow(sec.sem2)"
-                  :disabled="!sec.departmentId"
-                  title="Add subject"
-                >
-                  + Add Subject
-                </button>
-              </div>
-              <PickerTable
-                :rows="sec.sem2"
-                :subjects="subjectsByDept[sec.departmentId] || []"
-                @remove="(i) => sec.sem2.splice(i,1)"
-                @subject-change="(p) => onSubjectPicked(sec, 'sem2', p)"
-              />
-            </div>
+                <tr v-for="sub in subjectsInProgram" :key="sub.id" class="border-t">
+                  <td class="px-3 py-2">#{{ sub.id }}</td>
+                  <td class="px-3 py-2">
+                    <div class="font-medium">
+                      {{ sub.subject_code ? `${sub.subject_code} — ${sub.subject_name}` : sub.subject_name }}
+                    </div>
+                    <div class="text-xs text-gray-500" v-if="sub.description">{{ sub.description }}</div>
+                  </td>
+                  <td class="px-3 py-2">{{ sub.credit ?? '—' }}</td>
+                  <td class="px-3 py-2">{{ sub.total_hours ?? sub.practice_hours ?? '—' }}</td>
+                  <td class="px-3 py-2">
+                    <div class="flex justify-end">
+                      <button
+                        type="button"
+                        class="rounded bg-red-600 hover:bg-red-700 text-white px-2 py-1"
+                        :disabled="removingIds.has(sub.id)"
+                        @click="removeSubject(sub.id)"
+                        :title="removingIds.has(sub.id) ? 'Removing…' : 'Remove subject from program'"
+                      >
+                        {{ removingIds.has(sub.id) ? '…' : 'Remove' }}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
+
+          <!-- small helper -->
+          <p v-if="subjectMessage" class="text-xs mt-2" :class="subjectOk ? 'text-green-700' : 'text-red-600'">
+            {{ subjectMessage }}
+          </p>
         </div>
       </section>
     </div>
@@ -217,447 +201,207 @@
 </template>
 
 <script setup>
-import { ref, watch, computed, onMounted, h, defineComponent } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import axios from 'axios'
 
-/* ---------- utils ---------- */
-const S = v => String(v ?? '')
-const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`
-const JSON_BASE = 'http://localhost:3000'
-
-/* ---------- Subject picker table ---------- */
-const PickerTable = defineComponent({
-  name: 'PickerTable',
-  props: {
-    rows: { type: Array, required: true },
-    subjects: { type: Array, required: true },
-  },
-  emits: ['remove', 'subject-change'],
-  setup(props, { emit }) {
-    return () =>
-      h('div', { class: 'overflow-x-auto border rounded-lg' }, [
-        h('table', { class: 'min-w-full text-sm' }, [
-          h('thead', null, [
-            h('tr', { class: 'text-left bg-gray-100' }, [
-              h('th', { class: 'px-3 py-2 font-semibold w-72' }, 'Subject'),
-              h('th', { class: 'px-3 py-2 font-semibold w-24' }, 'Credit'),
-              h('th', { class: 'px-3 py-2 font-semibold w-24' }, 'Hour'),
-              h('th', { class: 'px-3 py-2 font-semibold w-16' }, ''),
-            ]),
-          ]),
-          h('tbody', null, [
-            ...(props.rows.length
-              ? props.rows.map((r, i) =>
-                  h('tr', { class: 'border-t', key: i }, [
-                    h('td', { class: 'px-3 py-2' }, [
-                      h('select', {
-                        class: 'w-full border rounded px-2 py-2 bg-white focus:ring-2 focus:ring-black',
-                        value: r.subjectId || '',
-                        onChange: (e) => emit('subject-change', { index: i, value: e.target.value }),
-                      }, [
-                        h('option', { value: '' }, 'Select subject…'),
-                        ...props.subjects.map(s => h('option', { key: s.id, value: s.id }, s.name)),
-                      ])
-                    ]),
-                    h('td', { class: 'px-3 py-2' }, r.credit ?? ''),
-                    h('td', { class: 'px-3 py-2' }, r.hour ?? ''),
-                    h('td', { class: 'px-3 py-2 text-right' }, [
-                      h('button', {
-                        type: 'button',
-                        class: 'rounded bg-red-600 hover:bg-red-700 text-white px-2 py-1',
-                        onClick: (e) => { e.stopPropagation?.(); emit('remove', i) }
-                      }, 'Remove')
-                    ]),
-                  ])
-                )
-              : [
-                  h('tr', { key: 'empty' }, [
-                    h('td', { class: 'px-3 py-3 text-center text-gray-500 italic', colSpan: 4 }, 'No subjects'),
-                  ]),
-                ]),
-          ]),
-        ]),
-      ])
-  },
-})
+/** Bases: map these to your environments */
+const API_BASE = '/api'        // == {{base_url}}
+const API_BASE_TABLES = '/api' // == {{base_url2}}
 
 /* ---------- props / emits ---------- */
 const props = defineProps({ program: { type: Object, required: true } })
 const emit = defineEmits(['success', 'cancel'])
 
-/* ---------- form (top) ---------- */
-const BASE_DEGREE_OPTIONS = [
-  { label: 'Bachelor',      value: 'Bachelor' },
+/* ---------- form ---------- */
+const degreeOptions = [
+  { label: 'Bachelor', value: 'Bachelor' },
   { label: 'High Bachelor', value: 'High Bachelor' },
-  { label: 'Master',        value: 'Master' },
-  { label: 'PhD',           value: 'PhD' }
+  { label: 'Master', value: 'Master' },
+  { label: 'PhD', value: 'PhD' },
 ]
-const loading = ref(false)
-const errors = ref({})
-const suggestedCode = ref('')
-const suggesting = ref(false)
-
 const form = ref({
   program_code: '',
   program_name: '',
   degree_level: '',
   duration_years: 1,
+  department_id: '',
 })
+const errors = ref({})
+const loading = ref(false)
 
-/* ---------- catalogs ---------- */
+/* ---------- departments ---------- */
 const departments = ref([])
-const subDepartmentsAll = ref([])
-const programSubDepartmentsAll = ref([])
-const programSubjectsAll = ref([])
-const subjectsAll = ref([])
-const programSnapshot = ref(null)
-const attachedDeptIds = ref([])
+const loadingDepartments = ref(false)
 
-/* ---------- derived ---------- */
-const subjectsByDept = ref({})
+/* ---------- subjects ---------- */
+const subjectsInProgram = ref([])   // GET get_all_subject_in_program/:id
+const loadingSubjectsInProgram = ref(false)
 
-/* ---------- UI sections ---------- */
-const sections = ref([])
-function addDepartmentSection(){ sections.value.push({ id: uid(), departmentId: '', sem1: [], sem2: [] }) }
-function removeDepartmentSection(idx){ sections.value.splice(idx, 1) }
-function addRow(target){ target.push({ subjectId: '', name: '', credit: null, hour: null }) }
+const allSubjects = ref([])         // GET get_all_subjects
+const loadingAllSubjects = ref(false)
 
-/* ---------- code suggestion ---------- */
-function acronymFromName(name = '') {
-  if (!name.trim()) return 'PRG'
-  const cleaned = name.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
-  const stop = new Set(['and','of','in','for','the','with','&'])
-  const parts = cleaned.split(' ').filter(w => !stop.has(w.toLowerCase()))
-  let ac
-  if (parts.length >= 2) ac = parts.map(w => w[0]).join('').toUpperCase()
-  else {
-    const w = parts[0] || 'PRG'
-    ac = w.replace(/[aeiou]/gi, '').slice(0,4).toUpperCase()
-    if (ac.length < 2) ac = w.slice(0,4).toUpperCase()
-  }
-  return ac.slice(0,4)
-}
-function yytwo(){ return String(new Date().getFullYear()).slice(-2) }
-async function buildSuggestedCode(name) {
-  if (!name?.trim()) return ''
-  const prefix = `${acronymFromName(name)}${yytwo()}`
-  let n = 1
-  return `${prefix}-${String(n).padStart(3, '0')}`
-}
-async function applySuggestedCode() {
-  if (form.value.program_code?.trim()) return
-  suggesting.value = true
-  try {
-    suggestedCode.value = await buildSuggestedCode(form.value.program_name)
-    if (suggestedCode.value) form.value.program_code = suggestedCode.value
-  } finally { suggesting.value = false }
-}
+const subjectToAdd = ref('')
+const addingSubject = ref(false)
+const removingIds = ref(new Set())
+const subjectMessage = ref('')
+const subjectOk = ref(false)
 
 /* ---------- computed ---------- */
-const degreeOptions = computed(() => {
-  const current = form.value.degree_level
-  const exists = BASE_DEGREE_OPTIONS.some(o => o.value === current)
-  return exists || !current ? BASE_DEGREE_OPTIONS : [...BASE_DEGREE_OPTIONS, { label: current, value: current }]
+const canSubmit = computed(() => {
+  return !!form.value.degree_level &&
+         Number(form.value.duration_years) >= 1 &&
+         !!form.value.department_id
 })
-const canSubmit = computed(() => !!form.value.degree_level && Number(form.value.duration_years) >= 1)
 
-/* ---------- subjectsByDept ---------- */
-function rebuildSubjectsByDept() {
-  const byDept = {}
-  subDepartmentsAll.value.forEach(sd => {
-    const deptId = S(sd.departmentId)
-    if (!byDept[deptId]) byDept[deptId] = []
-  })
+const availableSubjects = computed(() => {
+  const present = new Set(subjectsInProgram.value.map(s => String(s.id)))
+  return allSubjects.value.filter(s => !present.has(String(s.id)))
+})
 
-  const push = (deptId, subj) => {
-    const arr = byDept[deptId] || (byDept[deptId] = [])
-    const sid = S(subj.id)
-    if (!arr.some(x => S(x.id) === sid)) {
-      arr.push({
-        id: sid,
-        name: subj.subject_name ?? subj.name ?? subj.title ?? '',
-        credit: Number(subj.credit ?? 0),
-        hour: Number(subj.total_hours ?? subj.totalHours ?? subj.hour ?? 0),
-      })
-    }
-  }
-
-  subjectsAll.value.forEach(subj => {
-    const sd = subDepartmentsAll.value.find(x => S(x.id) === S(subj.sub_department_id ?? subj.subDepartmentId))
-    if (sd) push(S(sd.departmentId), subj)
-  })
-
-  subDepartmentsAll.value.forEach(sd => {
-    const ids = Array.isArray(sd.subjectIds) ? sd.subjectIds : []
-    ids.forEach(sid => {
-      const subj = subjectsAll.value.find(s => S(s.id) === S(sid))
-      if (subj) push(S(sd.departmentId), subj)
-    })
-  })
-
-  subjectsByDept.value = byDept
-}
-
-function materializeFromSubjectId(subjectId) {
-  const sid = S(subjectId)
-  const subj = subjectsAll.value.find(s => S(s.id) === sid)
-  return {
-    subjectId: sid,
-    name: subj ? (subj.subject_name ?? subj.name ?? subj.title ?? '') : '',
-    credit: subj ? Number(subj.credit ?? 0) : null,
-    hour: subj ? Number(subj.total_hours ?? subj.totalHours ?? subj.hour ?? 0) : null,
-  }
-}
-
-/* ---------- hydrate ---------- */
-function hydrateSections(program) {
-  const programId = S(program.id)
-  const sectionsByDept = {}
-
-  const snap = programSnapshot.value || {}
-  const snapSemByDept = Array.isArray(snap.semestersByDepartment) ? snap.semestersByDepartment : []
-  const snapDeptIds   = Array.isArray(snap.departmentIds) ? snap.departmentIds.map(S) : []
-
-  if (snapDeptIds.length || snapSemByDept.length) {
-    const allDeptIds = new Set([...snapDeptIds, ...snapSemByDept.map(e => S(e.departmentId))])
-    allDeptIds.forEach(did => { sectionsByDept[did] = { id: uid(), departmentId: did, sem1: [], sem2: [] } })
-
-    snapSemByDept.forEach(entry => {
-      const did = S(entry.departmentId)
-      const sec = sectionsByDept[did] || (sectionsByDept[did] = { id: uid(), departmentId: did, sem1: [], sem2: [] })
-      const sem1 = Array.isArray(entry.sem1) ? entry.sem1 : []
-      const sem2 = Array.isArray(entry.sem2) ? entry.sem2 : []
-      sec.sem1.push(...sem1.map(r => materializeFromSubjectId(r.subjectId ?? r)))
-      sec.sem2.push(...sem2.map(r => materializeFromSubjectId(r.subjectId ?? r)))
-    })
-  } else {
-    const pSubjects = programSubjectsAll.value.filter(ps => S(ps.programId) === programId)
-    pSubjects.forEach(ps => {
-      const sd = subDepartmentsAll.value.find(x => S(x.id) === S(ps.subDepartmentId))
-      if (!sd) return
-      const deptId = S(sd.departmentId)
-      const sec = sectionsByDept[deptId] || (sectionsByDept[deptId] = { id: uid(), departmentId: deptId, sem1: [], sem2: [] })
-      const row = materializeFromSubjectId(ps.subjectId)
-      ;(Number(ps.semester) === 1 ? sec.sem1 : sec.sem2).push(row)
-    })
-  }
-
-  sections.value = Object.values(sectionsByDept).length
-    ? Object.values(sectionsByDept)
-    : [{ id: uid(), departmentId: '', sem1: [], sem2: [] }]
-}
-
-/* ---------- data loaders ---------- */
-async function fetchDepartments() {
+/* ---------- loaders ---------- */
+async function loadDepartments() {
+  loadingDepartments.value = true
   try {
-    const res = await axios.get(`${JSON_BASE}/departments`, { params: { _limit: 2000, _: Date.now() } })
-    departments.value = Array.isArray(res.data)
-      ? res.data.map(d => ({ ...d, id: S(d.id), name: d.name ?? d.department_name }))
-      : []
-  } catch (err) {
-    console.error('❌ Failed to load departments (json-server):', err?.response?.data || err)
+    const r = await axios.get(`${API_BASE_TABLES}/managements/get_all_department`)
+    departments.value = Array.isArray(r?.data?.all_department) ? r.data.all_department : []
+  } catch (e) {
     departments.value = []
+    console.error('❌ Departments load failed:', e?.response?.data || e)
+  } finally {
+    loadingDepartments.value = false
   }
 }
-async function fetchJsonServerCatalog() {
+
+async function loadSubjectsInProgram(programId) {
+  loadingSubjectsInProgram.value = true
   try {
-    const [sds, psds, pss, subs] = await Promise.all([
-      axios.get(`${JSON_BASE}/subDepartments`, { params: { _: Date.now() } }),
-      axios.get(`${JSON_BASE}/programSubDepartments`, { params: { _: Date.now() } }),
-      axios.get(`${JSON_BASE}/programSubjects`, { params: { _: Date.now() } }),
-      axios.get(`${JSON_BASE}/subjects`, { params: { _limit: 3000, _: Date.now() } }),
-    ])
-    subDepartmentsAll.value        = Array.isArray(sds.data) ? sds.data.map(x => ({ ...x, id: S(x.id), departmentId: S(x.departmentId) })) : []
-    programSubDepartmentsAll.value = Array.isArray(psds.data) ? psds.data : []
-    programSubjectsAll.value       = Array.isArray(pss.data) ? pss.data : []
-    subjectsAll.value              = Array.isArray(subs.data) ? subs.data : []
-  } catch (err) {
-    console.error('❌ Failed to load json-server catalog:', err?.response?.data || err)
-    subDepartmentsAll.value = []
-    programSubDepartmentsAll.value = []
-    programSubjectsAll.value = []
-    subjectsAll.value = []
+    const r = await axios.get(`${API_BASE}/managements/get_all_subject_in_program/${programId}`)
+    subjectsInProgram.value = Array.isArray(r?.data?.subjects) ? r.data.subjects : []
+  } catch (e) {
+    subjectsInProgram.value = []
+    console.error('❌ Subjects in program load failed:', e?.response?.data || e)
+  } finally {
+    loadingSubjectsInProgram.value = false
   }
-  rebuildSubjectsByDept()
-}
-async function fetchProgramSnapshot(programId) {
-  try {
-    const res = await axios.get(`${JSON_BASE}/programs/${S(programId)}`, { params: { _: Date.now() } })
-    programSnapshot.value = res.data || null
-  } catch { programSnapshot.value = null }
-}
-async function fetchAttachedDepartments(programId) {
-  try {
-    const all = await axios.get(`${JSON_BASE}/departments`, { params: { _limit: 2000, _: Date.now() } })
-    attachedDeptIds.value = Array.isArray(all.data) ? all.data.filter(d => S(d.programId) === S(programId)).map(d => S(d.id)) : []
-  } catch { attachedDeptIds.value = [] }
 }
 
-/* ---------- handlers ---------- */
-function onSubjectPicked(sec, which, { index, value }) {
-  const rows = which === 'sem1' ? sec.sem1 : sec.sem2
-  const r = rows[index]
-  if (!r) return
-  const mat = materializeFromSubjectId(value)
-  r.subjectId = mat.subjectId
-  r.name = mat.name
-  r.credit = mat.credit
-  r.hour = mat.hour
-}
-function onDepartmentChanged(sec) {
-  sec.sem1 = []
-  sec.sem2 = []
+async function loadAllSubjects() {
+  loadingAllSubjects.value = true
+  try {
+    const r = await axios.get(`${API_BASE}/managements/get_all_subjects`)
+    const arr = Array.isArray(r?.data?.subjects?.data) ? r.data.subjects.data : []
+    allSubjects.value = arr.map(s => ({
+      id: s.id,
+      subject_name: s.subject_name || s.name || '',
+      subject_code: s.subject_code,
+      credit: Number(s.credit ?? 0),
+      total_hours: Number(s.total_hours ?? 0),
+      description: s.description
+    }))
+  } catch (e) {
+    allSubjects.value = []
+    console.error('⚠️ All subjects load failed:', e?.response?.data || e)
+  } finally {
+    loadingAllSubjects.value = false
+  }
 }
 
-/* ---------- validation ---------- */
+/* ---------- subject actions ---------- */
+async function addSubject() {
+  if (!subjectToAdd.value) return
+  subjectMessage.value = ''
+  subjectOk.value = false
+  addingSubject.value = true
+  const programId = props.program.id
+
+  try {
+    const res = await axios.put(`${API_BASE}/managements/add_subject_to_program/${programId}`, {
+      subject_id: Number(subjectToAdd.value)
+    })
+    // optimistic update: use returned subject if available, else pull from allSubjects
+    const added = res?.data?.subject ||
+      allSubjects.value.find(s => String(s.id) === String(subjectToAdd.value))
+    if (added) {
+      // avoid dupes
+      if (!subjectsInProgram.value.some(s => String(s.id) === String(added.id))) {
+        subjectsInProgram.value.push(added)
+      }
+      subjectOk.value = true
+      subjectMessage.value = 'Subject added to program.'
+    } else {
+      await loadSubjectsInProgram(programId)
+      subjectOk.value = true
+      subjectMessage.value = 'Subject added.'
+    }
+    subjectToAdd.value = ''
+  } catch (e) {
+    subjectOk.value = false
+    subjectMessage.value = e?.response?.data?.message || 'Failed to add subject.'
+    console.error('❌ Add subject failed:', e?.response?.data || e)
+  } finally {
+    addingSubject.value = false
+  }
+}
+
+async function removeSubject(subjectId) {
+  const programId = props.program.id
+  const id = String(subjectId)
+  const set = new Set(removingIds.value); set.add(id); removingIds.value = set
+  subjectMessage.value = ''
+  subjectOk.value = false
+
+  try {
+    // Try common patterns for "remove subject from program"
+    // 1) DELETE /managements/remove_subject_from_program/:programId with body {subject_id}
+    try {
+      await axios.delete(`${API_BASE}/managements/remove_subject_from_program/${programId}`, {
+        data: { subject_id: Number(subjectId) }
+      })
+    } catch {
+      // 2) DELETE /managements/remove_subject_from_program/:programId/:subjectId
+      try {
+        await axios.delete(`${API_BASE}/managements/remove_subject_from_program/${programId}/${subjectId}`)
+      } catch {
+        // If your API does not support subject removal yet, we fail clearly (do NOT call remove_program!)
+        throw new Error('Remove-subject endpoint not available on the API.')
+      }
+    }
+
+    subjectsInProgram.value = subjectsInProgram.value.filter(s => String(s.id) !== id)
+    subjectOk.value = true
+    subjectMessage.value = 'Subject removed from program.'
+  } catch (e) {
+    subjectOk.value = false
+    subjectMessage.value = e?.response?.data?.message || e?.message || 'Failed to remove subject.'
+    console.error('❌ Remove subject failed:', e?.response?.data || e)
+  } finally {
+    const s2 = new Set(removingIds.value); s2.delete(id); removingIds.value = s2
+  }
+}
+
+/* ---------- submit (update program info) ---------- */
 function validateLocal() {
   errors.value = {}
   if (!form.value.degree_level) errors.value.degree_level = 'Degree level is required.'
   if (!form.value.duration_years || Number(form.value.duration_years) < 1) {
     errors.value.duration_years = 'Duration must be at least 1.'
   }
+  if (!form.value.department_id) errors.value.department_id = 'Department is required.'
   return Object.keys(errors.value).length === 0
 }
 
-/* ---------- submit ---------- */
 async function submit() {
   if (!validateLocal()) return
   loading.value = true
-
-  const programId = S(props.program.id)
-
   try {
-    // 1) Best-effort management API (optional)
     const payload = {
+      program_name: form.value.program_name?.trim() || '',
       degree_level: form.value.degree_level,
       duration_years: Number(form.value.duration_years),
+      department_id: Number(form.value.department_id)
     }
-    if (form.value.program_name?.trim()) payload.program_name = form.value.program_name.trim()
-    try {
-      await axios.put(`/api/managements/update_program/${props.program.id}`, payload)
-    } catch (err) {
-      console.error('⚠️ Management API update failed (continuing):', err?.response?.data || err)
-    }
-
-    // 2) Snapshot on /programs/:id
-    const departmentIds = sections.value.map(s => S(s.departmentId)).filter(Boolean)
-    const semestersByDepartment = sections.value
-      .filter(s => s.departmentId)
-      .map(s => ({
-        departmentId: S(s.departmentId),
-        sem1: s.sem1.filter(r => r.subjectId).map(r => ({ subjectId: S(r.subjectId), credit: r.credit, hour: r.hour })),
-        sem2: s.sem2.filter(r => r.subjectId).map(r => ({ subjectId: S(r.subjectId), credit: r.credit, hour: r.hour })),
-      }))
-
-    const current = await axios.get(`${JSON_BASE}/programs/${programId}`).then(r => r.data).catch(() => ({}))
-    await axios.patch(`${JSON_BASE}/programs/${programId}`, {
-      ...current,
-      code: form.value.program_code || current.code || '',
-      name: form.value.program_name || current.name || current.program_name || '',
-      degree: form.value.degree_level || current.degree || current.degree_level || '',
-      degree_level: form.value.degree_level || current.degree_level || current.degree || '',
-      duration_years: Number(form.value.duration_years ?? current.duration_years ?? 1),
-      departmentIds,
-      semestersByDepartment,
-      updated_at: new Date().toISOString(),
-    })
-
-    // 3) Sync relations programSubDepartments / programSubjects
-    const subjToSubDep = new Map(
-      subjectsAll.value.map(s => [S(s.id), S(s.sub_department_id ?? s.subDepartmentId)])
-    )
-
-    const desiredPS = []
-    for (const sec of sections.value) {
-      if (!sec.departmentId) continue
-      sec.sem1.forEach((r, i) => {
-        if (!r.subjectId) return
-        const sdId = subjToSubDep.get(S(r.subjectId))
-        if (!sdId) return
-        desiredPS.push({ programId, subDepartmentId: S(sdId), subjectId: S(r.subjectId), semester: 1, order: i + 1 })
-      })
-      sec.sem2.forEach((r, i) => {
-        if (!r.subjectId) return
-        const sdId = subjToSubDep.get(S(r.subjectId))
-        if (!sdId) return
-        desiredPS.push({ programId, subDepartmentId: S(sdId), subjectId: S(r.subjectId), semester: 2, order: i + 1 })
-      })
-    }
-
-    const desiredPSDIds = Array.from(new Set(desiredPS.map(x => S(x.subDepartmentId))))
-    const existingPSD = programSubDepartmentsAll.value.filter(psd => S(psd.programId) === programId)
-    const existingPSDBySub = new Map(existingPSD.map(psd => [S(psd.subDepartmentId), psd]))
-    const desiredPSDSet = new Set(desiredPSDIds)
-
-    for (const subId of desiredPSDIds) {
-      if (!existingPSDBySub.has(subId)) {
-        await axios.post(`${JSON_BASE}/programSubDepartments`, { programId, subDepartmentId: subId })
-      }
-    }
-    for (const psd of existingPSD) {
-      if (!desiredPSDSet.has(S(psd.subDepartmentId))) {
-        await axios.delete(`${JSON_BASE}/programSubDepartments/${psd.id}`)
-      }
-    }
-
-    const existingPS = programSubjectsAll.value.filter(ps => S(ps.programId) === programId)
-    const keyOf = x => `${S(x.subjectId)}|${Number(x.semester)}|${S(x.subDepartmentId)}`
-    const existingByKey = new Map(existingPS.map(ps => [keyOf(ps), ps]))
-    const desiredByKey = new Map(desiredPS.map(ps => [keyOf(ps), ps]))
-
-    for (const [k, v] of desiredByKey.entries()) {
-      if (!existingByKey.has(k)) {
-        await axios.post(`${JSON_BASE}/programSubjects`, v)
-      } else {
-        const cur = existingByKey.get(k)
-        if (Number(cur.order) !== Number(v.order)) {
-          await axios.patch(`${JSON_BASE}/programSubjects/${cur.id}`, { order: v.order })
-        }
-      }
-    }
-    for (const [k, cur] of existingByKey.entries()) {
-      if (!desiredByKey.has(k)) {
-        await axios.delete(`${JSON_BASE}/programSubjects/${cur.id}`)
-      }
-    }
-
-    // 4) Attach/detach departments (robust to type mismatches)
-    const allDeptResp = await axios.get(`${JSON_BASE}/departments`, { params: { _limit: 2000, _: Date.now() } })
-    const allDepts = Array.isArray(allDeptResp.data) ? allDeptResp.data : []
-    const previouslyAttached = allDepts.filter(d => S(d.programId) === programId).map(d => S(d.id))
-    const toDetach = previouslyAttached.filter(id => !departmentIds.includes(S(id)))
-
-    // attach selected
-    await Promise.all(
-      departmentIds.map(async (id) => {
-        try {
-          const cur = await axios.get(`${JSON_BASE}/departments/${id}`).then(r => r.data)
-          const typedProgramId = typeof cur.programId === 'number' ? Number(programId) : programId
-          await axios.patch(`${JSON_BASE}/departments/${id}`, { ...cur, programId: typedProgramId, updated_at: new Date().toISOString() })
-        } catch (e) { console.error('⚠️ attach department failed:', id, e?.response?.data || e) }
-      })
-    )
-    // detach removed
-    await Promise.all(
-      toDetach.map(async (id) => {
-        try {
-          const cur = await axios.get(`${JSON_BASE}/departments/${id}`).then(r => r.data)
-          await axios.patch(`${JSON_BASE}/departments/${id}`, { ...cur, programId: null, updated_at: new Date().toISOString() })
-        } catch (e) { console.error('⚠️ detach department failed:', id, e?.response?.data || e) }
-      })
-    )
-
-    // refresh local caches so re-open shows correct prefill
-    await Promise.all([
-      fetchDepartments(),
-      fetchJsonServerCatalog(),
-      fetchProgramSnapshot(programId),
-      fetchAttachedDepartments(programId),
-    ])
-    hydrateSections({ ...props.program })
-
-    // include departmentIds so parent can optimistically refresh if desired
-    emit('success', { id: props.program.id, departmentIds })
+    await axios.put(`${API_BASE}/managements/update_program/${props.program.id}`, payload)
+    emit('success', { ...payload, id: props.program.id })
   } catch (err) {
     const data = err?.response?.data
     if (data?.errors) {
@@ -665,40 +409,33 @@ async function submit() {
       Object.entries(data.errors).forEach(([k, v]) => { flat[k] = Array.isArray(v) ? v[0] : String(v) })
       errors.value = flat
     }
-    console.error('❌ Update failed:', data || err)
+    console.error('❌ Update program failed:', data || err)
   } finally {
     loading.value = false
   }
 }
 
-/* ---------- hydrate on prop change ---------- */
+/* ---------- hydrate ---------- */
 watch(
   () => props.program,
   async (p) => {
     if (!p) return
-    form.value.program_code   = p.code ?? p.program_code ?? ''
-    form.value.program_name   = p.name ?? p.program_name ?? ''
-    form.value.degree_level   = p.degree_level ?? p.degree ?? ''
+    // Fill from the listing shape you showed
+    form.value.program_code   = p.program_code || p.code || ''
+    form.value.program_name   = p.program_name || p.name || ''
+    form.value.degree_level   = p.degree_level || ''
     form.value.duration_years = Number(p.duration_years ?? 1)
+    form.value.department_id  = String(p.department_id ?? p.department?.id ?? '')
 
-    await Promise.all([
-      fetchDepartments(),
-      fetchJsonServerCatalog(),
-      fetchProgramSnapshot(p.id),
-      fetchAttachedDepartments(p.id),
-    ])
-
-    hydrateSections(p)
-
-    if (!form.value.program_code?.trim() && form.value.program_name?.trim()) {
-      await applySuggestedCode()
-    }
+    await Promise.all([loadDepartments(), loadAllSubjects()])
+    await loadSubjectsInProgram(p.id)
     errors.value = {}
   },
   { immediate: true }
 )
 
 onMounted(async () => {
-  await Promise.all([fetchDepartments(), fetchJsonServerCatalog()])
+  await Promise.all([loadDepartments(), loadAllSubjects()])
+  if (props.program?.id) await loadSubjectsInProgram(props.program.id)
 })
 </script>
