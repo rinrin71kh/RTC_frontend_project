@@ -26,29 +26,30 @@
     @sort="$emit('sort', $event)"
   >
     <!-- ID Column Slot -->
-    <template #column-id="{ value }">
-      <span class="font-medium text-gray-700">#{{ value }}</span>
+    <template #column-id_card="{ value }">
+      <span class="font-medium text-gray-700">{{ value }}</span>
     </template>
 
-    <!-- Full Name Column Slot -->
-    <template #column-full_name="{ row }">
+    <!-- Khmer Name Column Slot -->
+    <template #column-khmer_name="{ value }">
       <div class="flex items-center">
         <div class="ml-4">
           <div class="text-sm font-medium text-gray-900">
-            {{ row.full_name }}
+            {{ value || 'N/A' }}
           </div>
         </div>
       </div>
     </template>
 
-    <!-- Status Column Slot -->
-    <template #column-status="{ value }">
-      <span
-        class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium"
-        :class="getStatusBadgeClass(value)"
-      >
-        {{ value }}
-      </span>
+    <!-- Latin Name Column Slot -->
+    <template #column-latin_name="{ value }">
+      <div class="flex items-center">
+        <div class="ml-4">
+          <div class="text-sm font-medium text-gray-900">
+            {{ value || 'N/A' }}
+          </div>
+        </div>
+      </div>
     </template>
 
     <!-- Department Column Slot -->
@@ -57,31 +58,6 @@
         class="inline-flex items-center px-2 py-1 rounded-md bg-purple-50 text-purple-700 text-xs font-medium"
       >
         {{ value }}
-      </span>
-    </template>
-
-    <!-- Position Column Slot -->
-    <template #column-position="{ value }">
-      <span
-        class="inline-flex items-center px-2 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium"
-      >
-        {{ value }}
-      </span>
-    </template>
-
-    <!-- Program Column Slot -->
-    <template #column-program="{ value }">
-      <span
-        class="inline-flex items-center px-2 py-1 rounded-md bg-orange-50 text-orange-700 text-xs font-medium"
-      >
-        {{ value }}
-      </span>
-    </template>
-
-    <!-- Experience Column Slot -->
-    <template #column-experience_years="{ value }">
-      <span class="text-sm text-gray-600">
-        {{ formatExperience(value) }}
       </span>
     </template>
 
@@ -109,27 +85,6 @@
       </span>
     </template>
 
-    <!-- Custom Actions Slot -->
-    <template #actions="{ row, index }">
-      <slot name="actions" :row="row" :index="index"></slot>
-    </template>
-
-    <!-- Empty State Icon Slot -->
-    <template #empty-icon>
-      <svg
-        class="w-12 h-12"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="1.5"
-          d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-        />
-      </svg>
-    </template>
   </ListTable>
 </template>
 
@@ -165,22 +120,20 @@ const props = defineProps({
     default: () => [
       { key: "id", label: "ID", visible: true, sortable: true },
       {
-        key: "full_name",
-        label: "Khmer Fullname",
+        key: "khmer_name",
+        label: "Khmer Name",
         visible: true,
         sortable: true,
       },
       {
         key: "latin_name",
-        label: "Latin Fullname",
+        label: "Latin Name",
         visible: true,
         sortable: true,
       },
       { key: "email", label: "Email", visible: true, sortable: true },
       { key: "phone", label: "Phone", visible: true, sortable: false },
       { key: "department", label: "Department", visible: true, sortable: true },
-      { key: "position", label: "Position", visible: true, sortable: true },
-      { key: "status", label: "Status", visible: true, sortable: true },
     ],
   },
 
@@ -265,17 +218,6 @@ const getInitials = (name) => {
   return name[0].toUpperCase();
 };
 
-const getStatusBadgeClass = (status) => {
-  const classes = {
-    Active: "bg-green-100 text-green-800",
-    Inactive: "bg-red-100 text-red-800",
-    Pending: "bg-yellow-100 text-yellow-800",
-    Suspended: "bg-red-100 text-red-800",
-    On_Leave: "bg-orange-100 text-orange-800",
-  };
-  return classes[status] || "bg-gray-100 text-gray-800";
-};
-
 const getGenderBadgeClass = (gender) => {
   const classes = {
     Male: "bg-blue-50 text-blue-700",
@@ -293,17 +235,10 @@ const formatPhone = (phone) => {
   return phone;
 };
 
-const formatExperience = (years) => {
-  if (!years || years === 0) return "N/A";
-  return `${years} year${years > 1 ? 's' : ''}`;
-};
-
 // Expose methods for parent component
 defineExpose({
   getInitials,
-  getStatusBadgeClass,
   getGenderBadgeClass,
   formatPhone,
-  formatExperience,
 });
 </script>

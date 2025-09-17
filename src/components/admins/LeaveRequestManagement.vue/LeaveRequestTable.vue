@@ -47,8 +47,8 @@ const props = defineProps({
 const emit = defineEmits(['view']);
 
 const columns = [
-  { key: 'fullName', label: 'Full Name' },
-  { key: 'id', label: 'ID' },
+  { key: 'id_card', label: 'ID' },
+  { key: 'latin_name', label: 'Name' },
   { key: 'leaveType', label: 'Leave Type' },
   { key: 'submitDate', label: 'Submit Date', type: 'date' },
   { key: 'status', label: 'Status', type: 'badge', badgeConfig: {

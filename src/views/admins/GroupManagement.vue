@@ -16,13 +16,9 @@
       <GroupTable
         :groups="pagedGroups"
         :loading="loading"
-        :show-selection="true"
-        :selected-ids="selectedIds"
         @view="viewGroup"
         @edit="editGroup"
         @delete="deleteGroup"
-        @select="id => { if (!selectedIds.includes(id)) selectedIds.push(id); else selectedIds.splice(selectedIds.indexOf(id), 1); }"
-        @selectAll="ids => selectedIds = ids"
       />
     </div>
 
@@ -83,7 +79,6 @@ const filters = ref({
   section: "",
   shift: ""
 });
-const selectedIds = ref([]);
 const currentPage = ref(1);
 const pageSize = ref(10);
 const groups = ref([]);
@@ -343,19 +338,6 @@ const deleteGroup = async (group) => {
   } finally {
     loading.value = false;
   }
-};
-
-const selectAll = (event) => {
-  if (event.target.checked) {
-    selectedIds.value = filteredGroups.value.map((group) => group.id);
-  } else {
-    selectedIds.value = [];
-  }
-};
-
-const exportData = () => {
-  console.log("Export groups data");
-  // TODO: Implement export functionality
 };
 
 // Pagination event handlers

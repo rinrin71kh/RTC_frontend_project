@@ -6,27 +6,27 @@
       <div class="absolute inset-0 bg-black/40" @click="closeAdd"></div>
 
       <!-- dialog -->
-      <div class="absolute inset-0 flex items-center justify-center p-4">
+      <div class="absolute inset-0 flex items-center justify-center p-2 sm:p-4">
         <div
           role="dialog"
           aria-modal="true"
-          class="w-full max-w-3xl rounded-2xl bg-white shadow-xl"
+          class="w-full max-w-3xl max-h-[95vh] sm:max-h-[90vh] rounded-2xl bg-white shadow-xl flex flex-col"
         >
-          <!-- header -->
-          <div class="flex items-center justify-between px-5 py-4 border-b">
-            <h3 class="text-lg font-semibold">{{$t('add_student')}}</h3>
+          <!-- header - fixed -->
+          <div class="flex items-center justify-between px-4 sm:px-5 py-3 sm:py-4 border-b flex-shrink-0">
+            <h3 class="text-base sm:text-lg font-semibold">{{$t('add_student')}}</h3>
             <button class="p-2 rounded-md hover:bg-gray-100" @click="closeAdd">
               <X class="w-5 h-5" />
             </button>
           </div>
 
-          <!-- body -->
-          <div class="px-6 py-5">
-            <div class="flex flex-col items-center gap-4">
+          <!-- body - scrollable -->
+          <div class="flex-1 overflow-y-auto px-4 sm:px-6  sm:py-5">
+            <div class="flex flex-col items-center gap-3 sm:gap-4">
               <!-- photo -->
-              <div class="flex flex-col items-center">
+              <div class="flex flex-col items-center flex-shrink-0">
                 <label
-                  class="relative w-38 h-49 border-2 border-gray-300 rounded-sm overflow-hidden bg-gray-50 cursor-pointer hover:border-blue-400 hover:bg-gray-100 transition-colors"
+                  class="relative w-28 h-36 sm:w-32 sm:h-40 md:w-38 md:h-49 border-2 border-gray-300 rounded-sm overflow-hidden bg-gray-50 cursor-pointer hover:border-blue-400 hover:bg-gray-100 transition-colors"
                 >
                   <input
                     type="file"
@@ -38,8 +38,8 @@
                     v-if="!newStudent.profile_picture"
                     class="absolute inset-0 flex flex-col items-center justify-center text-gray-500"
                   >
-                    <Plus class="w-8 mb-2" />
-                    <span class="text-xs text-center">
+                    <Plus class="w-6 sm:w-8 mb-1 sm:mb-2" />
+                    <span class="text-xs text-center px-1">
                       {{$t('click_to_upload_photo')}}
                     </span>
                   </div>
@@ -62,16 +62,16 @@
                 </label>
               </div>
 
-              <!-- two columns -->
-              <div class="flex flex-col gap-4 w-full">
+              <!-- form sections -->
+              <div class="flex flex-col gap-3 sm:gap-4 w-full">
                 <!-- Personal Information -->
                 <div>
-                  <div class="flex items-center font-semibold mb-2">
-                    <Info class="w-4 text-gray-500 mr-1" />
-                    <h1>{{$t('personal_information')}}</h1>
+                  <div class="flex items-center font-semibold mb-2 sm:mb-3">
+                    <Info class="w-4 text-gray-500 mr-1 flex-shrink-0" />
+                    <h1 class="text-sm sm:text-base">{{$t('personal_information')}}</h1>
                   </div>
                   <div
-                    class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-2.5"
+                    class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 sm:gap-x-5 gap-y-2 sm:gap-y-2.5"
                   >
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -80,9 +80,11 @@
                       <input
                         v-model="newStudent.latin_name"
                         type="text"
-                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.latin_name }"
                         :placeholder="$t('enter_name_latin')"
                       />
+                      <p v-if="errors.latin_name" class="text-red-500 text-xs mt-1">{{ errors.latin_name }}</p>
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -91,9 +93,11 @@
                       <input
                         v-model="newStudent.khmer_name"
                         type="text"
-                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.khmer_name }"
                         :placeholder="$t('enter_name_khmer')"
                       />
+                      <p v-if="errors.khmer_name" class="text-red-500 text-xs mt-1">{{ errors.khmer_name }}</p>
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -102,7 +106,8 @@
                       <div class="relative">
                         <select
                           v-model="newStudent.gender"
-                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          class="w-full rounded-lg border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.gender }"
                         >
                           <option value="" disabled>{{$t('select_gender')}}</option>
                           <option
@@ -117,6 +122,7 @@
                           class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
                         />
                       </div>
+                      <p v-if="errors.gender" class="text-red-500 text-xs mt-1">{{ errors.gender }}</p>
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -125,9 +131,11 @@
                       <input
                         v-model="newStudent.date_of_birth"
                         type="date"
-                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.date_of_birth }"
                         :placeholder="$t('select_date_of_birth')"
                       />
+                      <p v-if="errors.date_of_birth" class="text-red-500 text-xs mt-1">{{ errors.date_of_birth }}</p>
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -136,9 +144,11 @@
                       <input
                         v-model="newStudent.email"
                         type="email"
-                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.email }"
                         :placeholder="$t('enter_email_address')"
                       />
+                      <p v-if="errors.email" class="text-red-500 text-xs mt-1">{{ errors.email }}</p>
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -147,21 +157,23 @@
                       <input
                         v-model="newStudent.phone_number"
                         type="tel"
-                        class="w-86 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.phone_number }"
                         :placeholder="$t('enter_phone_number')"
                       />
+                      <p v-if="errors.phone_number" class="text-red-500 text-xs mt-1">{{ errors.phone_number }}</p>
                     </div>
                   </div>
                 </div>
 
                 <!-- Academic Information -->
                 <div>
-                  <div class="flex items-center font-semibold mb-2">
-                    <Info class="w-4 text-gray-500 mr-1" />
-                    <h1>{{$t('academic_information')}}</h1>
+                  <div class="flex items-center font-semibold mb-2 sm:mb-3">
+                    <Info class="w-4 text-gray-500 mr-1 flex-shrink-0" />
+                    <h1 class="text-sm sm:text-base">{{$t('academic_information')}}</h1>
                   </div>
                   <div
-                    class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-2.5"
+                    class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 sm:gap-x-5 gap-y-2 sm:gap-y-2.5"
                   >
                     <!-- Academic Year (Disabled but shows current) -->
                     <div>
@@ -172,34 +184,9 @@
                         v-model="newStudent.academic_year"
                         type="text"
                         disabled
-                        class="w-86 rounded-lg border px-3 py-2 bg-gray-100 text-gray-700 cursor-not-allowed"
+                        class="w-full rounded-lg border px-3 py-2 text-sm bg-gray-100 text-gray-700 cursor-not-allowed"
                         :placeholder="getCurrentAcademicYear()"
                       />
-                    </div>
-
-                    <!-- Program (renamed from Promotion) -->
-                    <div>
-                      <label class="block text-sm text-gray-600 mb-1">
-                        {{$t('program')}}
-                      </label>
-                      <div class="relative">
-                        <select
-                          v-model="newStudent.program"
-                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-                        >
-                          <option value="" disabled>{{$t('select_program')}}</option>
-                          <option
-                            v-for="p in programOptions"
-                            :key="p"
-                            :value="p"
-                          >
-                            {{ p }}
-                          </option>
-                        </select>
-                        <ChevronDown
-                          class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
-                        />
-                      </div>
                     </div>
 
                     <!-- Department -->
@@ -210,9 +197,11 @@
                       <div class="relative">
                         <select
                           v-model="newStudent.department_id"
-                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          class="w-full rounded-lg border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.department_id }"
+                          :disabled="departmentsLoading"
                         >
-                          <option value="" disabled>{{$t('select_department')}}</option>
+                          <option value="">{{ departmentsLoading ? 'Loading departments...' : $t('select_department') }}</option>
                           <option
                             v-for="d in departmentOptions"
                             :key="d.id"
@@ -225,6 +214,39 @@
                           class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
                         />
                       </div>
+                      <p v-if="errors.department_id" class="text-red-500 text-xs mt-1">{{ errors.department_id }}</p>
+                    </div>
+
+                    <!-- Program (renamed from Promotion) -->
+                    <div>
+                      <label class="block text-sm text-gray-600 mb-1">
+                        {{$t('program')}}
+                      </label>
+                      <div class="relative">
+                        <select
+                          v-model="newStudent.program"
+                          class="w-full rounded-lg border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.program }"
+                          :disabled="programsLoading || !newStudent.department_id"
+                        >
+                          <option value="">{{ 
+                            programsLoading ? 'Loading programs...' : 
+                            !newStudent.department_id ? 'Please select a department first' : 
+                            $t('select_program') 
+                          }}</option>
+                          <option
+                            v-for="p in programOptions"
+                            :key="p"
+                            :value="p"
+                          >
+                            {{ p }}
+                          </option>
+                        </select>
+                        <ChevronDown
+                          class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
+                        />
+                      </div>
+                      <p v-if="errors.program" class="text-red-500 text-xs mt-1">{{ errors.program }}</p>
                     </div>
 
                     <!-- Section -->
@@ -235,9 +257,15 @@
                       <div class="relative">
                         <select
                           v-model="newStudent.section"
-                          class="w-86 rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          class="w-full rounded-lg border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.section }"
+                          :disabled="sectionsLoading || !newStudent.department_id"
                         >
-                          <option value="" disabled>{{$t('select_section')}}</option>
+                          <option value="">{{ 
+                            sectionsLoading ? 'Loading sections...' : 
+                            !newStudent.department_id ? 'Please select a department first' : 
+                            $t('select_section') 
+                          }}</option>
                           <option
                             v-for="s in sectionOptions"
                             :key="s"
@@ -250,6 +278,7 @@
                           class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
                         />
                       </div>
+                      <p v-if="errors.section" class="text-red-500 text-xs mt-1">{{ errors.section }}</p>
                     </div>
                   </div>
                 </div>
@@ -257,16 +286,16 @@
             </div>
           </div>
 
-          <!-- footer -->
-          <div class="px-6 py-4 border-t flex justify-end gap-2">
+          <!-- footer - fixed -->
+          <div class="px-4 sm:px-6 py-3 sm:py-4 border-t flex justify-end gap-2 flex-shrink-0 rounded-b-2xl bg-white">
             <button
-              class="px-4 py-2 rounded-lg bg-[#FF4040] text-white border"
+              class="px-3 sm:px-4 py-2 text-sm rounded-lg bg-[#FF4040] text-white border hover:bg-[#ff3030] transition-colors"
               @click="closeAdd"
             >
               {{$t('cancel')}}
             </button>
             <button
-              class="px-4 py-2 rounded-lg bg-[#235AA6] text-white"
+              class="px-3 sm:px-4 py-2 text-sm rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a91] transition-colors"
               @click="saveStudent"
             >
               {{$t('save')}}
@@ -280,100 +309,133 @@
 
 <script setup>
 import { ChevronDown, Info, Plus, X } from "lucide-vue-next";
-import { onMounted, onBeforeUnmount, computed, ref } from "vue";
+import { onMounted, onBeforeUnmount, computed, ref, reactive, watch } from "vue";
 import { useAddStudent } from "@/stores/Student/useAddStudent.js";
 import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
-import { useDepartment } from "@/stores/global/useDepartment.js";
-import { useProgram } from "@/stores/global/useProgram.js";
-import { useSection } from "@/stores/global/useSection.js";
-
+import { useFilteredByDepartment, useProgramsFilteredByDepartment, useSectionsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
+import { useStudentFormValidate } from "@/stores/global/useFormValidate.js";
 
 // Props
 const props = defineProps({
-  showAdd: {
-    type: Boolean,
-    required: true,
-  },
-  rows: {
-    type: Array,
-    required: true,
-  },
+  showAdd: { type: Boolean, required: true },
+  rows: { type: Array, required: true },
 });
 
 // Emits
 const emit = defineEmits(["close", "save"]);
 
-// 🎯 USE THE REUSABLE COMPOSABLE
+// 🎯 Use the reusable composable
 const { state: newStudent, setPhotoFile, submit, reset } = useAddStudent({
   createFn: StudentCRUD.createStudent,
-  studentFullNameFromKhmer: true
+  studentFullNameFromKhmer: true,
 });
 
-// 🎯 USE THE NEW API COMPOSABLES
+// ✅ Use reusable form validation composable
 const { 
-  departments, 
-  loading: departmentsLoading, 
-  departmentNames, 
-  getDepartmentId,
-  getAllDepartments 
-} = useDepartment();
+  errors, 
+  validateStudent, 
+  clearErrors, 
+  mapServerErrors 
+} = useStudentFormValidate();
 
-const { 
-  programs, 
-  loading: programsLoading, 
-  programNames, 
-  getProgramId,
-  getAllPrograms 
-} = useProgram();
-
-const { 
-  sections, 
-  loading: sectionsLoading, 
-  sectionNames, 
-  getSectionId,
-  getAllSections 
-} = useSection();
-
-// Helper function to get current academic year
 function getCurrentAcademicYear() {
-  const currentYear = new Date().getFullYear();
-  return `${currentYear}-${currentYear + 1}`;
+  const y = new Date().getFullYear();
+  return `${y}-${y + 1}`;
 }
 
-// Set academic year from props when component loads
-const academicYear = computed(() => getCurrentAcademicYear());
+// 🎯 Use FilterByDepartment composables
+// Get departments for the dropdown
+const { 
+  departments, 
+  departmentOptions,
+  loading: departmentsLoading 
+} = useFilteredByDepartment({ immediate: true });
 
-// Form options using composables
+// Get programs filtered by department
+const { 
+  selectedDepartmentId: selectedDepartmentIdForPrograms,
+  filtered: programsFiltered, 
+  rawList: allPrograms,
+  loading: programsLoading,
+  setDepartment: setProgramsDepartment
+} = useProgramsFilteredByDepartment({ immediate: true });
+
+// Get sections filtered by department  
+const { 
+  selectedDepartmentId: selectedDepartmentIdForSections,
+  filtered: sectionsFiltered, 
+  rawList: allSections,
+  loading: sectionsLoading,
+  setDepartment: setSectionsDepartment
+} = useSectionsFilteredByDepartment({ immediate: true });
+
+// Options for selects
 const genderOptions = ["Male", "Female"];
+
+// Computed properties for filtered options
+const filteredPrograms = computed(() => {
+  if (!newStudent.department_id) return allPrograms.value;
+  return programsFiltered.value;
+});
+
+const filteredSections = computed(() => {
+  if (!newStudent.department_id) return allSections.value;
+  return sectionsFiltered.value;
+});
 
 const programOptions = computed(() => {
   if (programsLoading.value) return ["Loading..."];
-  return programNames.value;
-});
-
-const departmentOptions = computed(() => {
-  if (departmentsLoading.value) return [];
-  return departments.value.map(dept => ({
-    id: dept.id,
-    name: dept.department_name
-  }));
+  return filteredPrograms.value.map(p => p.program_name).filter(Boolean);
 });
 
 const sectionOptions = computed(() => {
   if (sectionsLoading.value) return ["Loading..."];
-  return sectionNames.value;
+  return filteredSections.value.map(s => s.name).filter(Boolean);
 });
 
+// Helper functions for ID mapping
+const getDepartmentId = (departmentName) => {
+  const dept = departments.value.find(d => d.department_name === departmentName);
+  return dept ? dept.id : null;
+};
+
+const getProgramId = (programName) => {
+  const program = allPrograms.value.find(p => p.program_name === programName);
+  return program ? program.id : null;
+};
+
+const getSectionId = (sectionName) => {
+  const section = allSections.value.find(s => s.name === sectionName);
+  return section ? section.id : null;
+};
+
+// Watch for department changes to reset dependent fields and update filters
+watch(() => newStudent.department_id, (newDeptId, oldDeptId) => {
+  if (newDeptId !== oldDeptId) {
+    newStudent.program = "";
+    newStudent.section = "";
+    
+    // Update the filters based on selected department
+    if (newDeptId) {
+      setProgramsDepartment(newDeptId);
+      setSectionsDepartment(newDeptId);
+    } else {
+      setProgramsDepartment(''); // Reset to show all
+      setSectionsDepartment(''); // Reset to show all
+    }
+  }
+});
+
+// Close modal and reset
 const closeAdd = () => {
   emit("close");
-  reset(); // ✨ Use composable's reset function
-  
-  // 🔧 FORCE PROPER RESET OF FORM FIELDS
-  // Ensure all form fields are properly cleared
+  reset();
+  clearErrors();
+
   setTimeout(() => {
     newStudent.academic_year = getCurrentAcademicYear();
     newStudent.program = "";
-    newStudent.department_id = ""; // Changed from department to department_id
+    newStudent.department_id = "";
     newStudent.section = "";
     newStudent.gender = "";
     newStudent.latin_name = "";
@@ -383,96 +445,53 @@ const closeAdd = () => {
     newStudent.email = "";
     newStudent.profile_picture = "";
     newStudent.file = null;
-    
-    // 📸 Reset any file input elements
-    const fileInputs = document.querySelectorAll('input[type="file"]');
-    fileInputs.forEach(input => {
-      input.value = '';
-    });
+
+    // Reset file inputs
+    document.querySelectorAll('input[type="file"]').forEach(i => (i.value = ""));
   }, 0);
 };
 
-// 🚀 COMPOSABLE-BASED SAVE FUNCTION
+// 🚀 Save
 const saveStudent = async () => {
-  // Always set academic year
+  clearErrors(); // fresh run
   newStudent.academic_year = getCurrentAcademicYear();
 
-  // Debug: Check if photo is properly set
-  console.log('📸 Photo debug before save:', {
-    profile_picture: newStudent.profile_picture,
-    file: newStudent.file,
-    hasFile: !!newStudent.file,
-    fileSize: newStudent.file?.size,
-    fileType: newStudent.file?.type
-  });
-
-  // Validate required fields before processing
-  const requiredFields = {
-    latin_name: 'Latin Name',
-    khmer_name: 'Khmer Name', 
-    gender: 'Gender',
-    date_of_birth: 'Date of Birth',
-    email: 'Email',
-    phone_number: 'Phone Number',
-    department_id: 'Department',
-    academic_year: 'Academic Year'
+  // ✅ Use the reusable validation composable
+  const formData = {
+    latin_name: newStudent.latin_name,
+    khmer_name: newStudent.khmer_name,
+    phone_number: newStudent.phone_number,
+    email: newStudent.email,
+    gender: newStudent.gender,
+    date_of_birth: newStudent.date_of_birth,
+    department_id: newStudent.department_id,
+    program: newStudent.program,
+    section: newStudent.section,
   };
 
-  const missingFields = [];
-  Object.entries(requiredFields).forEach(([field, label]) => {
-    const value = newStudent[field];
-    if (!value || (typeof value === 'string' && value.trim() === '')) {
-      missingFields.push(label);
-    }
-  });
-
-  if (missingFields.length > 0) {
-    alert(`Please fill in the following required fields:\n${missingFields.join('\n')}`);
+  if (!validateStudent(formData)) {
+    console.log("❌ Validation failed:", { ...errors });
     return;
   }
 
-  // Since we're now using direct ID binding, we don't need to map names to IDs for department
-  // But we still need to map for section and program if they're using names
-  console.log('🔍 Before ID mapping:', {
-    section: newStudent.section,
-    program: newStudent.program,
-    department_id: newStudent.department_id
-  });
-  
+  // Map section/program (if labels) to IDs
   const sectionId = getSectionId(newStudent.section);
   const programId = getProgramId(newStudent.program);
-  
-  console.log('🔍 After ID mapping:', {
-    sectionId,
-    programId
-  });
+  if (sectionId !== undefined && sectionId !== null) newStudent.sub_department_id = Number(sectionId);
+  if (programId !== undefined && programId !== null) newStudent.program_id = Number(programId);
 
-  // Set section and program IDs if they were mapped from names
-  if (sectionId !== undefined && sectionId !== null) {
-    newStudent.sub_department_id = Number(sectionId);
-  }
-  if (programId !== undefined && programId !== null) {
-    newStudent.program_id = Number(programId);
-  }
-
-  // Ensure department_id is a number if it exists
+  // Ensure numeric department_id
   if (newStudent.department_id !== undefined && newStudent.department_id !== null && newStudent.department_id !== "") {
     newStudent.department_id = Number(newStudent.department_id);
   }
 
-  // Extra safety: ensure phone_number exists
+  // Ensure phone_number
   if (!newStudent.phone_number && newStudent.phone) {
     newStudent.phone_number = newStudent.phone;
   }
 
-  // Use date of birth as-is (backend will handle validation)
-  if (newStudent.date_of_birth) {
-    // Let backend handle date validation and formatting
-    newStudent.date_of_birth = newStudent.date_of_birth;
-  }
-
-  // 🔎 Log the exact values going out
-  console.log('📤 SUBMITTING STUDENT DATA:', {
+  // 🔎 Debug payload preview
+  console.log("📤 SUBMITTING STUDENT DATA:", {
     latin_name: newStudent.latin_name,
     khmer_name: newStudent.khmer_name,
     gender: newStudent.gender,
@@ -488,102 +507,90 @@ const saveStudent = async () => {
   });
 
   const result = await submit();
-  
-  console.log('📥 SUBMISSION RESULT:', result);
-  
+  console.log("📥 SUBMISSION RESULT:", result);
+
   if (result.ok) {
     emit("save", result.data);
     closeAdd();
-  } else {
-    // Show real validation messages with better error parsing
-    const msgs = result.errors.map(e => {
-      if (typeof e === 'string') return e;
-      if (e?.message) return e.message;
-      if (typeof e === 'object') {
-        // Handle backend validation errors
-        if (e.errors) {
-          return Object.entries(e.errors).map(([field, messages]) => 
-            `${field}: ${Array.isArray(messages) ? messages.join(', ') : messages}`
-          ).join('\n');
-        }
-        return JSON.stringify(e);
-      }
-      return String(e);
-    });
-    console.log('❌ Detailed validation errors:', msgs);
-    console.log('❌ Raw result.errors:', result.errors);
-    alert(msgs.join('\n'));
+    return;
   }
+
+  // Map server errors → field errors
+  mapServerErrors(result);
+  if (msgs.length) {
+    for (const e of msgs) {
+      if (typeof e === "string") {
+        const idx = e.indexOf(":");
+        if (idx > -1) {
+          const field = e.slice(0, idx).trim();
+          const message = e.slice(idx + 1).trim();
+          if (field) errors[field] = message || "Invalid value";
+        } else {
+          errors.global = e; // non-field message
+        }
+      }
+    }
+  } else {
+    // Fallback if backend didn’t provide array
+    const fallbackMsg =
+      (typeof result.message === "string" && result.message.trim())
+        ? result.message
+        : (typeof result.error === "string" ? result.error : "Create failed");
+
+    if (/email/i.test(fallbackMsg)) {
+      errors.email = fallbackMsg;
+    } else {
+      errors.global = fallbackMsg;
+    }
+  }
+
+  console.log("❌ Server validation errors mapped:", { ...errors });
 };
 
-
-// 🖼️ IMPROVED PHOTO HANDLING WITH ERROR CHECKING
+// 🖼️ Photo change
 const onPhotoChange = (e) => {
   const f = e.target.files?.[0];
-  e.target.value = '';
+  e.target.value = "";
   if (!f) return;
-  
-  // Validate file type
-  const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+
+  const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
   if (!allowedTypes.includes(f.type)) {
-    alert('Please select a valid image file (JPEG, PNG, GIF, or WebP)');
+    errors.global = "Please select a valid image file (JPEG, PNG, GIF, or WebP)";
     return;
   }
-  
-  // Validate file size (max 2MB)
   if (f.size > 2 * 1024 * 1024) {
-    alert('Image size should be less than 2MB');
+    errors.global = "Image size should be less than 2MB";
     return;
   }
 
-  // Use the composable's setPhotoFile method
   setPhotoFile(f);
-  
-  console.log('📸 Photo selected:', {
-    name: f.name,
-    size: f.size,
-    type: f.type,
-    file: newStudent.file,
-    profile_picture: newStudent.profile_picture
-  });
+  console.log("📸 Photo selected:", { name: f.name, size: f.size, type: f.type });
 };
 
-
-// ESC key handling
-const onEsc = (e) => {
-  if (e.key === "Escape") closeAdd();
-};
+// ESC to close
+const onEsc = (e) => { if (e.key === "Escape") closeAdd(); };
 
 onMounted(async () => {
   window.addEventListener("keydown", onEsc);
   
-  // Fetch API data using composables
-  await Promise.all([
-    getAllDepartments(),
-    getAllPrograms(),
-    getAllSections()
-  ]);
+  // FilterByDepartment composables handle data loading automatically
+  // No need to manually call getAllDepartments, getAllPrograms, getAllSections
   
-  // Set initial academic year and ensure proper initialization
   newStudent.academic_year = getCurrentAcademicYear();
-  
-  // 🔧 ENSURE PROPER FORM INITIALIZATION
-  // Force reactive updates for dropdown fields
   if (!newStudent.program) newStudent.program = "";
-  if (!newStudent.department_id) newStudent.department_id = ""; // Changed from department to department_id  
+  if (!newStudent.department_id) newStudent.department_id = "";
   if (!newStudent.section) newStudent.section = "";
   if (!newStudent.gender) newStudent.gender = "";
-  
-  // 🐛 DEBUG: Log initial state
-  console.log('Modal mounted - Initial state:', {
+
+  console.log("Modal mounted - Initial state:", {
     latin_name: newStudent.latin_name,
     khmer_name: newStudent.khmer_name,
     gender: newStudent.gender,
     date_of_birth: newStudent.date_of_birth,
-    department_id: newStudent.department_id, // Changed from department to department_id
+    department_id: newStudent.department_id,
     section: newStudent.section,
     program: newStudent.program,
-    academic_year: newStudent.academic_year
+    academic_year: newStudent.academic_year,
   });
 });
 
@@ -601,5 +608,47 @@ onBeforeUnmount(() => {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+/* Y-axis responsiveness improvements */
+@media (max-height: 700px) {
+  .max-h-\[95vh\] {
+    max-height: 98vh;
+  }
+}
+
+@media (max-height: 600px) {
+  .max-h-\[95vh\] {
+    max-height: 100vh;
+  }
+  
+  /* Reduce gaps on very short screens */
+  .gap-3 {
+    gap: 0.5rem;
+  }
+  
+  .gap-4 {
+    gap: 0.75rem;
+  }
+}
+
+@media (max-height: 500px) {
+  /* Further reduce spacing on extremely short screens */
+  .py-3 {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  
+  .py-4 {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+}
+
+/* Mobile optimizations */
+@media (max-width: 640px) {
+  .gap-y-2 {
+    row-gap: 0.375rem;
+  }
 }
 </style>

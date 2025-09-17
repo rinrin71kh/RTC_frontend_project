@@ -1,4 +1,3 @@
-
 import api from './axios.js'
 
 // Use the backend API endpoint for students (adjust as needed for your backend)
@@ -18,6 +17,7 @@ function resolveUserId(target) {
   return target ?? null
 }
 
+const normBool = (v) => v === true || v === 1 || v === '1' || v === 'true';
 
 /**
  * Map the UI form model (newStudent) to the backend /auth/register schema.
@@ -70,11 +70,16 @@ function buildRegisterPayload(s) {
     scholarships: String(s?.scholarships || '').trim() || null,
     grade: String(s?.grade || '').trim() || null,
     is_radie: Boolean(s?.is_radie || false), // Ensure boolean type
+    is_active: s?.is_active === undefined ? true : Boolean(s.is_active), // Default true
     current_address: String(s?.current_address || s?.address || '').trim() || null,
     father_name: String(s?.father_name || '').trim() || null,
     father_phone: String(s?.father_phone || '').trim() || null,
     mother_name: String(s?.mother_name || '').trim() || null,
     mother_phone: String(s?.mother_phone || '').trim() || null,
+    guardian_name: String(s?.guardian_name || '').trim() || null,
+    guardian_phone: String(s?.guardian_phone || '').trim() || null,
+    place_of_birth: String(s?.place_of_birth || '').trim() || null,
+
 
     // fixed keys expected by backend
     id_prefix: 'e',
@@ -112,16 +117,16 @@ export const StudentCRUD = {
   
   /**
    * GET ALL STUDENTS
-   * Fetches all students from the database
+   * Fetches all students from the database with complete information
    * @param {Object} params - Query parameters for filtering, sorting, pagination
-   * @returns {Promise<Array>} Array of student objects
+   * @returns {Promise<Array>} Array of student objects with full details
    */
   async getAllStudents(params = {}) {
     try {
       const response = await api.get('/students', { params })
       const students = response.data.students || [];
       
-      // Transform the data to match the table columns and flatten nested structure
+      // Transform the data to include all user information (similar to updateStudent structure)
       const transformedStudents = students.map(student => {
         // Handle nested user_detail structure
         const userDetail = student.user_detail || {};
@@ -130,28 +135,80 @@ export const StudentCRUD = {
           // Main user fields
           user_id: student.user_id,
           id: student.id,
-          name: student.name,
+          name: student.name || userDetail.name,
           email: student.email,
-          
-          // Flattened user_detail fields
+
+          // Relations
+          roles: student.roles || [],
+          groups: student.groups || [],   // ✅ NEW
+
+          // ID & names
           id_card: userDetail.id_card || student.id_card,
+          latin_name: userDetail.latin_name || student.latin_name || student.name,
           khmer_name: userDetail.khmer_name || student.khmer_name || `${userDetail.khmer_first_name || ''} ${userDetail.khmer_last_name || ''}`.trim(),
-          latin_name: userDetail.latin_name || student.latin_name,
+          khmer_first_name: userDetail.khmer_first_name,
+          khmer_last_name: userDetail.khmer_last_name,
+
+          // Demographics
           gender: userDetail.gender || student.gender,
           date_of_birth: userDetail.date_of_birth || student.date_of_birth,
           phone_number: userDetail.phone_number || student.phone_number,
+
+          // Academic
           department_id: userDetail.department_id || student.department_id,
           sub_department_id: userDetail.sub_department_id || student.sub_department_id,
-          degree: userDetail.degree || student.degree,
-          grade: userDetail.grade || student.grade,
           program_id: userDetail.program_id || student.program_id,
-          is_active: userDetail.is_active || student.is_active,
-          profile_picture: userDetail.profile_picture || student.profile_picture,
-          
+          degree: userDetail.degree || student.degree,
+          academic_year: userDetail.academic_year || student.academic_year,
+          grade: userDetail.grade || student.grade,
+          branch: userDetail.branch || student.branch,
+
+          // Address/contact
+          address: userDetail.address || student.address || userDetail.current_address || student.current_address || '',
+          current_address: userDetail.current_address || student.current_address || userDetail.address || student.address || '',
+          origin: userDetail.origin || student.origin || '',
+
+          // Personal info
+          bio: userDetail.bio || student.bio || '',
+          guardian: userDetail.guardian || student.guardian || '',
+          guardian_name: userDetail.guardian_name ?? student.guardian_name ?? null,   // ✅ NEW
+          guardian_phone: userDetail.guardian_phone ?? student.guardian_phone ?? null, // ✅ NEW
+          father_name: userDetail.father_name || student.father_name || '',
+          father_phone: userDetail.father_phone || student.father_phone || '',
+          mother_name: userDetail.mother_name || student.mother_name || '',
+          mother_phone: userDetail.mother_phone || student.mother_phone || '',
+          place_of_birth: userDetail.place_of_birth || student.place_of_birth || '',
+
+          // Educational background
+          high_school: userDetail.high_school || student.high_school || '',
+          mcs_no: userDetail.mcs_no || student.mcs_no || '',
+          can_id: userDetail.can_id || student.can_id || '',
+          bac_grade: userDetail.bac_grade || student.bac_grade || '',
+          bac_from: userDetail.bac_from || student.bac_from || '',
+          bac_program: userDetail.bac_program || student.bac_program || '',
+
+          // Additional fields
+          option: userDetail.option || student.option || '',
+          history: userDetail.history || student.history || '',
+          redoubles: userDetail.redoubles || student.redoubles || [],
+          scholarships: userDetail.scholarships || student.scholarships || '',
+          special: userDetail.special ?? student.special ?? false,
+          is_radie: userDetail.is_radie ?? student.is_radie ?? false,
+          is_active: userDetail.is_active !== undefined ? userDetail.is_active
+                  : (student.is_active !== undefined ? student.is_active : true),
+
+          // Media
+          profile_picture: userDetail.profile_picture || student.profile_picture || '',
+          file: userDetail.file || student.file || '',   // ✅ now falls back to top-level
+
+          // System fields
+          created_at: student.created_at || userDetail.created_at,
+          updated_at: student.updated_at || userDetail.updated_at,
+
           // Keep the full nested structure for compatibility
-          user_detail: userDetail,
-          roles: student.roles || []
+          user_detail: userDetail
         };
+
       });
 
       return {
@@ -172,9 +229,9 @@ export const StudentCRUD = {
 
   /**
    * GET STUDENT BY ID
-   * Fetches a single student by their ID
+   * Fetches a single student by their ID with complete information
    * @param {string} studentId - The student's ID
-   * @returns {Promise<Object>} Student object
+   * @returns {Promise<Object>} Student object with full details
    */
   async getStudentById(studentId) {
     try {
@@ -188,54 +245,81 @@ export const StudentCRUD = {
         // Main user fields
         user_id: student.user_id,
         id: student.id,
-        name: student.name,
+        name: student.name || userDetail.name,
         email: student.email,
-        
-        // Flattened user_detail fields
+
+        // Relations
+        roles: student.roles || [],
+        groups: student.groups || [],   // ✅ NEW
+
+        // ID & names
         id_card: userDetail.id_card || student.id_card,
-        khmer_name: userDetail.khmer_name || student.khmer_name,
-        latin_name: userDetail.latin_name || student.latin_name,
+        latin_name: userDetail.latin_name || student.latin_name || student.name,
+        khmer_name: userDetail.khmer_name || student.khmer_name || `${userDetail.khmer_first_name || ''} ${userDetail.khmer_last_name || ''}`.trim(),
+        khmer_first_name: userDetail.khmer_first_name,
+        khmer_last_name: userDetail.khmer_last_name,
+
+        // Demographics
         gender: userDetail.gender || student.gender,
         date_of_birth: userDetail.date_of_birth || student.date_of_birth,
         phone_number: userDetail.phone_number || student.phone_number,
+
+        // Academic
         department_id: userDetail.department_id || student.department_id,
         sub_department_id: userDetail.sub_department_id || student.sub_department_id,
-        degree: userDetail.degree || student.degree,
-        grade: userDetail.grade || student.grade,
         program_id: userDetail.program_id || student.program_id,
-        is_active: userDetail.is_active || student.is_active,
-        profile_picture: userDetail.profile_picture || student.profile_picture,
+        degree: userDetail.degree || student.degree,
+        academic_year: userDetail.academic_year || student.academic_year,
+        grade: userDetail.grade || student.grade,
+        branch: userDetail.branch || student.branch,
 
-        
-        // Additional fields from user_detail
-        khmer_first_name: userDetail.khmer_first_name,
-        khmer_last_name: userDetail.khmer_last_name,
-        address: userDetail.address,
-        origin: userDetail.origin,
-        bio: userDetail.bio,
-        guardian: userDetail.guardian,
-        high_school: userDetail.high_school,
-        mcs_no: userDetail.mcs_no,
-        can_id: userDetail.can_id,
-        bac_grade: userDetail.bac_grade,
-        bac_from: userDetail.bac_from,
-        bac_program: userDetail.bac_program,
-        option: userDetail.option,
-        history: userDetail.history,
-        redoubles: userDetail.redoubles,
-        scholarships: userDetail.scholarships,
-        branch: userDetail.branch,
-        file: userDetail.file,
-        is_radie: userDetail.is_radie,
-        current_address: userDetail.current_address,
-        father_name: userDetail.father_name,
-        father_phone: userDetail.father_phone,
-        mother_name: userDetail.mother_name,
-        mother_phone: userDetail.mother_phone,
-        
-        // Keep the full nested structure for compatibility
-        user_detail: userDetail,
-        roles: student.roles || []
+        // Address/contact
+        address: userDetail.address || student.address || userDetail.current_address || student.current_address || '',
+        current_address: userDetail.current_address || student.current_address || userDetail.address || student.address || '',
+        origin: userDetail.origin || student.origin || '',
+
+        // Personal info
+        bio: userDetail.bio || student.bio || '',
+        guardian: userDetail.guardian || student.guardian || '',
+        guardian_name: userDetail.guardian_name ?? student.guardian_name ?? null,   // ✅ NEW
+        guardian_phone: userDetail.guardian_phone ?? student.guardian_phone ?? null, // ✅ NEW
+        father_name: userDetail.father_name || student.father_name || '',
+        father_phone: userDetail.father_phone || student.father_phone || '',
+        mother_name: userDetail.mother_name || student.mother_name || '',
+        mother_phone: userDetail.mother_phone || student.mother_phone || '',
+        place_of_birth: userDetail.place_of_birth || student.place_of_birth || '',
+
+        // Educational background
+        high_school: userDetail.high_school || student.high_school || '',
+        mcs_no: userDetail.mcs_no || student.mcs_no || '',
+        can_id: userDetail.can_id || student.can_id || '',
+        bac_grade: userDetail.bac_grade || student.bac_grade || '',
+        bac_from: userDetail.bac_from || student.bac_from || '',
+        bac_program: userDetail.bac_program || student.bac_program || '',
+
+        // Additional fields
+        option: userDetail.option || student.option || '',
+        history: userDetail.history || student.history || '',
+        redoubles: userDetail.redoubles || student.redoubles || [],
+        scholarships: userDetail.scholarships || student.scholarships || '',
+        special: userDetail.special ?? student.special ?? false,
+        is_radie: userDetail.is_radie ?? student.is_radie ?? false,
+        is_active: userDetail.is_active !== undefined ? userDetail.is_active
+                : (student.is_active !== undefined ? student.is_active : true),
+
+        // Groups - include groups data
+        groups: student.groups || [],
+
+        // Media
+        profile_picture: userDetail.profile_picture || student.profile_picture || '',
+        file: userDetail.file || student.file || '',   // ✅ now falls back to top-level
+
+        // System fields
+        created_at: student.created_at || userDetail.created_at,
+        updated_at: student.updated_at || userDetail.updated_at,
+
+        // Keep nested
+        user_detail: userDetail
       };
       
       return {
@@ -339,31 +423,48 @@ export const StudentCRUD = {
       console.error('❌ Full error response:', error.response);
       console.error('❌ Error status:', error.response?.status);
       console.error('❌ Error data details:', JSON.stringify(error.response?.data, null, 2));
-      
-      // Parse backend validation errors
+
+      const status = error.response?.status;
+      const data = error.response?.data;
+
       let errorMessage = 'Failed to create student';
-      if (error.response?.data) {
-        const errorData = error.response.data;
-        if (errorData.message) {
-          errorMessage = errorData.message;
-        } else if (errorData.errors) {
-          // Handle Laravel validation errors
-          const validationErrors = Object.entries(errorData.errors)
-            .map(([field, messages]) => `${field}: ${Array.isArray(messages) ? messages.join(', ') : messages}`)
-            .join('; ');
-          errorMessage = `Validation failed: ${validationErrors}`;
-        } else if (typeof errorData === 'string') {
-          errorMessage = errorData;
+      let errorsOut = [];
+
+      if (data) {
+        // Laravel-style validation { errors: { field: ["msg"] } }
+        if (data.errors && typeof data.errors === 'object') {
+          errorsOut = Object.entries(data.errors).map(
+            ([field, msgs]) => `${field}: ${Array.isArray(msgs) ? msgs.join(', ') : msgs}`
+          );
+          errorMessage = 'Validation failed';
+        }
+
+        // Fallback shapes — e.g. { message: "...", error: "The email has already been taken." }
+        if (!errorsOut.length && typeof data.error === 'string' && data.error.trim()) {
+          // If error mentions email, tag it to the email field for inline UI
+          if (/email/i.test(data.error)) {
+            errorsOut.push(`email: ${data.error}`);
+          } else {
+            errorsOut.push(data.error);
+          }
+          errorMessage = data.message || errorMessage;
+        } else if (!errorsOut.length && typeof data === 'string') {
+          errorsOut.push(data);
+        } else if (data.message && !errorsOut.length) {
+          errorMessage = data.message;
         }
       }
-      
+
       return {
         success: false,
         data: null,
-        error: error.response?.data || error.message,
-        message: errorMessage
-      }
+        error: data || error.message,
+        message: errorMessage,
+        errors: errorsOut,   // <<—— IMPORTANT for the UI
+        status
+      };
     }
+
   },
 
   /**
@@ -440,9 +541,17 @@ export const StudentCRUD = {
         father_phone: updateData.father_phone || '',
         mother_name: updateData.mother_name || '',
         mother_phone: updateData.mother_phone || '',
-        special: updateData.special || false,
-        is_active: updateData.is_active !== undefined ? updateData.is_active : true,
-        redoubles: Array.isArray(updateData.redoubles) ? updateData.redoubles : []
+        guardian_name: updateData.guardian_name || '',
+        guardian_phone: updateData.guardian_phone || '',
+        place_of_birth: updateData.place_of_birth || '',
+
+        // special: updateData.special || false,
+        // is_active: updateData.is_active !== undefined ? updateData.is_active : true,
+        // redoubles: Array.isArray(updateData.redoubles) ? updateData.redoubles : []
+        special: normBool(updateData.special),
+        is_radie: normBool(updateData.is_radie),
+        is_active: updateData.is_active === undefined ? true : normBool(updateData.is_active),
+
       };
 
       // Only include profile_picture for JSON update when it's NOT a base64 image and we're not uploading a file
@@ -462,21 +571,126 @@ export const StudentCRUD = {
         const formData = new FormData();
 
         // Append scalar fields
+        // for (const [k, v] of Object.entries(payload)) {
+        //   if (v === undefined || v === null) continue;
+        //   formData.append(k, Array.isArray(v) ? JSON.stringify(v) : String(v));
+        //   const val = Array.isArray(v) ? JSON.stringify(v) : (typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
+        //   formData.append(k, val);
+        // }
+
         for (const [k, v] of Object.entries(payload)) {
           if (v === undefined || v === null) continue;
-          formData.append(k, Array.isArray(v) ? JSON.stringify(v) : String(v));
+
+          if (typeof v === 'boolean') {
+            formData.append(k, v ? '1' : '0');      // ← Laravel-friendly
+          } else if (Array.isArray(v)) {
+            formData.append(k, JSON.stringify(v));
+          } else {
+            formData.append(k, String(v));
+          }
         }
+
 
         // Attach the file as `profile_picture`
         // const fileToUpload = updateData.file instanceof File ? updateData.file : updateData.profile_picture;
-        const fileToUpload = isFileLike(updateData.file) ? updateData.file : updateData.profile_picture;
-        formData.append('profile_picture', fileToUpload);
+        let fileToUpload = null;
+        if (isFileLike(updateData.file)) {
+          fileToUpload = updateData.file;
+        } else if (isFileLike(updateData.profile_picture)) {
+          fileToUpload = updateData.profile_picture;
+        }
+
+        if (fileToUpload) {
+          formData.append('profile_picture', fileToUpload);
+        }
 
         // Spoof PUT for Laravel and LET AXIOS SET THE CONTENT-TYPE
         formData.append('_method', 'PUT');
 
-        const response = await api.post(`/auth/update_user/${studentId}`, formData);
-        return { success: true, data: response.data, message: 'Student updated (file)' };
+        // const response = await api.post(`/auth/update_user/${studentId}`, formData);
+
+        // IMPORTANT: send as multipart (override any default JSON header)
+        const response = await api.post(`/auth/update_user/${studentId}`, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+
+        // Transform the response data to match getStudentById format
+        const student = response.data.data || response.data;
+        const userDetail = student.user_detail || {};
+        
+        const transformedStudent = {
+          // Main user fields
+          user_id: student.user_id,
+          id: student.id,
+          name: student.name || userDetail.name,
+          email: student.email,
+          
+          // Complete user_detail fields (all information like in getStudentById)
+          id_card: userDetail.id_card || student.id_card,
+          latin_name: userDetail.latin_name || student.latin_name || student.name,
+          khmer_name: userDetail.khmer_name || student.khmer_name || `${userDetail.khmer_first_name || ''} ${userDetail.khmer_last_name || ''}`.trim(),
+          khmer_first_name: userDetail.khmer_first_name,
+          khmer_last_name: userDetail.khmer_last_name,
+          gender: userDetail.gender || student.gender,
+          date_of_birth: userDetail.date_of_birth || student.date_of_birth,
+          phone_number: userDetail.phone_number || student.phone_number,
+          
+          // Academic information
+          department_id: userDetail.department_id || student.department_id,
+          sub_department_id: userDetail.sub_department_id || student.sub_department_id,
+          program_id: userDetail.program_id || student.program_id,
+          degree: userDetail.degree || student.degree,
+          academic_year: userDetail.academic_year || student.academic_year,
+          grade: userDetail.grade || student.grade,
+          branch: userDetail.branch || student.branch,
+          
+          // Address and contact information
+          address: userDetail.address || userDetail.current_address,
+          current_address: userDetail.current_address || userDetail.address,
+          origin: userDetail.origin,
+          
+          // Personal information
+          bio: userDetail.bio,
+          guardian: userDetail.guardian,
+          father_name: userDetail.father_name,
+          father_phone: userDetail.father_phone,
+          mother_name: userDetail.mother_name,
+          mother_phone: userDetail.mother_phone,
+          
+          // Educational background
+          high_school: userDetail.high_school,
+          mcs_no: userDetail.mcs_no,
+          can_id: userDetail.can_id,
+          bac_grade: userDetail.bac_grade,
+          bac_from: userDetail.bac_from,
+          bac_program: userDetail.bac_program,
+          
+          // Additional fields
+          option: userDetail.option,
+          history: userDetail.history,
+          redoubles: userDetail.redoubles || [],
+          scholarships: userDetail.scholarships,
+          special: userDetail.special || false,
+          is_radie: userDetail.is_radie || false,
+          is_active: userDetail.is_active !== undefined ? userDetail.is_active : (student.is_active !== undefined ? student.is_active : true),
+          
+          // Groups - include groups data
+          groups: student.groups || [],
+          
+          // Media
+          profile_picture: userDetail.profile_picture || student.profile_picture,
+          file: userDetail.file,
+          
+          // System fields
+          created_at: student.created_at || userDetail.created_at,
+          updated_at: student.updated_at || userDetail.updated_at,
+          
+          // Keep the full nested structure for compatibility
+          user_detail: userDetail,
+          roles: student.roles || []
+        };
+
+        return { success: true, data: transformedStudent, message: 'Student updated successfully with file upload' };
       }
 
       // ---- Branch 2: No file → JSON (do NOT send profile_picture) ----
@@ -484,7 +698,84 @@ export const StudentCRUD = {
       const response = await api.put(`/auth/update_user/${studentId}`, payload, {
         headers: { 'Content-Type': 'application/json' }
       });
-      return { success: true, data: response.data, message: 'Student updated successfully' };
+      
+      // Transform the response data to match getStudentById format
+      const student = response.data.data || response.data;
+      const userDetail = student.user_detail || {};
+      
+      const transformedStudent = {
+        // Main user fields
+        user_id: student.user_id,
+        id: student.id,
+        name: student.name || userDetail.name,
+        email: student.email,
+        
+        // Complete user_detail fields (all information like in getStudentById)
+        id_card: userDetail.id_card || student.id_card,
+        latin_name: userDetail.latin_name || student.latin_name || student.name,
+        khmer_name: userDetail.khmer_name || student.khmer_name || `${userDetail.khmer_first_name || ''} ${userDetail.khmer_last_name || ''}`.trim(),
+        khmer_first_name: userDetail.khmer_first_name,
+        khmer_last_name: userDetail.khmer_last_name,
+        gender: userDetail.gender || student.gender,
+        date_of_birth: userDetail.date_of_birth || student.date_of_birth,
+        phone_number: userDetail.phone_number || student.phone_number,
+        
+        // Academic information
+        department_id: userDetail.department_id || student.department_id,
+        sub_department_id: userDetail.sub_department_id || student.sub_department_id,
+        program_id: userDetail.program_id || student.program_id,
+        degree: userDetail.degree || student.degree,
+        academic_year: userDetail.academic_year || student.academic_year,
+        grade: userDetail.grade || student.grade,
+        branch: userDetail.branch || student.branch,
+        
+        // Address and contact information
+        address: userDetail.address || userDetail.current_address,
+        current_address: userDetail.current_address || userDetail.address,
+        origin: userDetail.origin,
+        
+        // Personal information
+        bio: userDetail.bio,
+        guardian: userDetail.guardian,
+        father_name: userDetail.father_name,
+        father_phone: userDetail.father_phone,
+        mother_name: userDetail.mother_name,
+        mother_phone: userDetail.mother_phone,
+        
+        // Educational background
+        high_school: userDetail.high_school,
+        mcs_no: userDetail.mcs_no,
+        can_id: userDetail.can_id,
+        bac_grade: userDetail.bac_grade,
+        bac_from: userDetail.bac_from,
+        bac_program: userDetail.bac_program,
+        
+        // Additional fields
+        option: userDetail.option,
+        history: userDetail.history,
+        redoubles: userDetail.redoubles || [],
+        scholarships: userDetail.scholarships,
+        special: userDetail.special || false,
+        is_radie: userDetail.is_radie || false,
+        is_active: userDetail.is_active !== undefined ? userDetail.is_active : (student.is_active !== undefined ? student.is_active : true),
+        
+        // Groups - include groups data
+        groups: student.groups || [],
+        
+        // Media
+        profile_picture: userDetail.profile_picture || student.profile_picture,
+        file: userDetail.file,
+        
+        // System fields
+        created_at: student.created_at || userDetail.created_at,
+        updated_at: student.updated_at || userDetail.updated_at,
+        
+        // Keep the full nested structure for compatibility
+        user_detail: userDetail,
+        roles: student.roles || []
+      };
+      
+      return { success: true, data: transformedStudent, message: 'Student updated successfully' };
 
     } catch (error) {
       console.error('❌ Update student error:', error.response?.data || error.message);

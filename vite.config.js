@@ -1,35 +1,35 @@
-import { defineConfig } from 'vite'
+// vite.config.js
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 
-// No tailwindcss import here!
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd()) // loads only VITE_* keys
+  const apiBase = env.VITE_API_BASE_URL || '/api'
+  const apiTarget = env.VITE_API_TARGET_URL // set this in .env.local or .env.development
 
-export default defineConfig({
-  plugins: [vue()],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
+  return {
+    plugins: [vue()],
+    resolve: {
+      alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
     },
-  },
-  server: {
-    proxy: {
-      '/api': {
-        target: 'https://ccunlms.com/api_smis_hospital/api',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, ''),
-        secure: true,
-        configure: (proxy, options) => {
-          proxy.on('error', (err, req, res) => {
-            console.log('🚨 Proxy error:', err);
-          });
-          proxy.on('proxyReq', (proxyReq, req, res) => {
-            console.log('📤 Sending Request to Target:', req.method, req.url);
-          });
-          proxy.on('proxyRes', (proxyRes, req, res) => {
-            console.log('📥 Received Response from Target:', proxyRes.statusCode, req.url);
-          });
-        },
-      }
+    server: apiTarget
+      ? {
+          proxy: {
+            [apiBase]: {
+              target: apiTarget,
+              changeOrigin: true,
+              // set false only if your dev API uses self-signed https
+              secure: true,
+              rewrite: p => p.replace(new RegExp(`^${apiBase}`), '')
+            }
+          }
+        }
+      : undefined,
+    build: {
+      minify: mode === 'production',
+      sourcemap: mode !== 'production'
     }
   }
 })
+

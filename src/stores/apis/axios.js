@@ -1,13 +1,12 @@
 import axios from 'axios';
 
+// Prefer explicit env; fall back to dev proxy only in DEV
+const API_BASE_URL = import.meta.env.DEV
+  ? '/api'                  // Development proxy
+  : 'https://api.rtc-bb.camai.kh/api'; // Production direct URL
 
-// Use VITE_API_BASE_URL from .env, fallback to previous logic
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV
-  ? '/api'
-  : 'https://ccunlms.com/api_smis_hospital/api');
-
-console.log('🌐 API Base URL:', API_BASE_URL);
-console.log('🌐 Environment:', import.meta.env.DEV ? 'Development (using proxy)' : 'Production');
+console.log('🌐 API Base URL:', API_BASE_URL || '(not set)');
+console.log('🌐 Environment:', import.meta.env.DEV ? 'Development (proxy)' : 'Production');
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -18,25 +17,30 @@ const api = axios.create({
   },
 });
 
+// 🔧 Only skip login (register requires auth on your server)
+const SKIP_AUTH = ['/auth/login'];
+
 api.interceptors.request.use(
   (config) => {
-    console.log(`🚀 API Request: ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`);
-    
-    // Skip Authorization header for login endpoints
-    const skipAuthEndpoints = ['/auth/login'];
-    const token = localStorage.getItem('auth_token');
-    
-    if (token && !skipAuthEndpoints.some((endpoint) => config.url.includes(endpoint))) {
+    const ls = localStorage.getItem('auth_token');
+    const ss = sessionStorage.getItem('auth_token');
+    const token = ls || ss;
+
+    const url = `${config.baseURL || ''}${config.url || ''}`;
+    console.log(`🚀 API Request: ${config.method?.toUpperCase()} ${url}`);
+
+    if (token && !SKIP_AUTH.some((p) => (config.url || '').includes(p))) {
       config.headers.Authorization = `Bearer ${token}`;
       console.log('🔑 Added Bearer token to request');
     }
-    
+
+    // Let browser set boundary for FormData
+    if (config.data instanceof FormData) {
+      delete config.headers['Content-Type'];
+    }
     return config;
   },
-  (error) => {
-    console.error('❌ Request Error:', error);
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
 api.interceptors.response.use(

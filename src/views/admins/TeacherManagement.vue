@@ -272,12 +272,12 @@ const selectedIds = ref([]);
 // Table configuration
 const tableColumns = ref([
   { key: "id", label: "ID", visible: true, sortable: true },
-  { key: "full_name", label: "Khmer Fullname", visible: true, sortable: true },
-  { key: "latin_name", label: "Latin Fullname", visible: true, sortable: true },
+  { key: "name", label: "Full Name", visible: true, sortable: true },  
+  { key: "latin_name", label: "Latin Name", visible: true, sortable: true },
   { key: "email", label: "Email", visible: true, sortable: true },
   { key: "phone", label: "Phone", visible: true, sortable: false },
-  { key: "program", label: "Program", visible: true, sortable: true },
   { key: "department", label: "Department", visible: true, sortable: true },
+  { key: "position", label: "Position", visible: true, sortable: true },
 ]);
 
 // Sorting state
@@ -331,35 +331,29 @@ const filteredRows = computed(() => {
       // Safe property access with fallback to empty string
       const searchFields = [
         r.id || '',
-        r.full_name || '',
-        r.first_name || '',
-        r.last_name || '',
-        r.latin_name || '',
-        r.khmer_name || '',
-        r.email || '',
-        r.department || '',
-        r.position || ''
+        r.name || '',          // Main name field
+        r.full_name || '',     // Full name  
+        r.latin_name || '',    // Latin name
+        r.khmer_name || '',    // Khmer name
+        r.email || '',         // Email
+        r.department || '',    // Department from role
+        r.position || ''       // Position from role
       ];
       
       return searchFields.some(field => 
-        field.toLowerCase().includes(q)
+        field.toString().toLowerCase().includes(q)
       );
     });
   }
 
-  // Apply all filters
+  // Apply available filters (remove filters for fields not provided by backend)
   if (filters.value.academic_year !== "All")
     list = list.filter((r) => r.academic_year === filters.value.academic_year);
-  if (filters.value.program !== "All")
-    list = list.filter((r) => r.program === filters.value.program);
   if (filters.value.department !== "All")
     list = list.filter((r) => r.department === filters.value.department);
-  if (filters.value.origin !== "All")
-    list = list.filter((r) => r.origin === filters.value.origin);
   if (filters.value.gender !== "All")
     list = list.filter((r) => r.gender === filters.value.gender);
-  if (filters.value.grade !== "All")
-    list = list.filter((r) => r.grade === filters.value.grade);
+  // Note: program, origin, grade filters disabled until backend provides these fields
 
   return list;
 });
@@ -414,21 +408,23 @@ const remove = async (row) => {
 function exportCsv() {
   const header = [
     "ID",
-    "Khmer Fullname",
-    "Latin Fullname",
+    "Full Name",
+    "Latin Name", 
     "Email",
     "Phone",
     "Department",
-    "Program",
+    "Position",
+    "Status"
   ];
   const body = filteredRows.value.map((r) => [
     r.id,
-    r.full_name,
+    r.name || r.full_name,
     r.latin_name,
     r.email,
-    r.phone,
+    r.phone || 'N/A',
     r.department,
-    r.program,
+    r.position,
+    r.status || 'Active'
   ]);
   const csv = [header, ...body]
     .map((r) => r.map((x) => `"${String(x).replaceAll('"', '""')}"`).join(","))

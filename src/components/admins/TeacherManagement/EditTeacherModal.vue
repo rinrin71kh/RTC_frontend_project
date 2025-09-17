@@ -135,14 +135,17 @@
                       </div>
                       <div>
                         <label class="block text-sm text-gray-600 mb-1">Gender</label>
-                        <select
-                          v-model="form.gender"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        >
-                          <option value="">Select Gender</option>
-                          <option value="M">Male</option>
-                          <option value="F">Female</option>
-                        </select>
+                        <div class="relative">
+                          <select
+                            v-model="form.gender"
+                            class="w-full rounded-md border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          >
+                            <option value="">Select Gender</option>
+                            <option value="M">Male</option>
+                            <option value="F">Female</option>
+                          </select>
+                          <ChevronDown class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                        </div>
                       </div>
                       <div>
                         <label class="block text-sm text-gray-600 mb-1">Date of Birth</label>
@@ -162,11 +165,11 @@
                       <div class="flex items-center gap-4 md:col-span-2">
                         <label class="flex items-center gap-2">
                           <input
-                            v-model="form.active"
+                            v-model="form.radie"
                             type="checkbox"
                             class="rounded"
                           />
-                          <span class="text-sm text-gray-600">Active</span>
+                          <span class="text-sm text-gray-600">Radie</span>
                         </label>
                         <label class="flex items-center gap-2">
                           <input
@@ -182,7 +185,7 @@
                         <textarea
                           v-model="form.bio"
                           rows="3"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 resize-none"
                         ></textarea>
                       </div>
                     </div>
@@ -210,15 +213,18 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
                         <label class="block text-sm text-gray-600 mb-1">Origin</label>
-                        <select
-                          v-model="form.origin"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        >
-                          <option value="">Select Province</option>
-                          <option v-for="province in provinces" :key="province" :value="province">
-                            {{ province }}
-                          </option>
-                        </select>
+                        <div class="relative">
+                          <select
+                            v-model="form.origin"
+                            class="w-full rounded-md border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          >
+                            <option value="">Select Province</option>
+                            <option v-for="province in provinces" :key="province" :value="province">
+                              {{ province }}
+                            </option>
+                          </select>
+                          <ChevronDown class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                        </div>
                       </div>
                       <div>
                         <label class="block text-sm text-gray-600 mb-1">Phone Number</label>
@@ -265,8 +271,8 @@
                     >
                     <input
                       v-model="form.join_rtc"
+                      type="date"
                       class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="e024116"
                     />
                   </div>
                   <div>
@@ -381,7 +387,8 @@ const blank = () => ({
   gender: "",
   date_of_birth: "",
   place_of_birth: "",
-  active: true,
+  active: false,
+  radie: false,
   bio: "",
   origin: "",
   phone: "",

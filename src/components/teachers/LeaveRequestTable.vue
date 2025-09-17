@@ -52,4 +52,4 @@ const props = defineProps({
 table th {
   font-weight: 600;
 }
-</style>
+</style> 

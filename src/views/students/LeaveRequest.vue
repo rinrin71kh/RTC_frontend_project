@@ -6,7 +6,6 @@
         <h1 class="text-2xl font-bold">My Leave Request</h1>
         <p class="text-gray-500">Track and manage leave applications</p>
       </div>
-
       <!-- Add Leave Button -->
       <button
         @click="showForm = true"
@@ -20,7 +19,19 @@
     <LeaveRequestStatus :stats="leaveStats" />
 
     <!-- Table -->
-    <LeaveRequestTable :leaves="leaves" />
+    <LeaveRequestTable :leaves="pagedLeaves" />
+
+    <!-- Pagination -->
+    <div class="mt-4 flex justify-center">
+      <Pagination
+        v-model:currentPage="page"
+        v-model:pageSize="pageSize"
+        :totalItems="leaves.length"
+        itemLabel="leaves"
+        @pageChange="handlePageChange"
+        @pageSizeChange="handlePageSizeChange"
+      />
+    </div>
 
     <!-- Modal Form -->
     <div
@@ -36,33 +47,69 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from "vue"
-import LeaveRequestStatus from "@/components/students/LeaveReqestStatus.vue"
-import LeaveRequestTable from "@/components/students/LeaveRequestTable.vue"
-import LeaveRequestForm from "@/components/features/LeaveRequestForm.vue"
+import { ref, reactive, computed, onMounted } from "vue";
+import LeaveRequestStatus from "@/components/students/LeaveReqestStatus.vue";
+import LeaveRequestTable from "@/components/students/LeaveRequestTable.vue";
+import LeaveRequestForm from "@/components/features/LeaveRequestForm.vue";
+import { getLeaveRequestsService } from "@/stores/Student/LeaveRequestFrom"; 
+import Pagination from "@/components/features/Pagination.vue";
 
-// Modal visibility
-const showForm = ref(false)
+const showForm = ref(false);
+const leaves = reactive([]);
 
-// Reactive leave data
-const leaves = reactive([
-  { type: "Annual Leave", start: "2025-09-01", end: "2025-09-03", totalDays: 3, submit: "2025-08-28", status: "Approved" },
-  { type: "Sick Leave", start: "2025-09-05", end: "2025-09-06", totalDays: 2, submit: "2025-08-28", status: "Pending" },
-  { type: "Personal Leave", start: "2025-09-07", end: "2025-09-07", totalDays: 1, submit: "2025-08-28", status: "Rejected" }
-])
+// Pagination state
+const page = ref(1);
+const pageSize = ref(10); // default page size
 
-// Handle new leave from form
+// ✅ Paged data
+const pagedLeaves = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return leaves.slice(start, start + pageSize.value);
+});
+
+// Fetch leaves
+const fetchLeaves = async () => {
+  try {
+    const requests = await getLeaveRequestsService();
+    const formattedLeaves = requests.map((request) => ({
+      id: request.id,
+      type: request.type,
+      start: request.start_date,
+      end: request.end_date,
+      totalDays: request.total_days,
+      submit: request.requested_at,
+      status: request.status,
+      reason: request.reason,
+      handover_detail: request.handover_detail,
+      emergency_contact: request.emergency_contact,
+      document: request.document,
+    }));
+    leaves.splice(0, leaves.length, ...formattedLeaves);
+  } catch (err) {
+    console.error("❌ Failed to fetch leaves:", err);
+  }
+};
+onMounted(fetchLeaves);
+
+// Add new leave
 const handleNewLeave = (newLeave) => {
-  leaves.push({ ...newLeave }) // Add new leave to reactive array
-  showForm.value = false
-}
+  leaves.push(newLeave);
+  showForm.value = false;
+};
 
-// Compute stats dynamically
+// Stats
 const leaveStats = computed(() => ({
   total: leaves.length,
-  approved: leaves.filter(l => l.status === "Approved").length,
-  rejected: leaves.filter(l => l.status === "Rejected").length,
-  pending: leaves.filter(l => l.status === "Pending").length
-}))
-</script>
+  approved: leaves.filter((l) => l.status === "Approved").length,
+  rejected: leaves.filter((l) => l.status === "Rejected").length,
+  pending: leaves.filter((l) => l.status === "Pending").length,
+}));
 
+// Event handlers
+const handlePageChange = (paginationData) => {
+  console.log("Page changed:", paginationData);
+};
+const handlePageSizeChange = (paginationData) => {
+  console.log("Page size changed:", paginationData);
+};
+</script>
