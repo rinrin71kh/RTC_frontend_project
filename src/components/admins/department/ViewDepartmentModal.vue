@@ -1,3 +1,4 @@
+<!-- ViewDepartmentModal.vue (drop-in) -->
 <template>
   <transition name="fade">
     <div v-if="modelValue" class="fixed inset-0 z-[9999] flex items-center justify-center">
@@ -27,13 +28,12 @@
                     class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder="Department name"
                   />
+                  <p v-if="editMode && errors.name" class="text-xs text-red-600 mt-1">{{ errors.name }}</p>
                 </div>
 
                 <div>
                   <div class="text-xs text-gray-500">Status</div>
-                  <span :class="(true ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700') + ' inline-flex px-2 py-1 text-xs font-semibold rounded-full'">
-                    Active
-                  </span>
+                  <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-700">Active</span>
                 </div>
               </div>
 
@@ -41,14 +41,13 @@
                 <div>
                   <div class="text-xs text-gray-500">Head of Department</div>
                   <div v-if="!editMode" class="text-sm font-medium text-gray-900">{{ hodResolved }}</div>
-                  <select
-                    v-else
-                    v-model="form.headId"
-                    class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
+                  <select v-else v-model="form.hodUserId" class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <option :value="''">Not Assigned</option>
                     <option v-for="h in hods" :key="h.value" :value="h.value">{{ h.label }}</option>
                   </select>
+                  <p v-if="editMode && unassignWarning" class="text-xs text-amber-600 mt-1">
+                    Clearing HOD won’t unassign (no API for unassign).
+                  </p>
                 </div>
               </div>
 
@@ -60,7 +59,6 @@
                   v-model="form.description"
                   rows="4"
                   class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Short description"
                 />
               </div>
             </div>
@@ -134,7 +132,6 @@
         :mode="subModalMode"
         :department="dept"
         :sub-department="activeSubDept"
-        :existing-codes="subDepts.map(s => s.code).filter(Boolean)"
         @saved="refreshSubDepts"
       />
 
@@ -200,13 +197,16 @@ const editMode = ref(false)
 const savingDept = ref(false)
 
 /* Detail loaded from backend */
-const detail = ref(null) // normalized department detail from get_department_detail
+const detail = ref(null) // normalized from get_department_detail
 const dept = computed(() => detail.value ?? props.department ?? null)
 
-/* HOD list for edit dropdown (from /users/get_all_head) */
+/* Original snapshot for change detection */
+const original = reactive({ name:'', description:'', hodUserId:'' })
+
+/* HOD list for edit dropdown */
 const hods = ref([])
 
-/* Sub-departments list (from detail endpoint) */
+/* Sub-departments list */
 const subDepts = ref([])
 
 /* Query-driven sub modal state */
@@ -267,43 +267,80 @@ function enableEdit(){ editMode.value = true; copyIntoForm(dept.value); ensureHo
 function cancelEdit(){ editMode.value = false }
 
 /* Edit form */
-const form = reactive({ id:null, name:'', description:'', headId:'' })
-let originalHeadId = ''
+const form = reactive({ id:null, name:'', description:'', hodUserId:'' })
+const changedCore = computed(() =>
+  (form.name || '') !== (original.name || '') ||
+  (form.description || '') !== (original.description || '')
+)
+const changedHod  = computed(() =>
+  String(form.hodUserId || '') !== String(original.hodUserId || '')
+)
+const unassignWarning = computed(() =>
+  changedHod.value && !form.hodUserId && !!original.hodUserId
+)
+
 function copyIntoForm(d){
-  form.id = d?.id ?? null
-  form.name = d?.name ?? d?.department_name ?? ''
-  form.description = d?.description ?? ''
-  originalHeadId =
+  const headId =
     d?.head_of_department?.id ? String(d.head_of_department.id)
     : (d?.department_head_id != null ? String(d.department_head_id) : '')
-  form.headId = originalHeadId
+
+  form.id          = d?.id ?? null
+  form.name        = d?.name ?? ''
+  form.description = d?.description ?? ''
+  form.hodUserId   = headId
+
+  original.name        = form.name
+  original.description = form.description
+  original.hodUserId   = form.hodUserId
 }
 
-/* Save -> PUT update_department + optional POST assign_head */
+/* Save with change detection */
 async function saveDepartment(){
   if (!form.id) return
+  if (!changedCore.value && !changedHod.value) {
+    // Nothing changed => just close (prevents 422 for duplicates)
+    editMode.value = false
+    return
+  }
+
   savingDept.value = true
   const warnings = []
-  try {
-    // 1) Update core fields
-    await axios.put(
-      joinUrl(API_BASE, `/managements/update_department/${form.id}`),
-      { department_name: form.name, description: form.description || '' }
-    )
 
-    // 2) Assign HOD if changed and provided
-    const newHod = String(form.headId || '')
-    if (newHod && newHod !== originalHeadId) {
+  try {
+    // 1) Core fields (only if changed)
+    if (changedCore.value) {
       try {
-        await axios.post(joinUrl(API_BASE, `/managements/assign_head/${form.id}`), { user_id: Number(newHod) })
+        await axios.put(
+          joinUrl(API_BASE, `/managements/update_department/${form.id}`),
+          { department_name: form.name, description: form.description || '' }
+        )
+      } catch (e) {
+        const msg = e?.response?.data?.message || e?.message || 'Update failed'
+        const fieldErr =
+          e?.response?.data?.errors?.department_name?.[0] ||
+          (msg && /name/i.test(msg) ? msg : '')
+        if (fieldErr) errors.name = fieldErr
+        else alert(msg)
+        savingDept.value = false
+        return
+      }
+    }
+
+    // 2) HOD (only if changed & provided)
+    if (changedHod.value && form.hodUserId) {
+      try {
+        await axios.post(joinUrl(API_BASE, `/managements/assign_head/${form.id}`), { user_id: Number(form.hodUserId) })
       } catch (e) {
         warnings.push(e?.response?.data?.message || e?.message || 'Failed to assign head')
       }
     }
 
     if (warnings.length) alert(`Saved with warnings:\n- ${warnings.join('\n- ')}`)
-    await fetchDepartmentDetail(form.id) // refresh view
+
+    // refresh after save
+    await fetchDepartmentDetail(form.id)
     editMode.value = false
+    errors.name = ''
     emit('saved')
   } catch (e) {
     alert(`Save failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`)
@@ -326,7 +363,7 @@ function decorateSub(rows){
   return (rows || []).map(r => ({
     id: r.id,
     name: r.name,
-    description: r.description ?? '',   // <-- keep description so child modal can show it
+    description: r.description ?? '',   // <-- keep description so the child modal can show it
     active: true,
     __key: `${r.id}-${Math.random().toString(36).slice(2,7)}`
   }))
@@ -355,7 +392,23 @@ async function ensureHodsLoaded(){
     hods.value = []
   }
 }
-async function refreshSubDepts(){ await fetchDepartmentDetail(dept.value?.id ?? props.department?.id ?? route.params.deptId) }
+async function refreshSubDepts(){ await fetchDepartmentDetail(dept.value?.id) }
+
+/* Delete sub-department */
+async function doDelete(){
+  const row = confirmRow.value
+  if (!row?.id) return
+  deleting.value = true
+  try {
+    await axios.delete(joinUrl(API_BASE, `/managements/delete_sub_department/${row.id}`))
+    subDepts.value = subDepts.value.filter(r => r.id !== row.id)
+    confirming.value = false
+  } catch (e) {
+    alert(`Delete failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`)
+  } finally {
+    deleting.value = false
+  }
+}
 
 /* Open/close + react to department change */
 watch(() => props.modelValue, (open) => { if (open) fetchDepartmentDetail(props.department?.id ?? route.params.deptId); else editMode.value = false })
@@ -366,22 +419,8 @@ function onKey(e){ if (e.key === 'Escape') (editMode.value ? cancelEdit() : onCl
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
-/* ---- DELETE sub-department ---- */
-async function doDelete(){
-  const row = confirmRow.value
-  if (!row?.id) return
-  deleting.value = true
-  try {
-    await axios.delete(joinUrl(API_BASE, `/managements/delete_sub_department/${row.id}`))
-    subDepts.value = subDepts.value.filter(r => r.id !== row.id)
-    confirming.value = false
-    await refreshSubDepts()
-  } catch (e) {
-    alert(`Delete failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`)
-  } finally {
-    deleting.value = false
-  }
-}
+/* Errors for name */
+const errors = reactive({ name: '' })
 </script>
 
 <style scoped>
