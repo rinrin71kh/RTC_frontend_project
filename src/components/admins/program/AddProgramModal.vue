@@ -377,7 +377,7 @@ async function createProgram() {
   deptError.value = ''
   degreeError.value = ''
   if (!departmentId.value) deptError.value = 'Department is required.'
-  if (!degreeLevel.value) degreeError.value = 'Degree level is required.'
+  if (!degreeLevel.value)  degreeError.value = 'Degree level is required.'
   if (deptError.value || degreeError.value) return
 
   saving.value = true
@@ -385,14 +385,14 @@ async function createProgram() {
     // 1) Create Program ({{base_url2}})
     const payloadProgram = {
       program_name: program.name?.trim() || null,
-      degree_level: degreeLevel.value,                  // REQUIRED
+      degree_level: degreeLevel.value,
       duration_years: Number(durationYears.value || 1),
       department_id: Number(departmentId.value),
-      sub_department_id: null                           // not used in your flow
+      sub_department_id: null
     }
-    const createRes = await axios.post(`${API_BASE_TABLES}/managements/create_new_program`, payloadProgram)
+    const createRes     = await axios.post(`${API_BASE_TABLES}/managements/create_new_program`, payloadProgram)
     const createdProgram = createRes?.data?.program
-    const programId = Number(createdProgram?.id)
+    const programId      = Number(createdProgram?.id)
     if (!programId) throw new Error('Program was not created.')
 
     // 2) Create Semesters ({{base_url}})
@@ -406,22 +406,28 @@ async function createProgram() {
         end_date: sem.end_date
       }
       try {
-        const r = await axios.post(`${API_BASE}/managements/create_new_semester_program`, semPayload)
-        const created = r?.data?.semester
-        if (!created?.id) continue
-        const semId = created.id
-
-        // 3) Assign subjects to THIS semester (prefer semester endpoint, fallback to program endpoint)
-        const subjectIds = sem.rows.map(row => Number(row.subjectId)).filter(n => Number.isFinite(n) && n > 0)
-        for (const sid of subjectIds) {
-          try {
-            await axios.put(`${API_BASE}/managements/add_subject_to_semester/${semId}`, { subject_id: sid })
-          } catch {
-            await axios.put(`${API_BASE}/managements/add_subject_to_program/${semId}`, { subject_id: sid })
-          }
-        }
+        await axios.post(`${API_BASE}/managements/create_new_semester_program`, semPayload)
       } catch (e) {
-        console.error('❌ Create semester / attach subjects failed:', e?.response?.data || e)
+        console.error('❌ Create semester failed:', e?.response?.data || e)
+      }
+    }
+
+    // 3) Attach **subjects to the PROGRAM** (so they appear in edit)
+    //    Collect from all semester rows, remove duplicates, then PUT once per subject.
+    const uniqueSubjectIds = Array.from(
+      new Set(
+        semesters.value.flatMap(s => s.rows.map(r => Number(r.subjectId)))
+          .filter(n => Number.isFinite(n) && n > 0)
+      )
+    )
+
+    for (const sid of uniqueSubjectIds) {
+      try {
+        await axios.put(`${API_BASE}/managements/add_subject_to_program/${programId}`, {
+          subject_id: sid
+        })
+      } catch (e) {
+        console.error(`⚠️ Attach subject ${sid} failed:`, e?.response?.data || e)
       }
     }
 
