@@ -42,59 +42,30 @@
           <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
         </div>
 
-        <!-- Department -->
+        <!-- Department (only those that have programs) -->
         <div class="relative mt-7">
           <select
             v-model="filters.department_id"
-            @change="fetchSubjects(1)"
+            @change="onDeptFilterChange"
             class="rounded-lg border border-gray-300 px-3 py-2.5 pr-10 outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-            :disabled="loadingDepartments"
+            :disabled="loadingRefData"
           >
             <option value="">Department</option>
-            <option v-for="d in departments" :key="d.id" :value="String(d.id)">{{ d.name }}</option>
+            <option v-for="d in departmentsWithPrograms" :key="d.id" :value="String(d.id)">{{ d.name }}</option>
           </select>
         </div>
 
-        <!-- Credit -->
+        <!-- Program (depends on selected Department) -->
         <div class="relative mt-7">
           <select
-            v-model.number="filters.credit"
+            v-model="filters.program_id"
             @change="fetchSubjects(1)"
             class="rounded-lg border border-gray-300 px-3 py-2.5 pr-10 outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+            :disabled="loadingRefData || !filters.department_id"
           >
-            <option value="">Credit</option>
-            <option v-for="n in [1,2,3,4,5,6]" :key="n" :value="n">{{ formatCredit(n) }}</option>
+            <option value="">Program</option>
+            <option v-for="p in filteredProgramOptions" :key="p.id" :value="String(p.id)">{{ p.name }}</option>
           </select>
-        </div>
-
-        <!-- Total Time (Hours only) -->
-        <div class="relative">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-sm text-gray-700">Total Time (hours)</span>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <input
-              v-model="filterHours"
-              type="number"
-              min="0"
-              step="0.25"
-              placeholder="e.g., 1"
-              class="w-40 rounded-lg border border-gray-300 px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            <button
-              v-if="filters.total_hours !== '' && filters.total_hours != null"
-              class="px-2 py-1 rounded border text-xs"
-              @click="clearFilter('total_hours')"
-              title="Clear total hours filter"
-            >
-              Clear
-            </button>
-          </div>
-
-          <p v-if="filters.total_hours !== '' && filters.total_hours != null" class="mt-1 text-xs text-gray-500">
-            Filtering by <strong>{{ hourLabel(filters.total_hours) }}</strong>.
-          </p>
         </div>
       </div>
 
@@ -102,7 +73,6 @@
       <div v-if="hasActiveFilters" class="flex flex-wrap items-center gap-2">
         <span class="text-sm text-gray-600">Filters:</span>
 
-        <!-- Search chip -->
         <button
           v-if="search && search.trim()"
           class="inline-flex items-center gap-1 rounded-full bg-blue-50 text-blue-700 px-3 py-1 text-xs"
@@ -112,7 +82,6 @@
           <X class="w-3 h-3" />
         </button>
 
-        <!-- Department -->
         <button
           v-if="filters.department_id"
           class="inline-flex items-center gap-1 rounded-full bg-blue-50 text-blue-700 px-3 py-1 text-xs"
@@ -122,17 +91,15 @@
           <X class="w-3 h-3" />
         </button>
 
-        <!-- Credit -->
         <button
-          v-if="filters.credit !== '' && filters.credit != null"
+          v-if="filters.program_id"
           class="inline-flex items-center gap-1 rounded-full bg-blue-50 text-blue-700 px-3 py-1 text-xs"
-          @click="clearFilter('credit')"
+          @click="clearFilter('program_id')"
         >
-          Credit: {{ formatCredit(filters.credit) }}
+          Program: {{ programName(filters.program_id) }}
           <X class="w-3 h-3" />
         </button>
 
-        <!-- Total time (hours) -->
         <button
           v-if="filters.total_hours !== '' && filters.total_hours != null"
           class="inline-flex items-center gap-1 rounded-full bg-blue-50 text-blue-700 px-3 py-1 text-xs"
@@ -166,6 +133,7 @@
               <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Credit</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Total Hour</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Practice Hour</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Program</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Department</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Action</th>
             </tr>
@@ -184,11 +152,12 @@
               </td>
 
               <td class="px-4 py-3 text-sm">{{ formatCredit(s.credit) }}</td>
-
               <td class="px-4 py-3 text-sm">{{ formatHour(s.total_hours) }}</td>
               <td class="px-4 py-3 text-sm">{{ formatHour(s.practice_hours) }}</td>
 
+              <td class="px-4 py-3 text-sm">{{ programNameFromSubject(s) }}</td>
               <td class="px-4 py-3 text-sm">{{ departmentNameFromSubject(s) }}</td>
+
               <td class="px-4 py-3">
                 <div class="flex items-center gap-2">
                   <button @click="viewSubject(s)" class="text-blue-600 hover:text-blue-800 p-1 rounded hover:bg-blue-50" title="View">
@@ -227,10 +196,10 @@
             </tr>
 
             <tr v-if="loading">
-              <td colspan="8" class="px-4 py-6 text-center text-sm text-gray-500">Loading…</td>
+              <td colspan="9" class="px-4 py-6 text-center text-sm text-gray-500">Loading…</td>
             </tr>
             <tr v-if="!loading && subjects.length === 0">
-              <td colspan="8" class="px-4 py-6 text-center text-sm text-gray-500">No subjects found</td>
+              <td colspan="9" class="px-4 py-6 text-center text-sm text-gray-500">No subjects found</td>
             </tr>
           </tbody>
         </table>
@@ -284,6 +253,7 @@
 
 <script setup>
 import { ref, onMounted, computed, nextTick, watch } from 'vue'
+import axios from 'axios'
 import { Plus, Download, Search, Eye, Edit, Trash2, X } from 'lucide-vue-next'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel,
@@ -295,9 +265,11 @@ import {
 import AddSubject from '@/components/admins/subject/AddSubject.vue'
 import ViewSubject from '@/components/admins/subject/ViewSubject.vue'
 import EditSubject from '@/components/admins/subject/EditSubject.vue'
-import SubjectCRUD from '@/stores/apis/SubjectCRUD.js'
 
-/* state */
+/* ===== API base ===== */
+const BASE  = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
+
+/* ===== state ===== */
 const loading = ref(false)
 const exporting = ref(false)
 const subjects = ref([])
@@ -306,22 +278,40 @@ const selectedIds = ref([])
 const search = ref('')
 const pageSize = ref(25)
 
-/* Filters */
-const filters = ref({ department_id: '', credit: '', total_hours: '' })
-
-/* Total time (hours only) */
-const filterHours = ref('') // keep as string to detect empty precisely
+/* Filters (client-side) */
+const filters = ref({ department_id: '', program_id: '', credit: '', total_hours: '' })
+const filterHours = ref('')
 
 /* delete dialog */
 const subjectToDelete = ref(null)
 const deletingIds = ref(new Set())
 
-/* departments & sub-departments */
-const loadingDepartments = ref(false)
-const departments = ref([])
-const subDepartments = ref([])
+/* reference data */
+const loadingRefData = ref(false)
+const departments = ref([])  // {id, name}
+const programs = ref([])     // {id, name, department_id}
 const deptMap = ref(new Map())
-const subDeptMap = ref(new Map())
+const programMap = ref(new Map())
+
+/* departments that actually have at least one program */
+const deptIdsWithPrograms = computed(() => {
+  const set = new Set()
+  for (const p of programs.value) {
+    const d = Number(p.department_id)
+    if (Number.isFinite(d)) set.add(d)
+  }
+  return set
+})
+const departmentsWithPrograms = computed(() =>
+  departments.value.filter(d => deptIdsWithPrograms.value.has(Number(d.id)))
+)
+
+/* Program options: only when a department is selected */
+const filteredProgramOptions = computed(() => {
+  if (!filters.value.department_id) return []
+  const dep = String(filters.value.department_id)
+  return programs.value.filter(p => String(p.department_id ?? '') === dep)
+})
 
 /* modals */
 const openAdd = ref(false)
@@ -329,7 +319,7 @@ const openView = ref(false)
 const openEdit = ref(false)
 const activeSubject = ref({})
 
-/* formatting helpers */
+/* ===== helpers ===== */
 function formatCredit (n) {
   const num = Number(n ?? 0)
   if (!Number.isFinite(num)) return '0.00'
@@ -343,120 +333,214 @@ function formatHour (v) {
   if (!Number.isFinite(n)) return '0'
   return n % 1 === 0 ? String(n) : n.toFixed(2).replace(/\.00$/, '')
 }
-function hourLabel(v) {
-  const n = Number(v)
-  if (!Number.isFinite(n)) return '0 hr'
-  const pretty = Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.00$/, '')
-  return `${pretty} ${n === 1 ? 'hr' : 'hrs'}`
+
+/* Prefer name embedded on the subject (after edit emit), then fall back to maps */
+function departmentNameFromSubject (s) {
+  // inline name first
+  const inline = s.department_name ?? s.department?.department_name ?? s.department?.name
+  if (inline) return inline
+
+  // prefer explicit id if present
+  let depId = s.department_id ?? s.departmentId ?? s.department?.id
+
+  // fallback: resolve through program -> department_id
+  if (!depId) {
+    const pid = s.program_id ?? s.programId ?? s.program?.id
+    if (pid) depId = programMap.value.get(String(pid))?.department_id ?? null
+  }
+  if (!depId) return '-'
+  return deptMap.value.get(String(depId))?.name ?? `#${depId}`
 }
 
-/* load depts + sub-depts */
-async function fetchDepartments () {
-  loadingDepartments.value = true
-  try {
-    const [resDept, resSub] = await Promise.all([
-      SubjectCRUD.getAllDepartments(),
-      SubjectCRUD.getAllSubDepartments()
-    ])
-    departments.value = resDept?.success && Array.isArray(resDept.data) ? resDept.data : []
-    deptMap.value = new Map(departments.value.map(d => [String(d.id), d]))
-    subDepartments.value = resSub?.success && Array.isArray(resSub.data) ? resSub.data : []
-    subDeptMap.value = new Map(subDepartments.value.map(sd => [String(sd.id), sd]))
-  } finally {
-    loadingDepartments.value = false
-  }
+function programNameFromSubject (s) {
+  const inline = s.program_name ?? s.program?.program_name ?? s.program?.name
+  if (inline) return inline
+  const pid = s.program_id ?? s.programId ?? s.program?.id
+  if (!pid) return '-'
+  return programMap.value.get(String(pid))?.name ?? `#${pid}`
 }
-function departmentNameFromSubject (s) {
-  const subId = s.sub_department_id ?? s.subDepartmentId
-  const sd = subDeptMap.value.get(String(subId))
-  const depId = s.department_id ?? s.departmentId ?? sd?.department_id ?? sd?.departmentId
-  if (!depId) return '-'
-  return deptMap.value.get(String(depId))?.name ?? '-'
-}
+
 function departmentName (id) {
   return deptMap.value.get(String(id))?.name ?? id
 }
+function programName (id) {
+  return programMap.value.get(String(id))?.name ?? id
+}
+const approxEq = (a, b, eps = 1e-9) => Math.abs(Number(a) - Number(b)) <= eps
+const hasClientFilters = () =>
+  !!(filters.value.department_id ||
+     filters.value.program_id ||
+     (filters.value.credit !== '' && filters.value.credit != null) ||
+     (filters.value.total_hours !== '' && filters.value.total_hours != null))
 
-/* active chips visibility */
+/* filter chips visibility */
 const hasActiveFilters = computed(() =>
   !!(
     (search.value && search.value.trim()) ||
     filters.value.department_id ||
+    filters.value.program_id ||
     (filters.value.credit !== '' && filters.value.credit != null) ||
     (filters.value.total_hours !== '' && filters.value.total_hours != null)
   )
 )
 
-/* data */
+/* ===== reference data ===== */
+async function fetchRefData () {
+  loadingRefData.value = true
+  try {
+    const [{ data: dres }, { data: pres }] = await Promise.all([
+      axios.get(`${BASE}/managements/get_all_department`),
+      axios.get(`${BASE}/managements/get_all_program`),
+    ])
+
+    const dlist = Array.isArray(dres?.all_department) ? dres.all_department : []
+    departments.value = dlist.map(d => ({ id: Number(d.id), name: String(d.department_name) }))
+    deptMap.value = new Map(departments.value.map(d => [String(d.id), d]))
+
+    const plist = Array.isArray(pres?.programs) ? pres.programs : []
+    programs.value = plist.map(p => ({
+      id: Number(p.id),
+      name: String(p.program_name),
+      department_id: p.department_id,
+    }))
+    programMap.value = new Map(programs.value.map(p => [String(p.id), p]))
+
+    // if program filter points to a program not in the chosen dept, clear it
+    if (filters.value.department_id && filters.value.program_id) {
+      const ok = programs.value.some(p =>
+        String(p.id) === String(filters.value.program_id) &&
+        String(p.department_id) === String(filters.value.department_id)
+      )
+      if (!ok) filters.value.program_id = ''
+    }
+  } catch (e) {
+    console.error('Failed to load departments/programs', e)
+    departments.value = []
+    programs.value = []
+    deptMap.value = new Map()
+    programMap.value = new Map()
+  } finally {
+    loadingRefData.value = false
+  }
+}
+function onDeptFilterChange () {
+  if (filters.value.program_id) {
+    const p = programMap.value.get(String(filters.value.program_id))
+    if (!p || String(p.department_id ?? '') !== String(filters.value.department_id ?? '')) {
+      filters.value.program_id = ''
+    }
+  }
+  fetchSubjects(1)
+}
+
+/* ===== subjects data ===== */
+const MAX_PAGES_TO_PULL = 50
+
+async function fetchOnePage(page, q) {
+  const isSearch = !!(q && q.trim())
+  const url = isSearch
+    ? `${BASE}/managements/search_paginate_subjects`
+    : `${BASE}/managements/get_all_subjects`
+
+  const params = { page }
+  if (isSearch) params.search = q.trim()
+
+  const { data } = await axios.get(url, { params })
+  const p = data?.subjects || {}
+  const rows = Array.isArray(p.data) ? p.data : []
+  const meta = {
+    current_page: p.current_page ?? page,
+    from: p.from ?? (rows.length ? 1 : 0),
+    to: p.to ?? rows.length,
+    total: p.total ?? rows.length,
+    per_page: p.per_page ?? rows.length,
+    last_page: p.last_page ?? 1,
+  }
+  return { rows, meta }
+}
+
 async function fetchSubjects (page = 1) {
   loading.value = true
   try {
-    const serverParams = {
-      page,
-      per_page: pageSize.value,
-      _page: page,
-      _limit: pageSize.value,
-      ...(search.value.trim() ? { q: search.value.trim() } : {}),
-      ...(filters.value.credit !== '' && filters.value.credit != null ? { credit: filters.value.credit } : {}),
-      ...(filters.value.total_hours !== '' && filters.value.total_hours != null
-        ? { totalHours: filters.value.total_hours, total_hours: filters.value.total_hours }
-        : {}),
-    }
+    const q = (search.value || '').trim()
 
-    // department is client-side filter
-    const hasDeptFilter = !!filters.value.department_id
-    if (hasDeptFilter) {
-      serverParams._page = 1
-      serverParams._limit = 10000
-    }
+    const first = await fetchOnePage(page, q)
+    let rows = first.rows
+    let serverMeta = first.meta
 
-    const res = await SubjectCRUD.getSubjects(serverParams)
-    let rows = Array.isArray(res.data) ? res.data : []
-
-    if (hasDeptFilter) {
-      const wantedDeptId = String(filters.value.department_id)
-      rows = rows.filter(r => {
-        const sd = subDeptMap.value.get(String(r.subDepartmentId ?? r.sub_department_id))
-        const depId = String(sd?.departmentId ?? sd?.department_id ?? r.departmentId ?? r.department_id ?? '')
-        return depId && depId === wantedDeptId
-      })
-    }
-
-    const normalized = rows.map(r => {
-      const code = r.subject_code ?? r.code ?? r.subjectCode ?? r.course_code
-      const name = r.subject_name ?? r.name ?? r.title ?? r.subject ?? r.subjectName
-      const totalHours = r.total_hours ?? r.total_hour ?? r.totalTime ?? r.totalHours ?? 0
-      const practiceHours = r.practice_hours ?? r.practice_hour ?? r.practiceTime ?? r.practiceHours ?? 0
-      return {
-        ...r,
-        subject_code: code || '',
-        subject_name: name || '',
-        program_id: r.program_id ?? r.programId ?? r.program?.id ?? null,
-        sub_department_id: r.sub_department_id ?? r.subDepartmentId ?? r.subDepartment?.id ?? null,
-        department_id: r.department_id ?? r.departmentId ?? r.department?.id ?? null,
-        total_hours: totalHours,
-        practice_hours: practiceHours,
-        __code: code || '-',
-        __name: name || '-',
+    if (hasClientFilters()) {
+      const all = [...rows]
+      const lastPage = Number(serverMeta.last_page || 1)
+      const limit = Math.min(lastPage, MAX_PAGES_TO_PULL)
+      for (let p = 1; p <= limit; p++) {
+        if (p === page) continue
+        const more = await fetchOnePage(p, q)
+        all.push(...more.rows)
       }
-    })
+      rows = all
+    }
 
-    // client-side search fallback (code/name/desc/department)
+   const normalized = rows.map(r => {
+    const code = r.subject_code ?? r.code ?? r.subjectCode ?? r.course_code
+    const name = r.subject_name ?? r.name ?? r.title ?? r.subject ?? r.subjectName
+    const totalHours = r.total_hours ?? r.total_hour ?? r.totalTime ?? r.totalHours ?? 0
+    const practiceHours = r.practice_hours ?? r.practice_hour ?? r.practiceTime ?? r.practiceHours ?? 0
+
+    const pid = r.program_id ?? r.programId ?? r.program?.id ?? null
+    let did = r.department_id ?? r.departmentId ?? r.department?.id ?? null
+    if (!did && pid) {
+      const pm = programMap.value.get(String(pid))
+      if (pm) did = pm.department_id ?? null    // <-- backfill from program
+    }
+
+    return {
+      ...r,
+      subject_code: code || '',
+      subject_name: name || '',
+      program_id: pid,
+      department_id: did,
+      total_hours: totalHours,
+      practice_hours: practiceHours,
+      __code: code || '-',
+      __name: name || '-',
+    }
+  })
+
+
+    // Client-side filters
     let list = normalized
-    const q = (search.value || '').trim().toLowerCase()
+    if (filters.value.department_id) {
+      const wanted = String(filters.value.department_id)
+      list = list.filter(r => String(r.department_id ?? '') === wanted)
+    }
+    if (filters.value.program_id) {
+      const wanted = String(filters.value.program_id)
+      list = list.filter(r => String(r.program_id ?? '') === wanted)
+    }
+    if (filters.value.credit !== '' && filters.value.credit != null) {
+      list = list.filter(r => approxEq(r.credit, filters.value.credit))
+    }
+    if (filters.value.total_hours !== '' && filters.value.total_hours != null) {
+      list = list.filter(r => approxEq(r.total_hours, filters.value.total_hours))
+    }
+
+    // Client search fallback
     if (q) {
+      const ql = q.toLowerCase()
       list = list.filter(r => {
         const hay = [
           r.__code,
           r.__name,
           r.description,
-          departmentNameFromSubject(r)
+          programNameFromSubject(r),
+          departmentNameFromSubject(r),
         ].map(x => String(x || '').toLowerCase()).join(' ')
-        return hay.includes(q)
+        return hay.includes(ql)
       })
     }
 
-    if (hasDeptFilter) {
+    // Pagination
+    if (hasClientFilters()) {
       const start = (page - 1) * pageSize.value
       const end = start + pageSize.value
       subjects.value = list.slice(start, end)
@@ -471,14 +555,13 @@ async function fetchSubjects (page = 1) {
       }
     } else {
       subjects.value = list
-      const m = res.meta || {}
       meta.value = {
-        current_page: m.current_page ?? page,
-        from: m.from ?? ((page - 1) * pageSize.value + 1),
-        to: m.to ?? ((page - 1) * pageSize.value + list.length),
-        total: m.total ?? list.length,
-        per_page: m.per_page ?? pageSize.value,
-        last_page: m.last_page ?? Math.max(1, Math.ceil((m.total ?? list.length) / (m.per_page ?? pageSize.value))),
+        current_page: serverMeta.current_page ?? page,
+        from: serverMeta.from ?? ((page - 1) * (serverMeta.per_page || pageSize.value) + 1),
+        to: serverMeta.to ?? ((page - 1) * (serverMeta.per_page || pageSize.value) + list.length),
+        total: serverMeta.total ?? list.length,
+        per_page: serverMeta.per_page ?? pageSize.value,
+        last_page: serverMeta.last_page ?? Math.max(1, Math.ceil((serverMeta.total ?? list.length) / (serverMeta.per_page ?? pageSize.value))),
       }
     }
 
@@ -492,26 +575,33 @@ async function fetchSubjects (page = 1) {
   }
 }
 
-/* ---- EXPORT ---- */
+/* ---- EXPORT (placeholder) ---- */
 async function exportData () {
   if (exporting.value) return
   exporting.value = true
   try {
-    const res = await SubjectCRUD.exportSubjectsCSV({
-      ...(search.value.trim() ? { q: search.value.trim() } : {}),
-      ...(filters.value.credit !== '' && filters.value.credit != null ? { credit: filters.value.credit } : {}),
-      ...(filters.value.total_hours !== '' && filters.value.total_hours != null ? { totalHours: filters.value.total_hours } : {}),
-    })
-    if (!res.success) alert(res.message || 'Export failed. Please try again.')
+    const q = (search.value || '').trim()
+    const params = {}
+    if (q) params.search = q
+    const url = `${BASE}/managements/export_subjects`
+    const { data } = await axios.get(url, { params, responseType: 'blob' })
+    if (!(data instanceof Blob)) throw new Error('No file returned')
+    const blob = new Blob([data], { type: 'text/csv;charset=utf-8;' })
+    const dl = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = dl
+    a.download = `subjects-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'')}.csv`
+    a.click()
+    window.URL.revokeObjectURL(dl)
   } catch (e) {
-    console.error('Export failed', e)
-    alert('Export failed. Please try again.')
+    console.warn('Export endpoint not available yet.', e)
+    alert('Export is not available yet on the server.')
   } finally {
     exporting.value = false
   }
 }
 
-/* pagination */
+/* Pagination */
 const totalPages = computed(() => {
   const per = Number(meta.value.per_page || pageSize.value || 10)
   const total = Number(meta.value.total || 0)
@@ -522,15 +612,17 @@ function onChangePageSize () {
   fetchSubjects(1)
 }
 
-/* delete */
+/* Delete */
 async function confirmDelete () {
   const s = subjectToDelete.value
   if (!s) return
   try {
     deletingIds.value.add(s.id)
-    const res = await SubjectCRUD.deleteSubject(s.id)
-    if (!res.success) alert(res.message || 'Failed to delete subject')
+    await axios.delete(`${BASE}/managements/remove_subject/${s.id}`)
     await fetchSubjects(meta.value.current_page)
+  } catch (e) {
+    console.error('Delete failed', e)
+    alert('Failed to delete subject')
   } finally {
     deletingIds.value.delete(s.id)
     subjectToDelete.value = null
@@ -548,59 +640,78 @@ function onCreated () { fetchSubjects(1) }
 function viewSubject (s) { activeSubject.value = { ...s }; nextTick(() => { openView.value = true }) }
 function editSubject (s) { activeSubject.value = { ...s }; nextTick(() => { openEdit.value = true }) }
 
-/* ----- Total time auto-apply (hours only, empty clears) ----- */
+/* total hours input watcher (optional, currently unused input) */
 let timeDebounce
 watch(filterHours, (val) => {
   clearTimeout(timeDebounce)
   timeDebounce = setTimeout(() => {
-    const isEmpty =
-      val === '' ||
-      val == null ||
-      (typeof val === 'string' && val.trim() === '')
-
+    const isEmpty = val === '' || val == null || (typeof val === 'string' && val.trim() === '')
     if (isEmpty) {
-      // clear filter when input is empty
       filters.value.total_hours = ''
       fetchSubjects(1)
       return
     }
-
     const parsed = typeof val === 'number' ? val : parseFloat(String(val))
-    if (Number.isFinite(parsed) && parsed >= 0) {
-      filters.value.total_hours = parsed
-    } else {
-      filters.value.total_hours = ''
-    }
+    filters.value.total_hours = (Number.isFinite(parsed) && parsed >= 0) ? parsed : ''
     fetchSubjects(1)
   }, 250)
 })
 
-/* filter chips */
 function clearFilter (key) {
   if (key === 'search') { search.value = ''; debouncedFetch(); return }
   if (key === 'department_id') filters.value.department_id = ''
+  if (key === 'program_id') filters.value.program_id = ''
   if (key === 'credit') filters.value.credit = ''
-  if (key === 'total_hours') {
-    filters.value.total_hours = ''
-    filterHours.value = ''
-  }
+  if (key === 'total_hours') { filters.value.total_hours = ''; filterHours.value = '' }
   fetchSubjects(1)
 }
 function clearAllFilters () {
   search.value = ''
-  filters.value = { department_id: '', credit: '', total_hours: '' }
+  filters.value = { department_id: '', program_id: '', credit: '', total_hours: '' }
   filterHours.value = ''
   fetchSubjects(1)
 }
 
 /* init */
 onMounted(async () => {
-  await fetchDepartments()
+  await fetchRefData()
   fetchSubjects(1)
 })
-function onUpdated () {
-  fetchSubjects(meta.value.current_page)
+
+/* After edit: patch current list immediately so Program/Department names update */
+function onUpdated (updated) {
+  if (!updated) { fetchSubjects(meta.value.current_page); return }
+
+  // enrich with program/department names so name shows instantly
+  const pid = updated.program_id ?? updated.programId ?? updated.program?.id
+  if (pid) {
+    const pm = programMap.value.get(String(pid))
+    if (pm) {
+      updated.program_name = pm.name
+      updated.program = { ...(updated.program || {}), id: pm.id, name: pm.name }
+    }
+  }
+  const did = updated.department_id ?? updated.departmentId ?? updated.department?.id
+  if (did) {
+    const dm = deptMap.value.get(String(did))
+    if (dm) {
+      updated.department_name = dm.name
+      updated.department = { ...(updated.department || {}), id: dm.id, name: dm.name }
+    }
+  }
+
+  // patch the row on the current page
+  const idx = subjects.value.findIndex(s => Number(s.id) === Number(updated.id))
+  if (idx !== -1) {
+    subjects.value[idx] = { ...subjects.value[idx], ...updated }
+  }
+  // keep modal subject in sync
+  activeSubject.value = { ...activeSubject.value, ...updated }
+
+  // optional: also refresh from server for total/meta accuracy
+  // fetchSubjects(meta.value.current_page)
 }
+
 function onEditFromView (s) {
   activeSubject.value = { ...(s || activeSubject.value) }
   openView.value = false
