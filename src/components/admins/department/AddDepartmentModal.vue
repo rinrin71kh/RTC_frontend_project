@@ -22,7 +22,7 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
+              <!-- <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Department Code</label>
                 <input
                   v-model="form.code"
@@ -30,7 +30,7 @@
                   placeholder="Enter Department Code"
                   class="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
-              </div>
+              </div> -->
 
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">
@@ -50,7 +50,7 @@
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Head of Department</label>
                 <select
-                  v-model="hodKey"
+                  v-model="hodUserId"
                   class="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="">Not Assigned</option>
@@ -58,32 +58,7 @@
                     {{ h.label }}
                   </option>
                 </select>
-                <p class="text-xs text-gray-500 mt-1">Optional. Uses HOD’s ID / ID card key.</p>
-              </div>
-
-              <!-- Program dropdown -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Program</label>
-                <div class="flex gap-2">
-                  <select
-                    v-model="programToAddId"
-                    class="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
-                    :disabled="programLoading"
-                  >
-                    <option value="">Select Program</option>
-                    <option v-for="p in programOptions" :key="p.id" :value="String(p.id)">
-                      {{ p.name || p.program_name || p.code }}
-                    </option>
-                  </select>
-                  <button
-                    type="button"
-                    class="px-3 rounded-lg border hover:bg-gray-50"
-                    :disabled="programLoading"
-                    @click="fetchPrograms"
-                    title="Refresh programs"
-                  >⟳</button>
-                </div>
-                <p v-if="programError" class="text-xs text-red-600 mt-1">Failed to load programs: {{ programError }}</p>
+                <!-- <p class="text-xs text-gray-500 mt-1">Optional. Sends <code>user_id</code> to the assign endpoint.</p> -->
               </div>
 
               <div class="md:col-span-2">
@@ -96,13 +71,57 @@
                 />
               </div>
             </div>
+          </div>
 
-            <!-- Selected Program chip (UI hint) -->
-            <div v-if="selectedProgramLabel" class="mt-3">
-              <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 text-sm">
-                {{ selectedProgramLabel }}
-                <button class="hover:text-red-600" @click="programToAddId = ''" aria-label="Remove program">✕</button>
-              </span>
+          <!-- Sub-departments (section card) -->
+          <div class="border rounded-xl">
+            <div class="flex items-center justify-between px-4 py-3 border-b bg-gray-50">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-gray-900"></span>
+                <h4 class="font-semibold text-gray-900">Sub-departments</h4>
+              </div>
+              <button type="button" class="px-3 py-1.5 rounded-lg border hover:bg-gray-100" @click="addSubDep">+ Add sub-department</button>
+            </div>
+
+            <div class="p-4 space-y-3">
+              <div v-if="!subDeps.length" class="text-sm text-gray-500">No sub-departments. Add one if needed.</div>
+
+              <div v-for="(sd, i) in subDeps" :key="i" class="rounded-lg border p-3">
+                <div class="flex items-start gap-3">
+                  <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Name <span class="text-red-500" v-if="sd._errName">*</span>
+                      </label>
+                      <input
+                        v-model.trim="sd.name"
+                        type="text"
+                        placeholder="e.g., Web Development"
+                        class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="sd._errName ? 'border-red-400' : 'border-gray-300'"
+                      />
+                      <p v-if="sd._errName" class="text-xs text-red-600 mt-1">Name is required.</p>
+                    </div>
+                    <div>
+                      <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                      <input
+                        v-model="sd.description"
+                        type="text"
+                        placeholder="Short description"
+                        class="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="self-start p-2 rounded-lg border hover:bg-gray-50"
+                    @click="removeSubDep(i)"
+                    aria-label="Remove"
+                    :disabled="saving"
+                  >✕</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -120,83 +139,74 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
-import DepartmentCRUD from '@/stores/apis/DepartmentCRUD'
-import ProgramCRUD    from '@/stores/apis/ProgramCRUD'
-import HODCRUD        from '@/stores/apis/HeadOfDepartmentCRUD'
+import { ref, reactive, watch, onMounted, onBeforeUnmount } from 'vue'
+import axios from 'axios'
 
 /* Props / Emits */
 const props = defineProps({ modelValue: { type: Boolean, default: false } })
 const emit = defineEmits(['update:modelValue', 'saved'])
 
-/* State */
+/* ---------------- Base URLs helpers ---------------- */
+const DEFAULT_BASE = '/api'
+function resolveBase(val, fallback = DEFAULT_BASE) {
+  if (!val) return fallback
+  const s = String(val).trim()
+  if (s.startsWith('{{') && s.endsWith('}}')) return fallback
+  return s.replace(/\/+$/,'')
+}
+function joinUrl(base, path) {
+  const b = resolveBase(base)
+  const p = path.startsWith('/') ? path.slice(1) : path
+  return `/${[b.replace(/^\//,''), p].filter(Boolean).join('/')}`.replace(/\/{2,}/g,'/')
+}
+const API_BASE  = resolveBase(import.meta.env.VITE_API_BASE  ?? '{{base_url}}',  DEFAULT_BASE) // assign_head + get_all_head
+const API_BASE2 = resolveBase(import.meta.env.VITE_API_BASE2 ?? '{{base_url2}}', API_BASE)     // add dept + create subdept
+
+/* ---------------- State ---------------- */
 const saving = ref(false)
 const errors = reactive({ department_name: '' })
 
-/* -------- Programs -------- */
-const programOptions = ref([])
-const programLoading = ref(false)
-const programError = ref('')
-const programToAddId = ref('')
-
-async function fetchPrograms() {
-  programLoading.value = true
-  programError.value = ''
-  try {
-    const res = await ProgramCRUD.listAll()
-    const list = (res?.success && Array.isArray(res.data)) ? res.data : []
-    programOptions.value = list.map(p => ({ ...p, name: p.name || p.program_name || p.code || `Program ${p.id}` }))
-  } catch (e) {
-    programError.value = e?.message || 'Unknown error'
-    programOptions.value = []
-  } finally {
-    programLoading.value = false
-  }
-}
-watch(() => props.modelValue, (open) => { if (open) fetchPrograms() })
-
-const selectedProgramLabel = computed(() => {
-  if (!programToAddId.value) return ''
-  const p = programOptions.value.find(x => String(x.id) === String(programToAddId.value))
-  return p ? (p.name || p.code) : ''
-})
-
-/* -------- HOD options -------- */
-const hodOptions = ref([])  // [{value, label}]
-const hodKey = ref('')
+/* -------- HOD options from /users/get_all_head (value is user_id) -------- */
+const hodOptions = ref([])  // [{ value, label }]
+const hodUserId  = ref('')
 
 async function fetchHods() {
   try {
-    const res = await HODCRUD.getAllHODs()
-    const rows = (res?.success && Array.isArray(res.data)) ? res.data : []
-    hodOptions.value = rows.map(h => {
-      const value = String(h.id ?? h.id_card ?? '')
-      const label = h.latin_name?.trim() || h.full_name?.trim() || h.khmer_name?.trim() || value
-      return { value, label }
-    }).filter(x => x.value)
-  } catch {
+    const url = joinUrl(API_BASE, '/users/get_all_head')
+    const { data } = await axios.get(url)
+    const list = Array.isArray(data?.users) ? data.users : []
+    hodOptions.value = list.map(u => ({
+      value: String(u.id),
+      label: u.name || `User ${u.id}`,
+    }))
+  } catch (e) {
+    console.error('[AddDepartmentModal] fetchHods error:', e)
     hodOptions.value = []
   }
 }
 watch(() => props.modelValue, (open) => { if (open) fetchHods() })
 
-/* -------- Form (json-server shape) -------- */
+/* -------- Form -------- */
 const form = reactive({
   code: '',
   department_name: '',
   description: '',
 })
 
+/* -------- Sub-departments -------- */
+const subDeps = ref([]) // [{ name:'', description:'', _errName:false }]
+function addSubDep() { subDeps.value.push({ name: '', description: '', _errName: false }) }
+function removeSubDep(i) { subDeps.value.splice(i, 1) }
+
+/* -------- Utilities -------- */
 function resetForm() {
   form.code = ''
   form.department_name = ''
   form.description = ''
-  programToAddId.value = ''
   errors.department_name = ''
-  hodKey.value = ''
+  hodUserId.value = ''
+  subDeps.value = []
 }
-watch(() => props.modelValue, (open) => { if (!open) resetForm() })
-
 function onClose() { if (!saving.value) emit('update:modelValue', false) }
 
 /* Esc to close */
@@ -204,30 +214,72 @@ function onKey(e){ if (e.key === 'Escape') onClose() }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
-/* ---- Save ---- */
+/* ---- Save pipeline ----
+   1) POST API_BASE2  /managements/add_new_department
+      { department_name, description }
+   2) POST API_BASE   /managements/assign_head/:deptId   (if hodUserId provided) { user_id }
+   3) POST API_BASE2  /managements/create_sub_department (for each sd) { name, department_id, description }
+*/
 async function save() {
+  // Validate
   errors.department_name = form.department_name ? '' : 'Department name is required'
-  if (errors.department_name) return
-
-  const payload = {
-    code: form.code || undefined,
-    name: form.department_name,
-    description: form.description || '',
-    headId: hodKey.value || null,
-    programId: programToAddId.value ? String(programToAddId.value) : null,
-    active: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  }
+  let subErr = false
+  subDeps.value.forEach(sd => { sd._errName = !sd.name?.trim(); subErr ||= sd._errName })
+  if (errors.department_name || subErr) return
 
   saving.value = true
+  let createdDeptId = null
+  const warnings = []
+
   try {
-    const { success, message } = await DepartmentCRUD.create(payload)
-    if (!success) throw new Error(message || 'Create failed')
+    // 1) Create department
+    const createUrl = joinUrl(API_BASE2, '/managements/add_new_department')
+    const createPayload = {
+      department_name: form.department_name,
+      description: form.description || '',
+    }
+    const { data: createRes } = await axios.post(createUrl, createPayload)
+    createdDeptId = createRes?.Department?.id ?? createRes?.department?.id ?? createRes?.id
+    if (!createdDeptId) throw new Error('Create department: missing ID in response')
+
+    // 2) Assign head (optional)
+    if (hodUserId.value) {
+      const assignUrl = joinUrl(API_BASE, `/managements/assign_head/${createdDeptId}`)
+      try {
+        await axios.post(assignUrl, { user_id: Number(hodUserId.value) })
+      } catch (e) {
+        warnings.push(`Assign head: ${e?.response?.data?.message || e?.message || 'failed'}`)
+      }
+    }
+
+    // 3) Create sub-departments (optional)
+    const validSubs = subDeps.value.filter(sd => sd.name && sd.name.trim())
+    if (validSubs.length) {
+      const subUrl = joinUrl(API_BASE2, '/managements/create_sub_department')
+      const reqs = validSubs.map(sd =>
+        axios.post(subUrl, {
+          name: sd.name.trim(),
+          department_id: createdDeptId,
+          description: sd.description || '',
+        }).catch(e => ({ _err: e }))
+      )
+      const results = await Promise.all(reqs)
+      results.forEach((r, idx) => {
+        if (r && r._err) {
+          const sd = validSubs[idx]
+          warnings.push(`Sub "${sd.name}": ${r._err?.response?.data?.message || r._err?.message || 'failed'}`)
+        }
+      })
+    }
+
+    // Done
+    if (warnings.length) {
+      alert(`Saved with warnings:\n- ${warnings.join('\n- ')}`)
+    }
     emit('saved')
     emit('update:modelValue', false)
   } catch (e) {
-    alert(`Create failed: ${e?.message || 'Unknown error'}`)
+    alert(`Create failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`)
   } finally {
     saving.value = false
   }
