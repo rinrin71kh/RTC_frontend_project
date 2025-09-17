@@ -169,7 +169,7 @@ import CreateSubDepartmentModal from './CreateSubDepartmentModal.vue'
 /* Props / Emits */
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
-  department : { type: Object, default: null }, // can open with a row; we still fetch fresh detail
+  department : { type: Object, default: null },
 })
 const emit = defineEmits(['update:modelValue', 'saved'])
 
@@ -195,6 +195,7 @@ const API_BASE = resolveBase(import.meta.env.VITE_API_BASE ?? '{{base_url}}', DE
 /* Local state */
 const editMode = ref(false)
 const savingDept = ref(false)
+const errors = reactive({ name: '' })
 
 /* Detail loaded from backend */
 const detail = ref(null) // normalized from get_department_detail
@@ -263,10 +264,10 @@ const hodResolved = computed(() => {
 
 /* UI helpers */
 function onClose(){ emit('update:modelValue', false) }
-function enableEdit(){ editMode.value = true; copyIntoForm(dept.value); ensureHodsLoaded() }
+function enableEdit(){ editMode.value = true; copyIntoForm(dept.value); ensureHodsLoaded(); errors.name = '' }
 function cancelEdit(){ editMode.value = false }
 
-/* Edit form */
+/* Edit form & change detection */
 const form = reactive({ id:null, name:'', description:'', hodUserId:'' })
 const changedCore = computed(() =>
   (form.name || '') !== (original.name || '') ||
@@ -294,12 +295,16 @@ function copyIntoForm(d){
   original.hodUserId   = form.hodUserId
 }
 
-/* Save with change detection */
+/* Save with change detection + emit updated row to listing */
 async function saveDepartment(){
   if (!form.id) return
+  errors.name = form.name ? '' : 'Name is required'
+  if (errors.name) return
+
+  // Nothing changed => close and emit current detail so list can still normalize
   if (!changedCore.value && !changedHod.value) {
-    // Nothing changed => just close (prevents 422 for duplicates)
     editMode.value = false
+    emit('saved', buildEmitPayload(detail.value, hods.value, form.hodUserId))
     return
   }
 
@@ -326,7 +331,7 @@ async function saveDepartment(){
       }
     }
 
-    // 2) HOD (only if changed & provided)
+    // 2) HOD (only if changed & provided) — unassign not supported
     if (changedHod.value && form.hodUserId) {
       try {
         await axios.post(joinUrl(API_BASE, `/managements/assign_head/${form.id}`), { user_id: Number(form.hodUserId) })
@@ -337,15 +342,40 @@ async function saveDepartment(){
 
     if (warnings.length) alert(`Saved with warnings:\n- ${warnings.join('\n- ')}`)
 
-    // refresh after save
+    // Refresh detail to get latest HOD object etc.
     await fetchDepartmentDetail(form.id)
     editMode.value = false
     errors.name = ''
-    emit('saved')
+
+    // Emit payload so listing can patch instantly
+    emit('saved', buildEmitPayload(detail.value, hods.value, form.hodUserId))
   } catch (e) {
     alert(`Save failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`)
   } finally {
     savingDept.value = false
+  }
+}
+
+/* Build a stable payload for the listing to patch row */
+function buildEmitPayload(d, hodOptions, selectedHodId) {
+  if (!d) return null
+  // prefer server-provided head_of_department; if absent but we have a selected id, synthesize label
+  const fallbackLabel = (() => {
+    const opt = hodOptions.find(h => String(h.value) === String(selectedHodId))
+    return opt?.label || (selectedHodId ? `User ${selectedHodId}` : 'Not Assigned')
+  })()
+  const headObj = d.head_of_department
+    ? d.head_of_department
+    : (selectedHodId
+        ? { id: Number(selectedHodId), name: fallbackLabel }
+        : { name: 'Not Assigned' })
+
+  return {
+    id: d.id,
+    name: d.name,
+    description: d.description || '',
+    department_head_id: d.department_head_id ?? (selectedHodId ? Number(selectedHodId) : null),
+    head_of_department: headObj,
   }
 }
 
@@ -363,7 +393,7 @@ function decorateSub(rows){
   return (rows || []).map(r => ({
     id: r.id,
     name: r.name,
-    description: r.description ?? '',   // <-- keep description so the child modal can show it
+    description: r.description ?? '',
     active: true,
     __key: `${r.id}-${Math.random().toString(36).slice(2,7)}`
   }))
@@ -418,9 +448,6 @@ watch(() => props.department?.id, () => { if (props.modelValue) fetchDepartmentD
 function onKey(e){ if (e.key === 'Escape') (editMode.value ? cancelEdit() : onClose()) }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
-
-/* Errors for name */
-const errors = reactive({ name: '' })
 </script>
 
 <style scoped>
