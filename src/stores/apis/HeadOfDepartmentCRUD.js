@@ -1,41 +1,103 @@
-import axios from 'axios'
+import api from './axios.js';
 
-// Base API configuration
-const API_BASE_URL = 'http://localhost:3000'
-const HODS_ENDPOINT = '/head-of-departments' // HODs endpoint - fixed to match db.json structure
+// Use the backend API endpoint for HODs (adjust as needed for your backend)
+const HODS_ENDPOINT = '/head-of-departments';
+const AUTH_ENDPOINT = '/auth';
 
-// Create axios instance with default config
-const apiClient = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 10000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-})
+// generate a temporary password if your backend requires it
+function randomTempPassword() {
+  return 'Temp@' + Math.random().toString(36).slice(2, 8)
+}
 
-// Request interceptor for debugging
-apiClient.interceptors.request.use(
-  (config) => {
-    console.log(`🚀 API Request: ${config.method?.toUpperCase()} ${config.url}`)
-    return config
-  },
-  (error) => {
-    console.error('❌ Request Error:', error)
-    return Promise.reject(error)
+// Small helper
+function resolveUserId(target) {
+  if (typeof target === 'object' && target !== null) {
+    return target.user_id ?? target.id ?? null
   }
-)
+  return target ?? null
+}
 
-// Response interceptor for error handling
-apiClient.interceptors.response.use(
-  (response) => {
-    console.log(`✅ API Response: ${response.status} ${response.config.url}`)
-    return response
-  },
-  (error) => {
-    console.error('❌ Response Error:', error.response?.data || error.message)
-    return Promise.reject(error)
+const normBool = (v) => v === true || v === 1 || v === '1' || v === 'true';
+
+/**
+ * Map the UI form model (newHOD) to the backend /auth/register schema.
+ * Anything your UI doesn't collect is set to null / sensible defaults.
+ */
+function buildHODRegisterPayload(h) {
+  // Ensure required fields have proper defaults
+  const payload = {
+    // collected by UI - ensure non-null strings
+    name: String(h?.latin_name || h?.name || '').trim() || null,
+    latin_name: String(h?.latin_name || '').trim() || null,
+    khmer_name: String(h?.khmer_name || '').trim() || null,
+    full_name: String(h?.full_name || h?.khmer_name || h?.latin_name || '').trim() || null,
+    gender: String(h?.gender || '').trim() || null,
+    date_of_birth: h?.date_of_birth || null,
+    email: String(h?.email || '').trim() || null,
+    phone_number: String(h?.phone || h?.phone_number || '').trim() || null,
+    
+    // IDs as numbers or null
+    department_id: h?.department_id ? Number(h.department_id) : null,
+    
+    // media (handle file separately in createHOD)
+    file: h?.file || null,
+    profile_picture: h?.photo_url || h?.profile_picture || null,
+
+    // professional/academic info
+    degree: String(h?.degree || '').trim() || null,
+    graduate_from: String(h?.graduate_from || '').trim() || null,
+    join_rtc: h?.join_rtc || null,
+    start_year: h?.start_year || null,
+    end_year: h?.end_year || null,
+    experience_years: h?.experience_years ? Number(h.experience_years) : 0,
+    position: String(h?.position || 'Head of Department').trim(),
+    department: String(h?.department || '').trim() || null,
+    academic_year: String(h?.academic_year || '2024-2025').trim(),
+
+    // required by backend but not always in UI → safe defaults with proper types
+    password: randomTempPassword(),
+    address: String(h?.current_address || h?.address || '').trim() || null,
+    current_address: String(h?.current_address || h?.address || '').trim() || null,
+    permanent_address: String(h?.permanent_address || '').trim() || null,
+    origin: String(h?.origin || '').trim() || null,
+    bio: String(h?.bio || '').trim() || null,
+    place_of_birth: String(h?.place_of_birth || '').trim() || null,
+    
+    // HOD specific fields
+    hire_date: h?.join_rtc || new Date().toISOString().split('T')[0],
+    status: 'Active',
+
+    // booleans
+    is_radie: Boolean(h?.radie || h?.is_radie || false),
+    is_active: h?.active === undefined ? true : Boolean(h.active),
+
+    // fixed keys expected by backend
+    id_prefix: 'hod', // HOD prefix
+    role_key: 'Staff',
   }
-)
+  
+  // Validate required fields for HODs
+  if (!payload.name) {
+    throw new Error('Name (latin_name) is required')
+  }
+  if (!payload.email) {
+    throw new Error('Email is required')
+  }
+  if (!payload.phone_number) {
+    throw new Error('Phone number is required')
+  }
+  if (!payload.gender) {
+    throw new Error('Gender is required')
+  }
+  if (!payload.join_rtc) {
+    throw new Error('Join RTC date is required')
+  }
+  if (!payload.graduate_from) {
+    throw new Error('Graduate from is required')
+  }
+  
+  return payload
+}
 
 /**
  * HOD CRUD Operations API
@@ -44,62 +106,211 @@ export const HODCRUD = {
 
   /**
    * GET ALL HODS
-   * Fetches all HODs from the database
+   * Fetches all HODs from the database with complete information
    * @param {Object} params - Query parameters for filtering, sorting, pagination
-   * @returns {Promise<Array>} Array of HOD objects
+   * @returns {Promise<Array>} Array of HOD objects with full details
    */
   async getAllHODs(params = {}) {
     try {
-      console.log('📋 Fetching all HODs...')
-      const response = await apiClient.get(HODS_ENDPOINT, { params })
+      const response = await api.get('/users/get_all_users?role=staff', { params })
       
-      if (response.data) {
-        console.log(`✅ Successfully fetched ${response.data.length} HODs`)
+      // Extract users from the actual backend structure
+      const usersData = response.data.users || {};
+      const allStaff = usersData.data || [];
+      
+      // Filter to only get HODs (staff with HOD position or department head role)
+      const hods = allStaff.filter(staff => {
+        const hasHODRole = staff.roles?.some(role => 
+          role.role_key === 'HeadOfDepartment' || 
+          role.name?.toLowerCase().includes('head') ||
+          role.description?.toLowerCase().includes('head')
+        );
+        // Also check if position indicates HOD
+        const hasHODPosition = staff.position?.toLowerCase().includes('head') ||
+          staff.user_detail?.position?.toLowerCase().includes('head');
+        
+        return hasHODRole || hasHODPosition;
+      });
+      
+      console.log('🎯 Backend response structure:', {
+        hasUsers: !!response.data.users,
+        hasData: !!usersData.data,
+        totalStaff: allStaff.length,
+        hodsCount: hods.length,
+        firstHOD: hods[0]
+      });
+      
+      // Transform the data to match expected HOD structure
+      const transformedHODs = hods.map(hod => {
+        // Extract role information for better display
+        const hodRole = hod.roles?.find(role => role.role_key === 'HeadOfDepartment' || role.role_key === 'Staff') || hod.roles?.[0];
+        
         return {
-          success: true,
-          data: response.data,
-          message: 'HODs fetched successfully'
-        }
+          // Core fields
+          user_id: hod.id,
+          id: hod.id,
+          name: hod.name,
+          email: hod.email,
+          created_at: hod.created_at,
+          updated_at: hod.updated_at,
+          roles: hod.roles || [],
+          
+          // HOD specific fields (with fallbacks)
+          latin_name: hod.name,
+          khmer_name: hod.name,
+          full_name: hod.name,
+          gender: 'N/A',
+          date_of_birth: null,
+          phone_number: '',
+          phone: '',
+          
+          // Professional info
+          department_id: null,
+          department: hodRole?.name || 'Head of Department',
+          position: hodRole?.description || 'Head of Department',
+          degree: '',
+          graduate_from: '',
+          join_rtc: null,
+          start_year: null,
+          end_year: null,
+          experience_years: 0,
+          academic_year: '2024-2025',
+          
+          // Contact info
+          current_address: '',
+          permanent_address: '',
+          address: '',
+          origin: '',
+          place_of_birth: '',
+          
+          // Additional info
+          bio: '',
+          
+          // Status fields
+          is_radie: false,
+          radie: false,
+          is_active: true,
+          active: true,
+          status: 'Active',
+          
+          // Media
+          profile_picture: '',
+          photo_url: '',
+          file: '',
+          
+          // Keep original nested structure for compatibility
+          user_detail: {
+            role_info: hodRole
+          }
+        };
+      });
+
+      return {
+        success: true,
+        data: transformedHODs,
+        total: hods.length,
+        pagination: {
+          current_page: usersData.current_page || 1,
+          total: hods.length
+        },
+        message: response.data.message || 'HODs fetched successfully'
       }
-      
-      throw new Error('No data received from server')
     } catch (error) {
-      console.error('💥 Error fetching HODs:', error)
+      console.error('❌ Get all HODs error:', error.response?.data || error.message);
       return {
         success: false,
         data: [],
-        error: error.message
+        error: error.response?.data || error.message,
+        message: 'Failed to fetch HODs'
       }
     }
   },
 
   /**
    * GET HOD BY ID
-   * Fetches a single HOD by their ID
+   * Fetches a single HOD by their ID with complete information
    * @param {string} hodId - The HOD's ID
-   * @returns {Promise<Object>} HOD object
+   * @returns {Promise<Object>} HOD object with full details
    */
   async getHODById(hodId) {
     try {
-      console.log(`👤 Fetching HOD with ID: ${hodId}`)
-      const response = await apiClient.get(`${HODS_ENDPOINT}/${hodId}`)
+      const response = await api.get(`/hods/user/${hodId}`)
+      const hod = response.data.data || response.data;
       
-      if (response.data) {
-        console.log(`✅ Successfully fetched HOD: ${response.data.full_name}`)
-        return {
-          success: true,
-          data: response.data,
-          message: 'HOD fetched successfully'
-        }
+      // Handle nested structure if present
+      const userDetail = hod.user_detail || {};
+      
+      const transformedHOD = {
+        // Core user fields
+        user_id: hod.user_id,
+        id: hod.id,
+        name: hod.name || userDetail.name,
+        email: hod.email,
+        created_at: hod.created_at,
+        updated_at: hod.updated_at,
+        roles: hod.roles || [],
+        
+        // HOD specific fields from user_detail
+        id_card: userDetail.id_card || hod.id_card,
+        latin_name: userDetail.latin_name || hod.latin_name || hod.name,
+        khmer_name: userDetail.khmer_name || hod.khmer_name,
+        full_name: userDetail.full_name || hod.full_name || userDetail.khmer_name || userDetail.latin_name,
+        gender: userDetail.gender || hod.gender,
+        date_of_birth: userDetail.date_of_birth || hod.date_of_birth,
+        phone_number: userDetail.phone_number || hod.phone_number || userDetail.phone,
+        phone: userDetail.phone || hod.phone || userDetail.phone_number,
+        
+        // Professional info
+        department_id: userDetail.department_id || hod.department_id,
+        department: userDetail.department || hod.department,
+        position: userDetail.position || hod.position || 'Head of Department',
+        degree: userDetail.degree || hod.degree,
+        graduate_from: userDetail.graduate_from || hod.graduate_from,
+        join_rtc: userDetail.join_rtc || hod.join_rtc || userDetail.hire_date || hod.hire_date,
+        start_year: userDetail.start_year || hod.start_year,
+        end_year: userDetail.end_year || hod.end_year,
+        experience_years: userDetail.experience_years || hod.experience_years || 0,
+        academic_year: userDetail.academic_year || hod.academic_year,
+        
+        // Contact info
+        current_address: userDetail.current_address || hod.current_address || userDetail.address || hod.address,
+        permanent_address: userDetail.permanent_address || hod.permanent_address,
+        address: userDetail.address || hod.address || userDetail.current_address || hod.current_address,
+        origin: userDetail.origin || hod.origin,
+        place_of_birth: userDetail.place_of_birth || hod.place_of_birth,
+        
+        // Additional info
+        bio: userDetail.bio || hod.bio,
+        
+        // Status fields
+        is_radie: userDetail.is_radie ?? hod.is_radie ?? hod.radie ?? false,
+        radie: userDetail.is_radie ?? hod.is_radie ?? hod.radie ?? false,
+        is_active: userDetail.is_active !== undefined ? userDetail.is_active
+                : (hod.is_active !== undefined ? hod.is_active : hod.active !== undefined ? hod.active : true),
+        active: userDetail.is_active !== undefined ? userDetail.is_active
+             : (hod.is_active !== undefined ? hod.is_active : hod.active !== undefined ? hod.active : true),
+        status: hod.status || (hod.is_active || hod.active ? 'Active' : 'Inactive'),
+        
+        // Media
+        profile_picture: userDetail.profile_picture || hod.profile_picture || hod.photo_url || '',
+        photo_url: userDetail.profile_picture || hod.profile_picture || hod.photo_url || '',
+        file: userDetail.file || hod.file || '',
+        
+        // Keep original nested structure for compatibility
+        user_detail: userDetail
+      };
+      
+      return {
+        success: true,
+        data: transformedHOD,
+        message: 'HOD fetched successfully'
       }
-      
-      throw new Error('HOD not found')
     } catch (error) {
-      console.error(`💥 Error fetching HOD ${hodId}:`, error)
       return {
         success: false,
         data: null,
-        error: error.message
+        error: error.response?.data || error.message,
+        message: `Failed to fetch HOD with ID: ${hodId}`
       }
     }
   },
@@ -110,113 +321,253 @@ export const HODCRUD = {
    * @param {Object} hodData - HOD data object
    * @returns {Promise<Object>} Created HOD object
    */
-  async createHOD(hodData) {
+  async createHOD(formModel) {
     try {
-      console.log('➕ Creating new HOD:', hodData.full_name || hodData.latin_name)
+      console.log('📋 Input form model (HOD):', formModel)
       
-      // Add timestamps
-      const newHODData = {
-        ...hodData,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      }
+      const payload = buildHODRegisterPayload(formModel)
       
-      const response = await apiClient.post(HODS_ENDPOINT, newHODData)
+      console.log('🚀 Sending HOD payload to backend:', payload)
+      console.log('  - name:', payload.name)
+      console.log('  - email:', payload.email)
+      console.log('  - phone_number:', payload.phone_number)
+      console.log('  - gender:', payload.gender)
+      console.log('  - department_id:', payload.department_id, typeof payload.department_id)
+      console.log('  - join_rtc:', payload.join_rtc)
+      console.log('  - graduate_from:', payload.graduate_from)
+      console.log('  - role_key:', payload.role_key)
+      console.log('  - has file:', !!payload.file)
       
-      if (response.data) {
-        console.log(`✅ Successfully created HOD: ${response.data.full_name}`)
+      // If there's a file, use FormData for multipart upload
+      if (payload.file && payload.file instanceof File) {
+        console.log('📎 Creating FormData with file for HOD');
+        const formData = new FormData();
+        
+        // Add all payload fields to FormData
+        Object.keys(payload).forEach(key => {
+          if (payload[key] !== null && payload[key] !== undefined) {
+            if (key === 'file' && payload[key] instanceof File) {
+              formData.append('file', payload[key]);
+            } else {
+              formData.append(key, String(payload[key]));
+            }
+          }
+        });
+
+        console.log('📎 FormData entries for HOD:', [...formData.entries()]);
+
+        const response = await api.post(`${AUTH_ENDPOINT}/register`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        });
+
         return {
           success: true,
-          data: response.data,
-          message: 'HOD created successfully'
+          data: response.data.user || response.data,
+          message: response.data.message || 'HOD created successfully',
+        };
+      } else {
+        console.log('📄 Creating HOD without file (JSON payload)');
+        const response = await api.post(`${AUTH_ENDPOINT}/register`, payload);
+
+        return {
+          success: true,
+          data: response.data.user || response.data,
+          message: response.data.message || 'HOD created successfully',
+        };
+      }
+    } catch (error) {
+      console.error('❌ Create HOD Error:', error.response?.data || error.message);
+      console.error('❌ Full error response:', error.response);
+      console.error('❌ Error status:', error.response?.status);
+      console.error('❌ Error data details:', JSON.stringify(error.response?.data, null, 2));
+
+      const status = error.response?.status;
+      const data = error.response?.data;
+
+      let errorMessage = 'Failed to create HOD';
+      let errorsOut = [];
+
+      if (data) {
+        if (typeof data === 'string') {
+          errorMessage = data;
+        } else if (data.message) {
+          errorMessage = data.message;
+        }
+
+        // Handle validation errors
+        if (data.errors) {
+          errorsOut = data.errors;
+        } else if (data.error) {
+          errorsOut = [data.error];
         }
       }
-      
-      throw new Error('Failed to create HOD')
-    } catch (error) {
-      console.error('💥 Error creating HOD:', error)
+
       return {
         success: false,
         data: null,
-        error: error.message
-      }
+        error: data || error.message,
+        message: errorMessage,
+        errors: errorsOut,
+        validation: errorsOut,
+        status
+      };
     }
   },
 
   /**
-   * UPDATE HOD (Full Update)
-   * Updates a HOD record completely
-   * @param {string} hodId - The HOD's ID
-   * @param {Object} hodData - Complete HOD data object
+   * UPDATE HOD
+   * Updates an existing HOD record
+   * @param {string|Object} hodTarget - The HOD's user_id, id, or HOD object
+   * @param {Object} updateData - Data to update
    * @returns {Promise<Object>} Updated HOD object
    */
-  async updateHOD(hodId, hodData) {
+  async updateHOD(hodTarget, updateData) {
+    let hodId;
     try {
-      console.log(`✏️ Updating HOD ${hodId}:`, hodData.full_name || hodData.latin_name)
-      
-      // Add update timestamp
-      const updatedHODData = {
-        ...hodData,
-        updated_at: new Date().toISOString()
+      // Resolve user id
+      const base = (typeof hodTarget === 'object' && hodTarget) ? hodTarget : {};
+      hodId = resolveUserId(hodTarget);
+      if (!hodId) {
+        throw new Error('HOD ID (user_id) is required for update');
       }
-      
-      const response = await apiClient.put(`${HODS_ENDPOINT}/${hodId}`, updatedHODData)
-      
-      if (response.data) {
-        console.log(`✅ Successfully updated HOD: ${response.data.full_name}`)
+
+      console.log('🔄 Update HOD called:', {
+        hodId,
+        hasFile: updateData?.file instanceof File,
+        hasProfilePicture: !!updateData?.profile_picture,
+        profilePictureType: typeof updateData?.profile_picture
+      });
+
+      const isFileLike = v => v && typeof v === 'object' && (v instanceof File || v instanceof Blob);
+      const wantsFile = isFileLike(updateData?.file) || isFileLike(updateData?.profile_picture);
+
+      // Build JSON payload (NO image fields here)
+      const jsonPayload = {
+        // Basic info
+        latin_name: updateData?.latin_name || null,
+        khmer_name: updateData?.khmer_name || null,
+        full_name: updateData?.full_name || updateData?.khmer_name || updateData?.latin_name || null,
+        gender: updateData?.gender || null,
+        date_of_birth: updateData?.date_of_birth || null,
+        phone_number: updateData?.phone_number || updateData?.phone || null,
+        email: updateData?.email || null,
+        
+        // Professional info
+        department_id: updateData?.department_id ? Number(updateData.department_id) : null,
+        department: updateData?.department || null,
+        position: updateData?.position || 'Head of Department',
+        degree: updateData?.degree || null,
+        graduate_from: updateData?.graduate_from || null,
+        join_rtc: updateData?.join_rtc || null,
+        start_year: updateData?.start_year || null,
+        end_year: updateData?.end_year || null,
+        experience_years: updateData?.experience_years ? Number(updateData.experience_years) : null,
+        academic_year: updateData?.academic_year || null,
+        
+        // Contact info
+        current_address: updateData?.current_address || updateData?.address || null,
+        permanent_address: updateData?.permanent_address || null,
+        origin: updateData?.origin || null,
+        place_of_birth: updateData?.place_of_birth || null,
+        
+        // Additional info
+        bio: updateData?.bio || null,
+        
+        // Status fields
+        is_radie: updateData?.radie !== undefined ? Boolean(updateData.radie) : 
+                 (updateData?.is_radie !== undefined ? Boolean(updateData.is_radie) : null),
+        is_active: updateData?.active !== undefined ? Boolean(updateData.active) :
+                  (updateData?.is_active !== undefined ? Boolean(updateData.is_active) : null),
+      };
+
+      // Clean null values
+      Object.keys(jsonPayload).forEach(key => {
+        if (jsonPayload[key] === null || jsonPayload[key] === undefined || jsonPayload[key] === '') {
+          delete jsonPayload[key];
+        }
+      });
+
+      console.log('📤 HOD update JSON payload:', jsonPayload);
+
+      if (wantsFile) {
+        console.log('📎 HOD update with file');
+        const formData = new FormData();
+        
+        // Add JSON data
+        Object.keys(jsonPayload).forEach(key => {
+          if (jsonPayload[key] !== null && jsonPayload[key] !== undefined) {
+            formData.append(key, String(jsonPayload[key]));
+          }
+        });
+
+        // Add file
+        if (isFileLike(updateData?.file)) {
+          formData.append('file', updateData.file);
+        } else if (isFileLike(updateData?.profile_picture)) {
+          formData.append('file', updateData.profile_picture);
+        }
+
+        const response = await api.put(`/hods/user/${hodId}`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        });
+
         return {
           success: true,
-          data: response.data,
-          message: 'HOD updated successfully'
-        }
+          data: response.data.user || response.data,
+          message: response.data.message || 'HOD updated successfully'
+        };
+      } else {
+        console.log('📄 HOD update without file (JSON only)');
+        const response = await api.put(`/hods/user/${hodId}`, jsonPayload);
+
+        return {
+          success: true,
+          data: response.data.user || response.data,
+          message: response.data.message || 'HOD updated successfully'
+        };
       }
-      
-      throw new Error('Failed to update HOD')
+
     } catch (error) {
-      console.error(`💥 Error updating HOD ${hodId}:`, error)
+      console.error('❌ Update HOD Error:', error);
       return {
         success: false,
         data: null,
-        error: error.message
-      }
+        error: error.response?.data || error.message,
+        message: `Failed to update HOD with ID: ${hodId}`
+      };
     }
   },
 
   /**
-   * PATCH HOD (Partial Update)
-   * Updates specific fields of a HOD record
-   * @param {string} hodId - The HOD's ID
-   * @param {Object} updates - Fields to update
+   * PATCH HOD
+   * Partially updates a HOD record
+   * @param {string|Object} hodTarget - The HOD's user_id, id, or HOD object
+   * @param {Object} patchData - Partial data to update
    * @returns {Promise<Object>} Updated HOD object
    */
-  async patchHOD(hodId, updates) {
+  async patchHOD(hodTarget, patchData) {
     try {
-      console.log(`🔧 Patching HOD ${hodId} with:`, Object.keys(updates))
-      
-      // Add update timestamp
-      const patchData = {
-        ...updates,
-        updated_at: new Date().toISOString()
+      const hodId = resolveUserId(hodTarget);
+      if (!hodId) {
+        throw new Error('HOD ID (user_id) is required for patch');
       }
-      
-      const response = await apiClient.patch(`${HODS_ENDPOINT}/${hodId}`, patchData)
-      
-      if (response.data) {
-        console.log(`✅ Successfully patched HOD: ${response.data.full_name}`)
-        return {
-          success: true,
-          data: response.data,
-          message: 'HOD updated successfully'
-        }
+
+      const response = await api.patch(`/hods/user/${hodId}`, patchData)
+      return {
+        success: true,
+        data: response.data.user || response.data,
+        message: response.data.message || 'HOD updated successfully'
       }
-      
-      throw new Error('Failed to patch HOD')
     } catch (error) {
-      console.error(`💥 Error patching HOD ${hodId}:`, error)
       return {
         success: false,
         data: null,
-        error: error.message
+        error: error.response?.data || error.message,
+        message: `Failed to update HOD with ID: ${hodId}`
       }
     }
   },
@@ -224,220 +575,234 @@ export const HODCRUD = {
   /**
    * DELETE HOD
    * Deletes a HOD record
-   * @param {string} hodId - The HOD's ID
-   * @returns {Promise<Object>} Success confirmation
+   * @param {string|Object} hodTarget - The HOD's user_id, id, or HOD object
+   * @returns {Promise<Object>} Deletion confirmation
    */
-  async deleteHOD(hodId) {
+  async deleteHOD(hodTarget) {
+    let hodId;
     try {
-      console.log(`🗑️ Deleting HOD ${hodId}`)
-      const response = await apiClient.delete(`${HODS_ENDPOINT}/${hodId}`)
-      
-      console.log(`✅ Successfully deleted HOD ${hodId}`)
+      hodId = resolveUserId(hodTarget);
+      if (!hodId) {
+        throw new Error('HOD ID (user_id) is required for deletion');
+      }
+
+      await api.delete(`/hods/user/${hodId}`)
       return {
         success: true,
-        data: { id: hodId },
+        data: null,
         message: 'HOD deleted successfully'
       }
     } catch (error) {
-      console.error(`💥 Error deleting HOD ${hodId}:`, error)
       return {
         success: false,
         data: null,
-        error: error.message
+        error: error.response?.data || error.message,
+        message: `Failed to delete HOD with ID: ${hodId}`
       }
     }
   },
 
   /**
    * SEARCH HODS
-   * Searches HODs by various criteria
-   * @param {string} query - Search query
-   * @param {Object} filters - Additional filters
-   * @returns {Promise<Array>} Array of matching HOD objects
+   * Searches HODs by various criteria - client-side filtering since API might not support query params
+   * @param {Object} searchCriteria - Search parameters
+   * @returns {Promise<Array>} Array of matching HODs
    */
-  async searchHODs(query, filters = {}) {
+  async searchHODs(searchCriteria) {
     try {
-      console.log(`🔍 Searching HODs with query: "${query}"`)
-      const params = {
-        q: query,
-        ...filters
+      // Get all HODs first, then filter client-side
+      const allHODsResponse = await this.getAllHODs()
+      if (!allHODsResponse.success) {
+        return allHODsResponse
       }
       
-      const response = await apiClient.get(HODS_ENDPOINT, { params })
+      const hods = allHODsResponse.data || []
       
-      if (response.data) {
-        const results = response.data.filter(hod => {
-          const searchFields = [
-            hod.full_name,
-            hod.latin_name,
-            hod.khmer_name,
-            hod.email,
-            hod.employee_id,
-            hod.department,
-            hod.position
+      // Apply filters
+      const filteredHODs = hods.filter(hod => {
+        const userDetail = hod.user_detail || {}
+        
+        // Text search in name fields
+        if (searchCriteria.q) {
+          const query = searchCriteria.q.toLowerCase()
+          const searchableFields = [
+            hod.name, hod.latin_name, hod.khmer_name, hod.full_name, hod.email,
+            userDetail.name, userDetail.latin_name, userDetail.khmer_name, userDetail.full_name, userDetail.email
           ].filter(Boolean)
           
-          return searchFields.some(field => 
-            field.toLowerCase().includes(query.toLowerCase())
-          )
-        })
-        
-        console.log(`✅ Found ${results.length} HODs matching "${query}"`)
-        return {
-          success: true,
-          data: results,
-          message: `Found ${results.length} HODs`
+          if (!searchableFields.some(field => field.toLowerCase().includes(query))) {
+            return false
+          }
         }
+        
+        // Department filter
+        if (searchCriteria.department && 
+            (userDetail.department || hod.department) !== searchCriteria.department) {
+          return false
+        }
+        
+        // Program filter
+        if (searchCriteria.program && 
+            (userDetail.program || hod.program) !== searchCriteria.program) {
+          return false
+        }
+        
+        // Gender filter
+        if (searchCriteria.gender && 
+            (userDetail.gender || hod.gender) !== searchCriteria.gender) {
+          return false
+        }
+        
+        // Status filter
+        if (searchCriteria.status) {
+          const isActive = userDetail.is_active !== undefined ? userDetail.is_active : hod.is_active
+          if ((searchCriteria.status === 'Active') !== isActive) {
+            return false
+          }
+        }
+        
+        // Academic year filter
+        if (searchCriteria.academic_year && 
+            (userDetail.academic_year || hod.academic_year) !== searchCriteria.academic_year) {
+          return false
+        }
+        
+        return true
+      })
+
+      return {
+        success: true,
+        data: filteredHODs,
+        total: filteredHODs.length,
+        message: 'Search completed successfully'
       }
-      
-      throw new Error('Search failed')
     } catch (error) {
-      console.error('💥 Error searching HODs:', error)
       return {
         success: false,
         data: [],
-        error: error.message
-      }
-    }
-  },
-
-  /**
-   * GET HODS PAGINATED
-   * Fetches HODs with pagination
-   * @param {number} page - Page number (1-based)
-   * @param {number} limit - Items per page
-   * @param {Object} filters - Additional filters
-   * @returns {Promise<Object>} Paginated HOD data
-   */
-  async getHODsPaginated(page = 1, limit = 25, filters = {}) {
-    try {
-      console.log(`📄 Fetching HODs page ${page} (limit: ${limit})`)
-      const params = {
-        _page: page,
-        _limit: limit,
-        ...filters
-      }
-      
-      const response = await apiClient.get(HODS_ENDPOINT, { params })
-      
-      if (response.data) {
-        const totalCount = parseInt(response.headers['x-total-count'] || response.data.length)
-        const totalPages = Math.ceil(totalCount / limit)
-        
-        console.log(`✅ Fetched page ${page}/${totalPages} (${response.data.length} HODs)`)
-        return {
-          success: true,
-          data: {
-            hods: response.data,
-            pagination: {
-              currentPage: page,
-              totalPages,
-              totalCount,
-              limit,
-              hasNext: page < totalPages,
-              hasPrev: page > 1
-            }
-          },
-          message: 'HODs fetched successfully'
-        }
-      }
-      
-      throw new Error('Pagination failed')
-    } catch (error) {
-      console.error('💥 Error fetching paginated HODs:', error)
-      return {
-        success: false,
-        data: { hods: [], pagination: null },
-        error: error.message
+        error: error.response?.data || error.message,
+        message: 'Search failed'
       }
     }
   },
 
   /**
    * GET HODS BY DEPARTMENT
-   * Fetches HODs filtered by department
+   * Fetches HODs filtered by department using client-side filtering
    * @param {string} department - Department name
-   * @returns {Promise<Array>} Array of HOD objects
+   * @returns {Promise<Array>} Array of HODs in the department
    */
   async getHODsByDepartment(department) {
     try {
-      console.log(`🏢 Fetching HODs for department: ${department}`)
-      const params = { department }
-      const response = await apiClient.get(HODS_ENDPOINT, { params })
-      
-      if (response.data) {
-        console.log(`✅ Found ${response.data.length} HODs in ${department}`)
-        return {
-          success: true,
-          data: response.data,
-          message: `Found ${response.data.length} HODs in ${department}`
-        }
-      }
-      
-      throw new Error('Department filter failed')
+      // Use search functionality with department filter
+      return await this.searchHODs({ department })
     } catch (error) {
-      console.error(`💥 Error fetching HODs for ${department}:`, error)
       return {
         success: false,
         data: [],
-        error: error.message
+        error: error.response?.data || error.message,
+        message: `Failed to fetch HODs from ${department} department`
       }
     }
   },
 
   /**
    * BULK DELETE HODS
-   * Deletes multiple HODs at once
-   * @param {Array} hodIds - Array of HOD IDs to delete
-   * @returns {Promise<Object>} Bulk delete results
+   * Deletes multiple HODs by their IDs using real API
+   * @param {Array<string>} hodIds - Array of HOD user_ids
+   * @returns {Promise<Object>} Bulk deletion result
    */
   async bulkDeleteHODs(hodIds) {
     try {
-      console.log(`🗑️ Bulk deleting ${hodIds.length} HODs`)
-      const deletePromises = hodIds.map(id => this.deleteHOD(id))
+      // Use Promise.allSettled to handle partial failures gracefully
+      const deletePromises = hodIds.map(async (hodId) => {
+        const result = await this.deleteHOD(hodId)
+        return { hodId, ...result }
+      })
+      
       const results = await Promise.allSettled(deletePromises)
+      const successes = results.filter(result => result.status === 'fulfilled' && result.value.success)
+      const failures = results.filter(result => result.status === 'rejected' || !result.value.success)
       
-      const successful = results.filter(r => r.status === 'fulfilled' && r.value.success)
-      const failed = results.filter(r => r.status === 'rejected' || !r.value.success)
-      
-      console.log(`✅ Bulk delete completed: ${successful.length} successful, ${failed.length} failed`)
       return {
-        success: failed.length === 0,
+        success: failures.length === 0,
         data: {
-          successful: successful.length,
-          failed: failed.length,
-          deletedIds: hodIds.slice(0, successful.length)
+          successful: successes.map(s => s.value.hodId),
+          failed: failures.map(f => ({
+            hodId: f.value?.hodId || 'unknown',
+            error: f.value?.error || f.reason
+          }))
         },
-        message: `Deleted ${successful.length}/${hodIds.length} HODs`
+        deletedCount: successes.length,
+        message: failures.length === 0 
+          ? `Successfully deleted ${successes.length} HODs`
+          : `Deleted ${successes.length}/${hodIds.length} HODs. ${failures.length} failed.`
       }
     } catch (error) {
-      console.error('💥 Error in bulk delete:', error)
       return {
         success: false,
-        data: { successful: 0, failed: hodIds.length },
-        error: error.message
+        data: null,
+        error: error.response?.data || error.message,
+        message: 'Failed to delete some or all HODs'
       }
     }
   },
 
   /**
    * UPDATE HOD STATUS
-   * Updates HOD status (Active/Inactive/etc.)
-   * @param {string} hodId - The HOD's ID
-   * @param {string} status - New status
+   * Updates HOD active status using real API
+   * @param {string|Object} hodTarget - The HOD's user_id, id, or HOD object
+   * @param {boolean} active - Active status
    * @returns {Promise<Object>} Updated HOD object
    */
-  async updateHODStatus(hodId, status) {
+  async updateHODStatus(hodTarget, active) {
     try {
-      console.log(`🔄 Updating HOD ${hodId} status to: ${status}`)
-      return await this.patchHOD(hodId, { status })
+      const hodId = resolveUserId(hodTarget);
+      if (!hodId) {
+        throw new Error('HOD ID (user_id) is required for status update');
+      }
+
+      const response = await api.patch(`/hods/user/${hodId}`, { 
+        is_active: active,
+        active: active,
+        status: active ? 'Active' : 'Inactive'
+      })
+      
+      return {
+        success: true,
+        data: response.data.user || response.data,
+        message: `HOD status updated to ${active ? 'active' : 'inactive'}`
+      }
     } catch (error) {
-      console.error(`💥 Error updating HOD ${hodId} status:`, error)
       return {
         success: false,
         data: null,
-        error: error.message
+        error: error.response?.data || error.message,
+        message: 'Failed to update HOD status'
       }
+    }
+  },
+
+  /**
+   * GET ACTIVE HODS COUNT
+   * Retrieves the count of active HODs using client-side filtering
+   * @returns {Promise<number>} Count of active HODs
+   */
+  async getActiveHODsCount() {
+    try {
+      // Get all HODs and filter active ones on client-side since API might not have specific count endpoint
+      const hods = await this.getAllHODs()
+      if (hods.success && Array.isArray(hods.data)) {
+        const activeCount = hods.data.filter(hod => {
+          const userDetail = hod.user_detail || {}
+          return userDetail.is_active !== undefined ? userDetail.is_active : hod.is_active
+        }).length
+        return activeCount
+      }
+      return 0
+    } catch (error) {
+      console.error('Failed to get active HODs count:', error)
+      return 0
     }
   }
 }
@@ -451,7 +816,6 @@ export const {
   patchHOD,
   deleteHOD,
   searchHODs,
-  getHODsPaginated,
   getHODsByDepartment,
   bulkDeleteHODs,
   updateHODStatus

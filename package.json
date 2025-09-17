@@ -26,6 +26,7 @@
     "@syncfusion/ej2-vue-schedule": "^30.2.7",
     "@tailwindcss/vite": "^4.1.11",
     "@tanstack/vue-table": "^8.21.3",
+    "@vue-pdf-viewer/viewer": "^3.0.0",
     "@vueuse/core": "^13.6.0",
     "axios": "^1.11.0",
     "class-variance-authority": "^0.7.1",
