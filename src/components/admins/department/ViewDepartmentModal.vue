@@ -1,3 +1,4 @@
+<!-- ViewDepartmentModal.vue (drop-in) -->
 <template>
   <transition name="fade">
     <div v-if="modelValue" class="fixed inset-0 z-[9999] flex items-center justify-center">
@@ -17,64 +18,48 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div class="space-y-4">
                 <div>
-                  <div class="text-xs text-gray-500">Department ID</div>
-                  <div class="text-sm font-medium text-gray-900">#{{ department?.id }}</div>
-                </div>
-
-                <div>
                   <div class="text-xs text-gray-500">Name</div>
                   <div v-if="!editMode" class="text-sm font-semibold text-gray-900">
-                    {{ department?.name }}
+                    {{ dept?.name }}
                   </div>
-                  <input v-else v-model="form.name" type="text" class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                </div>
-
-                <div>
-                  <div class="text-xs text-gray-500">Program</div>
-                  <div v-if="!editMode" class="text-sm font-medium text-gray-900">{{ programLabel }}</div>
-                  <select v-else v-model="form.programId" class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <option :value="null">N/A</option>
-                    <option v-for="p in programs" :key="p.id" :value="String(p.id)">
-                      {{ p.name || p.program_name || p.code || `Program ${p.id}` }}
-                    </option>
-                  </select>
+                  <input
+                    v-else
+                    v-model.trim="form.name"
+                    class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Department name"
+                  />
+                  <p v-if="editMode && errors.name" class="text-xs text-red-600 mt-1">{{ errors.name }}</p>
                 </div>
 
                 <div>
                   <div class="text-xs text-gray-500">Status</div>
-                  <span v-if="!editMode" :class="(department?.active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700') + ' inline-flex px-2 py-1 text-xs font-semibold rounded-full'">
-                    {{ department?.active ? 'Active' : 'Inactive' }}
-                  </span>
-                  <label v-else class="inline-flex items-center gap-2 text-sm">
-                    <input type="checkbox" v-model="form.active" class="rounded border-gray-300" />
-                    Active
-                  </label>
+                  <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-700">Active</span>
                 </div>
               </div>
 
               <div class="space-y-4">
                 <div>
-                  <div class="text-xs text-gray-500">Code</div>
-                  <div v-if="!editMode" class="text-sm font-medium text-gray-900">{{ department?.code || '—' }}</div>
-                  <input v-else v-model="form.code" type="text" class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                </div>
-
-                <div>
                   <div class="text-xs text-gray-500">Head of Department</div>
                   <div v-if="!editMode" class="text-sm font-medium text-gray-900">{{ hodResolved }}</div>
-                  <select v-else v-model="form.headId" class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <option :value="null">Not Assigned</option>
-                    <option v-for="h in hods" :key="String(h.id ?? h.id_card ?? h.code ?? Math.random())" :value="String(h.id ?? h.id_card)">
-                      {{ h.latin_name?.trim() || h.full_name?.trim() || h.khmer_name?.trim() || (h.id ?? h.id_card) }}
-                    </option>
+                  <select v-else v-model="form.hodUserId" class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option :value="''">Not Assigned</option>
+                    <option v-for="h in hods" :key="h.value" :value="h.value">{{ h.label }}</option>
                   </select>
+                  <p v-if="editMode && unassignWarning" class="text-xs text-amber-600 mt-1">
+                    Clearing HOD won’t unassign (no API for unassign).
+                  </p>
                 </div>
               </div>
 
               <div class="md:col-span-2">
                 <div class="text-xs text-gray-500">Description</div>
-                <div v-if="!editMode" class="text-sm text-gray-800">{{ department?.description || '—' }}</div>
-                <textarea v-else v-model="form.description" rows="4" class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <div v-if="!editMode" class="text-sm text-gray-800">{{ dept?.description || '—' }}</div>
+                <textarea
+                  v-else
+                  v-model="form.description"
+                  rows="4"
+                  class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
               </div>
             </div>
           </section>
@@ -100,7 +85,6 @@
                 <thead class="bg-gray-100">
                   <tr>
                     <th class="px-4 py-2 text-left text-sm text-gray-600">ID</th>
-                    <th class="px-4 py-2 text-left text-sm text-gray-600">Code</th>
                     <th class="px-4 py-2 text-left text-sm text-gray-600">Name</th>
                     <th class="px-4 py-2 text-left text-sm text-gray-600">Active</th>
                     <th class="px-4 py-2 text-left text-sm text-gray-600">Actions</th>
@@ -109,12 +93,9 @@
                 <tbody class="divide-y">
                   <tr v-for="row in subDepts" :key="row.__key">
                     <td class="px-4 py-2 text-sm">#{{ row.id ?? '—' }}</td>
-                    <td class="px-4 py-2 text-sm">{{ row.code || '—' }}</td>
                     <td class="px-4 py-2 text-sm">{{ row.name }}</td>
                     <td class="px-4 py-2 text-sm">
-                      <span :class="(row.active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700') + ' inline-flex px-2 py-1 text-xs font-semibold rounded-full'">
-                        {{ row.active ? 'Active' : 'Inactive' }}
-                      </span>
+                      <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-700">Active</span>
                     </td>
                     <td class="px-4 py-2 text-sm">
                       <div class="flex items-center gap-2">
@@ -145,23 +126,18 @@
         </div>
       </div>
 
-      <!-- Sub-Department Modal (query-driven) -->
+      <!-- Sub-Department Modal -->
       <CreateSubDepartmentModal
         v-model="showSubModal"
         :mode="subModalMode"
-        :department="department"
+        :department="dept"
         :sub-department="activeSubDept"
-        :existing-codes="subDepts.map(s => s.code).filter(Boolean)"
         @saved="refreshSubDepts"
       />
 
-      <!-- Delete Alert (query-driven) -->
+      <!-- Delete Alert -->
       <transition name="fade">
-        <div
-          v-if="confirming"
-          class="fixed inset-0 z-[10010] flex items-center justify-center"
-          @keydown.esc.prevent="confirming = false"
-        >
+        <div v-if="confirming" class="fixed inset-0 z-[10010] flex items-center justify-center" @keydown.esc.prevent="confirming = false">
           <div class="absolute inset-0 bg-black/60" @click="confirming = false" />
           <div class="relative bg-white w-full max-w-md rounded-xl shadow-xl overflow-hidden">
             <div class="px-6 py-4 border-b">
@@ -173,11 +149,7 @@
             </div>
             <div class="px-6 py-4 border-t bg-gray-50 flex items-center justify-end gap-2">
               <button class="px-3 py-2 rounded-lg border hover:bg-gray-100" @click="confirming = false">Cancel</button>
-              <button
-                class="px-3 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700"
-                :disabled="deleting"
-                @click="doDelete"
-              >
+              <button class="px-3 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700" :disabled="deleting" @click="doDelete">
                 {{ deleting ? 'Deleting…' : 'Delete' }}
               </button>
             </div>
@@ -191,32 +163,55 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import DepartmentCRUD from '@/stores/apis/DepartmentCRUD'
-import ProgramCRUD from '@/stores/apis/ProgramCRUD'
-import HODCRUD from '@/stores/apis/HeadOfDepartmentCRUD'
+import axios from 'axios'
 import CreateSubDepartmentModal from './CreateSubDepartmentModal.vue'
 
 /* Props / Emits */
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
-  department : { type: Object, default: null },
+  department : { type: Object, default: null }, // can open with a row; we still fetch fresh detail
 })
 const emit = defineEmits(['update:modelValue', 'saved'])
 
+/* Router */
 const route = useRoute()
 const router = useRouter()
+
+/* Base URL helpers */
+const DEFAULT_BASE = '/api'
+function resolveBase(val, fb = DEFAULT_BASE) {
+  if (!val) return fb
+  const s = String(val).trim()
+  if (s.startsWith('{{') && s.endsWith('}}')) return fb
+  return s.replace(/\/+$/,'')
+}
+function joinUrl(base, path) {
+  const b = resolveBase(base)
+  const p = path.startsWith('/') ? path.slice(1) : path
+  return `/${[b.replace(/^\//,''), p].filter(Boolean).join('/')}`.replace(/\/{2,}/g,'/')
+}
+const API_BASE = resolveBase(import.meta.env.VITE_API_BASE ?? '{{base_url}}', DEFAULT_BASE)
 
 /* Local state */
 const editMode = ref(false)
 const savingDept = ref(false)
 
-const programs = ref([])
+/* Detail loaded from backend */
+const detail = ref(null) // normalized from get_department_detail
+const dept = computed(() => detail.value ?? props.department ?? null)
+
+/* Original snapshot for change detection */
+const original = reactive({ name:'', description:'', hodUserId:'' })
+
+/* HOD list for edit dropdown */
 const hods = ref([])
+
+/* Sub-departments list */
 const subDepts = ref([])
 
 /* Query-driven sub modal state */
 const subMode = computed({
-  get: () => route.query.sub ?? null, // 'create' | 'edit' | 'view' | null
+  get: () => route.query.sub ?? null,
   set: (v) => {
     const q = { ...route.query }
     if (!v) { delete q.sub; delete q.subId }
@@ -237,12 +232,11 @@ const activeSubDept = computed(() => {
   if (!sid) return null
   return subDepts.value.find(s => String(s.id) === String(sid)) || null
 })
-
 function openCreateSubDept(){ router.replace({ query: { ...route.query, sub: 'create' } }) }
 function openEditSubDept(row){ router.replace({ query: { ...route.query, sub: 'edit', subId: row.id } }) }
 function openViewSubDept(row){ router.replace({ query: { ...route.query, sub: 'view', subId: row.id } }) }
 
-/* Delete alert dialog via query */
+/* Delete dialog via query */
 const confirming = computed({
   get: () => !!route.query.confirmId,
   set: (v) => {
@@ -258,106 +252,175 @@ const confirmRow = computed(() => {
 })
 const deleting = ref(false)
 function askDelete(row){ router.replace({ query: { ...route.query, confirmId: row.id } }) }
+
+/* Labels */
+const hodResolved = computed(() => {
+  if (!dept.value) return 'Not Assigned'
+  if (dept.value.head_of_department?.name) return dept.value.head_of_department.name
+  if (dept.value.department_head_id) return `Head of Department ${dept.value.department_head_id}`
+  return 'Not Assigned'
+})
+
+/* UI helpers */
+function onClose(){ emit('update:modelValue', false) }
+function enableEdit(){ editMode.value = true; copyIntoForm(dept.value); ensureHodsLoaded() }
+function cancelEdit(){ editMode.value = false }
+
+/* Edit form */
+const form = reactive({ id:null, name:'', description:'', hodUserId:'' })
+const changedCore = computed(() =>
+  (form.name || '') !== (original.name || '') ||
+  (form.description || '') !== (original.description || '')
+)
+const changedHod  = computed(() =>
+  String(form.hodUserId || '') !== String(original.hodUserId || '')
+)
+const unassignWarning = computed(() =>
+  changedHod.value && !form.hodUserId && !!original.hodUserId
+)
+
+function copyIntoForm(d){
+  const headId =
+    d?.head_of_department?.id ? String(d.head_of_department.id)
+    : (d?.department_head_id != null ? String(d.department_head_id) : '')
+
+  form.id          = d?.id ?? null
+  form.name        = d?.name ?? ''
+  form.description = d?.description ?? ''
+  form.hodUserId   = headId
+
+  original.name        = form.name
+  original.description = form.description
+  original.hodUserId   = form.hodUserId
+}
+
+/* Save with change detection */
+async function saveDepartment(){
+  if (!form.id) return
+  if (!changedCore.value && !changedHod.value) {
+    // Nothing changed => just close (prevents 422 for duplicates)
+    editMode.value = false
+    return
+  }
+
+  savingDept.value = true
+  const warnings = []
+
+  try {
+    // 1) Core fields (only if changed)
+    if (changedCore.value) {
+      try {
+        await axios.put(
+          joinUrl(API_BASE, `/managements/update_department/${form.id}`),
+          { department_name: form.name, description: form.description || '' }
+        )
+      } catch (e) {
+        const msg = e?.response?.data?.message || e?.message || 'Update failed'
+        const fieldErr =
+          e?.response?.data?.errors?.department_name?.[0] ||
+          (msg && /name/i.test(msg) ? msg : '')
+        if (fieldErr) errors.name = fieldErr
+        else alert(msg)
+        savingDept.value = false
+        return
+      }
+    }
+
+    // 2) HOD (only if changed & provided)
+    if (changedHod.value && form.hodUserId) {
+      try {
+        await axios.post(joinUrl(API_BASE, `/managements/assign_head/${form.id}`), { user_id: Number(form.hodUserId) })
+      } catch (e) {
+        warnings.push(e?.response?.data?.message || e?.message || 'Failed to assign head')
+      }
+    }
+
+    if (warnings.length) alert(`Saved with warnings:\n- ${warnings.join('\n- ')}`)
+
+    // refresh after save
+    await fetchDepartmentDetail(form.id)
+    editMode.value = false
+    errors.name = ''
+    emit('saved')
+  } catch (e) {
+    alert(`Save failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`)
+  } finally {
+    savingDept.value = false
+  }
+}
+
+/* ---- Data loading ---- */
+function normalizeDetail(api) {
+  return {
+    id: api?.id ?? null,
+    name: api?.department_name ?? '',
+    description: api?.description ?? '',
+    department_head_id: api?.department_head_id ?? null,
+    head_of_department: api?.head_of_department ?? null,
+  }
+}
+function decorateSub(rows){
+  return (rows || []).map(r => ({
+    id: r.id,
+    name: r.name,
+    description: r.description ?? '',   // <-- keep description so the child modal can show it
+    active: true,
+    __key: `${r.id}-${Math.random().toString(36).slice(2,7)}`
+  }))
+}
+async function fetchDepartmentDetail(id){
+  if (!id) { detail.value = null; subDepts.value = []; return }
+  try {
+    const { data } = await axios.get(joinUrl(API_BASE, `/managements/get_department_detail/${id}`))
+    const d = normalizeDetail(data?.department)
+    detail.value = d
+    subDepts.value = decorateSub(data?.department?.sub_departments || [])
+  } catch (e) {
+    console.error('[ViewDepartmentModal] detail load error:', e)
+    detail.value = props.department || null
+    subDepts.value = []
+  }
+}
+async function ensureHodsLoaded(){
+  if (hods.value.length) return
+  try {
+    const { data } = await axios.get(joinUrl(API_BASE, '/users/get_all_head'))
+    const users = Array.isArray(data?.users) ? data.users : []
+    hods.value = users.map(u => ({ value: String(u.id), label: u.name || `User ${u.id}` }))
+  } catch (e) {
+    console.error('[ViewDepartmentModal] get_all_head error:', e)
+    hods.value = []
+  }
+}
+async function refreshSubDepts(){ await fetchDepartmentDetail(dept.value?.id) }
+
+/* Delete sub-department */
 async function doDelete(){
   const row = confirmRow.value
   if (!row?.id) return
   deleting.value = true
   try {
-    const res = await fetch(`${BASE}/subDepartments/${row.id}`, { method:'DELETE' })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    await axios.delete(joinUrl(API_BASE, `/managements/delete_sub_department/${row.id}`))
     subDepts.value = subDepts.value.filter(r => r.id !== row.id)
     confirming.value = false
   } catch (e) {
-    alert(`Delete failed: ${e?.message || 'Unknown error'}`)
+    alert(`Delete failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`)
   } finally {
     deleting.value = false
   }
 }
 
-/* Labels */
-const programLabel = computed(() => {
-  const d = props.department
-  if (!d) return '—'
-  if (d.programId != null) {
-    const p = programs.value.find(x => String(x.id) === String(d.programId))
-    if (p) return p.name || p.program_name || p.code || `Program ${p.id}`
-  }
-  return 'N/A'
-})
-const hodResolved = computed(() => {
-  const d = props.department
-  if (!d || !d.headId) return 'Not Assigned'
-  const h = hods.value.find(x => String(x.id ?? x.id_card ?? '') === String(d.headId))
-  if (!h) return `Head of Department ${d.headId}`
-  return h.latin_name?.trim() || h.full_name?.trim() || h.khmer_name?.trim() || `Head of Department ${d.headId}`
-})
-
-/* Helpers */
-function onClose(){ emit('update:modelValue', false) }
-function enableEdit(){ editMode.value = true; copyIntoForm(props.department) }
-function cancelEdit(){ editMode.value = false }
-
-const form = reactive({ id:null, code:'', name:'', description:'', headId:null, programId:null, active:true })
-function copyIntoForm(d){
-  form.id = d?.id ?? null
-  form.code = d?.code ?? ''
-  form.name = d?.name ?? ''
-  form.description = d?.description ?? ''
-  form.headId = d?.headId ?? null
-  form.programId = d?.programId != null ? String(d.programId) : null
-  form.active = !!d?.active
-}
-
-async function saveDepartment(){
-  if (!form.id) return
-  savingDept.value = true
-  try {
-    const payload = {
-      code: form.code || undefined,
-      name: form.name,
-      description: form.description || '',
-      headId: form.headId || null,
-      programId: form.programId ? String(form.programId) : null,
-      active: !!form.active,
-    }
-    const { success, message } = await DepartmentCRUD.update(form.id, payload)
-    if (!success) throw new Error(message || 'Update failed')
-    Object.assign(props.department, payload)
-    editMode.value = false
-    emit('saved')
-  } catch (e) { alert(`Save failed: ${e?.message || 'Unknown error'}`) }
-  finally { savingDept.value = false }
-}
-
-/* Sub-departments (json-server for demo) */
-const BASE = 'http://localhost:3000'
-
-function decorate(rows){
-  return rows.map(r => ({ ...r, __key: `${r.id}-${Math.random().toString(36).slice(2,7)}` }))
-}
-async function refreshSubDepts(){
-  const d = props.department
-  if (!d?.id) { subDepts.value = []; return }
-  try {
-    const res = await fetch(`${BASE}/subDepartments?departmentId=${encodeURIComponent(d.id)}`)
-    const data = await res.json()
-    subDepts.value = decorate(Array.isArray(data) ? data : [])
-  } catch { subDepts.value = [] }
-}
-
-/* Lookups */
-async function loadPrograms(){ const res = await ProgramCRUD.listAll().catch(()=>null); programs.value = (res?.success && Array.isArray(res.data)) ? res.data : [] }
-async function loadHods(){ const res = await HODCRUD.getAllHODs().catch(()=>null); hods.value = (res?.success && Array.isArray(res.data)) ? res.data : [] }
-async function loadAll(){ copyIntoForm(props.department || {}); await Promise.all([loadPrograms(), loadHods(), refreshSubDepts()]) }
-
 /* Open/close + react to department change */
-watch(() => props.modelValue, (open) => { if (open) loadAll(); else editMode.value = false })
-watch(() => props.department?.id, () => { if (props.modelValue) loadAll() })
+watch(() => props.modelValue, (open) => { if (open) fetchDepartmentDetail(props.department?.id ?? route.params.deptId); else editMode.value = false })
+watch(() => props.department?.id, () => { if (props.modelValue) fetchDepartmentDetail(props.department?.id) })
 
 /* ESC to close (only parent) */
 function onKey(e){ if (e.key === 'Escape') (editMode.value ? cancelEdit() : onClose()) }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
+/* Errors for name */
+const errors = reactive({ name: '' })
 </script>
 
 <style scoped>

@@ -15,17 +15,7 @@
             <Search />
           </span>
         </div>
-
-        <!-- Program filter -->
-        <select
-          v-model="programFilter"
-          class="rounded-xl border border-gray-300 px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          <option value="">All programs</option>
-          <option v-for="opt in programOptions" :key="opt.value" :value="opt.value">
-            {{ opt.label }}
-          </option>
-        </select>
+        <!-- Program filter removed -->
       </div>
 
       <div class="flex items-center gap-3">
@@ -66,7 +56,7 @@
               </th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Department ID</th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Department</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Program</th>
+              <!-- <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Program</th> -->
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Head of Department</th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
@@ -83,8 +73,8 @@
                 <div class="font-medium text-gray-900">{{ d.name }}</div>
                 <div class="text-gray-500 line-clamp-1">{{ d.description }}</div>
               </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ d.__program }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ d.__hod }}</td>
+              <!-- <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ d.__program }}</td> -->
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ d.__hod.name }}</td>
               <td class="px-6 py-4 whitespace-nowrap">
                 <span :class="(d.__status === 'Active'
                   ? 'bg-green-100 text-green-700'
@@ -121,7 +111,7 @@
       class="px-5"
       v-model:current-page="page"
       v-model:page-size="pageSize"
-      :total-items="filteredRows.length"
+      :total-items="pagedTotal"
       :page-size-options="[10, 25, 50, 100]"
       item-label="departments"
       @page-change="handlePageChange"
@@ -153,11 +143,11 @@
       </div>
     </div>
 
-    <!-- Add / Edit as you had -->
+    <!-- Modals -->
     <AddDepartmentModal v-model="showAdd" @saved="handleDeptSaved" />
-    <EditDepartmentModal v-model="showEdit" :department="editRow" @saved="load" />
+    <EditDepartmentModal v-model="showEdit" :department="editRow" @saved="loadAll" />
 
-    <!-- View modal is route-driven: opens when :deptId exists -->
+    <!-- View modal (route-driven) -->
     <ViewDepartmentModal
       :model-value="isViewOpen"
       :department="viewRow"
@@ -169,28 +159,40 @@
 <script setup>
 import { ref, computed, watch, watchEffect, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Plus, Download, Search, Eye, Edit, X } from 'lucide-vue-next'
+import axios from 'axios'
+import { Plus, Download, Search, Eye, X } from 'lucide-vue-next'
 import Pagination from '@/components/features/Pagination.vue'
 import AddDepartmentModal from '@/components/admins/department/AddDepartmentModal.vue'
 import ViewDepartmentModal from '@/components/admins/department/ViewDepartmentModal.vue'
 import EditDepartmentModal from '@/components/admins/department/EditDepartmentModal.vue'
 
-/* APIs */
-import DepartmentCRUD from '@/stores/apis/DepartmentCRUD'
-import ProgramCRUD   from '@/stores/apis/ProgramCRUD'
-import HODCRUD       from '@/stores/apis/HeadOfDepartmentCRUD'
+/* ======================= Base URLs (robust defaults) ======================= */
+const DEFAULT_BASE = '/api'
+function resolveBase(val, fallback = DEFAULT_BASE) {
+  if (!val) return fallback
+  const s = String(val).trim()
+  if (s.startsWith('{{') && s.endsWith('}}')) return fallback
+  return s.replace(/\/+$/,'')
+}
+function joinUrl(base, path) {
+  const b = resolveBase(base)
+  const p = path.startsWith('/') ? path.slice(1) : path
+  return `/${[b.replace(/^\//,''), p].filter(Boolean).join('/')}`.replace(/\/{2,}/g,'/')
+}
 
+const API_BASE  = resolveBase(import.meta.env.VITE_API_BASE  ?? '{{base_url}}',  DEFAULT_BASE) // search + delete
+const API_BASE2 = resolveBase(import.meta.env.VITE_API_BASE2 ?? '{{base_url2}}', API_BASE)     // list-all
+
+/* ======================= Router ======================= */
 const route = useRoute()
 const router = useRouter()
 
-/* ---------------- State ---------------- */
+/* ======================= State ======================= */
 const loading = ref(false)
 const error = ref(null)
-const raw = ref([])
-const meta = ref({ current_page: 1, per_page: 25, total: 0, last_page: 1, from: 0, to: 0 })
+const raw = ref([])            // array currently displayed (either all or search result)
 
-const search = ref('')
-const programFilter = ref('')
+const search = ref('')         // server-side search query
 const selectedIds = ref([])
 const page = ref(1)
 const pageSize = ref(25)
@@ -198,151 +200,111 @@ const deletingId = ref(null)
 const exporting = ref(false)
 
 const showAdd = ref(false)
+const showEdit = ref(false)
+const editRow  = ref(null)
+
 const showDeleteDialog = ref(false)
 const deletingItem = ref(null)
 
-/* Route-driven View state */
+/* ======================= View modal (route-driven) ======================= */
 const isViewOpen = computed(() => !!route.params.deptId)
 const viewRow = ref(null)
-
 function onView(d){
   router.push({ name: 'AdminDepartmentDetails', params: { lang: route.params.lang, deptId: d.id } })
 }
 function closeView(){
   router.push({ name: 'AdminDepartmentManagement', params: { lang: route.params.lang } })
 }
-
-/* Resolve the selected department when :deptId changes */
-watchEffect(async () => {
+watchEffect(() => {
   const id = route.params.deptId
   if (!id) { viewRow.value = null; return }
-  const found = raw.value.find(r => String(r.id) === String(id))
-  if (found) { viewRow.value = found; return }
-  try {
-    const { success, data } = await DepartmentCRUD.getById(id)
-    viewRow.value = success ? data : null
-  } catch {
-    viewRow.value = null
-  }
+  viewRow.value = raw.value.find(r => String(r.id) === String(id)) || null
 })
 
-/* ---------------- Lookups ---------------- */
-const programMap = ref(new Map())
-const programsForDept = ref(new Map())
-const hodMap = ref(new Map())
-
-async function buildProgramLookups() {
-  try {
-    const res = await ProgramCRUD.listAll()
-    const arr = (res?.success && Array.isArray(res.data)) ? res.data : []
-    const pm = new Map()
-    const byDept = new Map()
-    for (const p of arr) {
-      pm.set(String(p.id), p)
-      const depKey = String(p.departmentId ?? '')
-      if (!byDept.has(depKey)) byDept.set(depKey, [])
-      byDept.get(depKey).push(p)
-    }
-    programMap.value = pm
-    programsForDept.value = byDept
-  } catch { programMap.value = new Map(); programsForDept.value = new Map() }
-}
-
-async function buildHodLookup() {
-  try {
-    const res = await HODCRUD.getAllHODs()
-    const arr = (res?.success && Array.isArray(res.data)) ? res.data : []
-    const m = new Map()
-    for (const h of arr) {
-      const display = h.latin_name?.trim() || h.full_name?.trim() || h.khmer_name?.trim() || ''
-      if (!display) continue
-      for (const key of [h.id, h.id_card, h.code]) {
-        if (key != null && key !== '') m.set(String(key), display)
-      }
-    }
-    hodMap.value = m
-  } catch { hodMap.value = new Map() }
-}
-
-const programLabel = (dept) => {
-  if (dept?.programId != null) {
-    const p = programMap.value.get(String(dept.programId))
-    if (p?.name) return p.name
-    if (p?.code) return p.code
+/* ======================= Normalizers ======================= */
+function toRow(it) {
+  return {
+    id: it.id,
+    code: it.code ?? '',
+    name: it.department_name ?? it.name ?? '',
+    description: it.description ?? '',
+    programId: it.programId ?? null,
+    headId: it.department_head_id ?? it.headId ?? null,
+    __program: '—',                                  // no program from these endpoints
+    __hod: it.head_of_department ?? 'Not Assigned',
+    __status: 'Active',
+    active: true,
+    _raw: it,
   }
-  const candidates = programsForDept.value.get(String(dept?.id)) || []
-  if (candidates.length) return candidates[0].name || candidates[0].code || 'N/A'
-  return 'N/A'
-}
-const hodLabel = (headId) => {
-  if (headId == null || headId === '') return 'Not Assigned'
-  return hodMap.value.get(String(headId)) || `Head of Department ${headId}`
 }
 
-/* options for the program dropdown */
-const programOptions = computed(() => {
-  const set = new Map()
-  for (const [, p] of programMap.value) {
-    set.set(String(p.id), p.name || p.code || `Program ${p.id}`)
-  }
-  return Array.from(set, ([value, label]) => ({ value, label }))
-})
-
-/* ---------------- Load (server page) ---------------- */
-async function load() {
+/* ======================= Loaders ======================= */
+async function loadAll() {
   loading.value = true
   error.value = null
+  const url = joinUrl(API_BASE2, '/managements/get_all_department')
   try {
-    const { success, data, message, meta: m } = await DepartmentCRUD.getDepartments({
-      page: page.value,
-      per_page: pageSize.value,
-      q: search.value.trim() || undefined,
-    })
-    if (!success) throw new Error(message || 'Failed')
-
-    await Promise.all([buildProgramLookups(), buildHodLookup()])
-
-    meta.value = m
-    raw.value = (Array.isArray(data) ? data : []).map(d => ({
-      ...d,
-      __program: programLabel(d),
-      __hod    : hodLabel(d.headId),
-      __status : d.active ? 'Active' : 'Inactive',
-    }))
+    const { data } = await axios.get(url)
+    // expected: { message, all_department: [...] }
+    const arr = Array.isArray(data?.all_department) ? data.all_department : []
+    raw.value = arr.map(toRow)
+    if (!raw.value.length) error.value = 'No departments found.'
   } catch (e) {
-    error.value = e?.message || 'Load failed'
+    console.error('[Department] list-all error:', e)
+    error.value = e?.response?.data?.message || e?.message || 'Load failed'
     raw.value = []
-    console.error('Department load error:', e)
   } finally {
     loading.value = false
   }
 }
+
+async function loadSearch(q) {
+  loading.value = true
+  error.value = null
+  const url = joinUrl(API_BASE, '/managements/search_department')
+  try {
+    const { data } = await axios.get(url, { params: { search: q } })
+    // expected shape from you:
+    // { message, departments: { data: [...], ...paginate } }
+    const arr = Array.isArray(data?.departments?.data) ? data.departments.data : []
+    raw.value = arr.map(toRow)
+    if (!raw.value.length) error.value = `No results for "${q}".`
+  } catch (e) {
+    console.error('[Department] search error:', e)
+    error.value = e?.response?.data?.message || e?.message || 'Search failed'
+    raw.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
+/* Decide which endpoint to hit based on search */
+async function load() {
+  const q = search.value.trim()
+  page.value = 1
+  if (q) return loadSearch(q)
+  return loadAll()
+}
 onMounted(load)
 
-/* search debounce (client-side filter below) */
+/* Debounce server search on typing */
 let searchTimer
 watch(search, () => {
   clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => { page.value = 1 }, 250)
+  searchTimer = setTimeout(load, 300)
 })
 
-/* -------- Client-side FILTER -------- */
-const filteredRows = computed(() => {
-  const q = search.value.trim().toLowerCase()
-  const pid = programFilter.value
-  return raw.value.filter(r => {
-    if (pid && String(r.programId ?? '') !== String(pid)) return false
-    if (!q) return true
-    const name = String(r.name ?? '').toLowerCase()
-    const code = String(r.code ?? '').toLowerCase()
-    const desc = String(r.description ?? '').toLowerCase()
-    return name.includes(q) || code.includes(q) || desc.includes(q)
-  })
+/* ======================= Pagination (client-side over current raw) ======================= */
+const pagedTotal = computed(() => raw.value.length)
+const pagedRows = computed(() => {
+  const start = (page.value - 1) * pageSize.value
+  const end = start + pageSize.value
+  return raw.value.slice(start, end)
 })
-const pagedRows = computed(() => filteredRows.value)
+function handlePageChange(){ /* client-side only */ }
+function handlePageSizeChange(){ page.value = 1 }
 
-/* selection */
-// const selectedIds = ref([])
+/* ======================= Selection ======================= */
 const allOnPageSelected = computed(
   () => pagedRows.value.length > 0 && pagedRows.value.every(d => selectedIds.value.includes(d.id))
 )
@@ -356,34 +318,31 @@ function toggleSelectAllOnPage(e) {
   }
 }
 
-/* pagination handlers */
-function handlePageChange(){ load() }
-function handlePageSizeChange(){ page.value = 1; load() }
-
-/* Delete */
+/* ======================= Delete ======================= */
 function requestDelete(d) { deletingItem.value = d; showDeleteDialog.value = true }
 function closeDeleteDialog() { showDeleteDialog.value = false; deletingItem.value = null }
+
 async function confirmDelete() {
   const d = deletingItem.value
   if (!d) return
   deletingId.value = d.id
   error.value = null
+
+  const delUrl = joinUrl(API_BASE, `/managements/delete_department/${d.id}`)
   try {
-    const { success, message } = await DepartmentCRUD.delete(d.id)
-    if (!success) throw new Error(message || 'Delete failed')
-    await load()
-    closeDeleteDialog()
+    await axios.delete(delUrl)
+    raw.value = raw.value.filter(row => row.id !== d.id)
     selectedIds.value = selectedIds.value.filter(id => id !== d.id)
+    closeDeleteDialog()
   } catch (e) {
-    error.value = `Delete failed: ${e?.message || 'Unknown error'}`
-    console.error('Delete error:', e)
+    console.error('[Department] delete error:', e)
+    error.value = `Delete failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`
   } finally {
     deletingId.value = null
   }
 }
 
-/* Export */
-// const exporting = ref(false)
+/* ======================= Export ======================= */
 function onExport() {
   try {
     exporting.value = true
@@ -419,16 +378,12 @@ function onExport() {
 function sanitizeCSV(v){ return v == null ? '' : String(v) }
 function fieldToCSV(v){ const s = String(v ?? ''); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s }
 
-/* Edit (unchanged) */
-const showEdit = ref(false)
-const editRow  = ref(null)
-function onEdit(row){ editRow.value = { ...row }; showEdit.value = true }
-
-/* Add (unchanged) */
+/* ======================= Edit & Add ======================= */
 function onAdd() { showAdd.value = true }
 async function handleDeptSaved() { await load() }
+function onEdit(row){ editRow.value = { ...row }; showEdit.value = true }
 
-/* clicks outside (unchanged) */
+/* ======================= Misc ======================= */
 const openChip = ref(null)
 function handleClickOutside(e) {
   const inMenuOrChip = e.target.closest('.rounded-lg.shadow-lg, .rounded-full')
