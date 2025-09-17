@@ -18,7 +18,8 @@
         </div>
 
         <!-- Body -->
-        <div class="px-6 py-5 space-y-6 max-h-[70vh] overflow-y-auto">
+        <div class="px-6 py-5 space-y-8 max-h-[70vh] overflow-y-auto">
+          <!-- Subject info -->
           <div>
             <div class="flex items-center gap-2 mb-3">
               <Info class="w-4 h-4" />
@@ -56,13 +57,20 @@
                 />
               </div>
 
-              <!-- Department (resolved from sub-dept) -->
+              <!-- Department -->
               <div class="flex flex-col gap-1">
                 <label class="text-sm">Department</label>
                 <div class="w-full rounded-lg border px-3 py-2.5 bg-gray-50 text-gray-700 flex items-center justify-between">
-                  <span class="truncate">
-                    {{ departmentLabelFromSub(view.sub_department_id) || '-' }}
-                  </span>
+                  <span class="truncate">{{ departmentLabel(view.department_id) || '-' }}</span>
+                  <ChevronDown class="w-4 h-4 text-gray-500" />
+                </div>
+              </div>
+
+              <!-- Program -->
+              <div class="flex flex-col gap-1">
+                <label class="text-sm">Program</label>
+                <div class="w-full rounded-lg border px-3 py-2.5 bg-gray-50 text-gray-700 flex items-center justify-between">
+                  <span class="truncate">{{ programLabel(view.program_id) || '-' }}</span>
                   <ChevronDown class="w-4 h-4 text-gray-500" />
                 </div>
               </div>
@@ -100,29 +108,67 @@
             </div>
           </div>
 
-          <!-- Gradebook -->
+          <!-- Teachers -->
           <div>
-            <div class="flex items-center gap-2 mb-3">
-              <Info class="w-4 h-4" />
-              <h3 class="font-semibold">Gradebook Information</h3>
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <Info class="w-4 h-4" />
+                <h3 class="font-semibold">Teachers ({{ teachers.length }})</h3>
+              </div>
             </div>
 
-            <div class="rounded-xl border overflow-hidden">
+            <div class="rounded-xl border overflow-hidden mb-3">
               <table class="w-full">
                 <thead class="bg-gray-50">
                   <tr>
                     <th class="text-left text-sm font-medium text-gray-600 px-4 py-3">Name</th>
-                    <th class="text-left text-sm font-medium text-gray-600 px-4 py-3">Percentage</th>
+                    <th class="text-left text-sm font-medium text-gray-600 px-4 py-3">Email</th>
+                    <th class="text-left text-sm font-medium text-gray-600 px-4 py-3">Assigned</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y">
-                  <tr v-for="(g, i) in gradebooks" :key="i" class="hover:bg-gray-50">
-                    <td class="px-4 py-3 text-sm text-blue-700 underline">{{ g.name }}</td>
-                    <td class="px-4 py-3 text-sm">{{ g.percent }}%</td>
+                  <tr v-for="t in teachers" :key="t.id" class="hover:bg-gray-50">
+                    <td class="px-4 py-3 text-sm">{{ t.name || '-' }}</td>
+                    <td class="px-4 py-3 text-sm">{{ t.email || '-' }}</td>
+                    <td class="px-4 py-3 text-sm">{{ t.created_at || '-' }}</td>
+                  </tr>
+                  <tr v-if="!teachers.length">
+                    <td colspan="3" class="px-4 py-3 text-sm text-gray-500">No teachers assigned.</td>
                   </tr>
                 </tbody>
               </table>
             </div>
+
+            <!-- Assign new teacher -->
+            <div class="flex flex-col md:flex-row gap-2 md:items-center">
+              <div class="flex-1">
+                <select
+                  v-model="selectedStaffId"
+                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white"
+                >
+                  <option value="" disabled>Select staff to assign</option>
+                  <option
+                    v-for="u in availableStaffOptions"
+                    :key="u.id"
+                    :value="u.id"
+                  >
+                    {{ u.name }} — {{ u.email }}
+                  </option>
+                </select>
+              </div>
+              <button
+                class="rounded-md bg-[#235AA6] hover:bg-[#1e4a94] text-white px-4 py-2.5 disabled:opacity-60"
+                :disabled="assigning || !selectedStaffId"
+                @click="assignTeacher"
+              >
+                <span
+                  v-if="assigning"
+                  class="inline-block h-4 w-4 border-2 border-white/80 border-t-transparent rounded-full animate-spin mr-2"
+                ></span>
+                Assign Teacher
+              </button>
+            </div>
+            <p v-if="assignError" class="text-sm text-red-600 mt-2">{{ assignError }}</p>
           </div>
         </div>
 
@@ -142,9 +188,14 @@
 
 <script setup>
 import { ref, watch, computed, onMounted } from 'vue'
+import axios from 'axios'
 import { X, Info, ChevronDown } from 'lucide-vue-next'
-import SubjectCRUD from '@/stores/apis/SubjectCRUD.js'
 
+/* API bases */
+const BASE  = (import.meta.env.VITE_API_BASE_URL      || '{{base_url}}').replace(/\/+$/, '')
+
+
+/* Props/emit */
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
   subject: { type: Object, default: () => ({}) }
@@ -154,7 +205,7 @@ const emit = defineEmits(['update:modelValue', 'close', 'edit'])
 /* deep clone */
 const clone = (v) => { try { return JSON.parse(JSON.stringify(v ?? {})) } catch { return { ...(v || {}) } } }
 
-/* normalize incoming (hours expected) */
+/* normalize incoming subject */
 function normalize(s) {
   const nOr0 = (v) => {
     const n = Number(v)
@@ -165,42 +216,136 @@ function normalize(s) {
     subject_code: s.subject_code ?? s.subjectCode ?? s.code ?? s.course_code ?? '',
     subject_name: s.subject_name ?? s.subjectName ?? s.name ?? s.title ?? s.subject ?? '',
     credit: nOr0(s.credit),
-    sub_department_id: s.sub_department_id ?? s.subDepartmentId ?? s.subDepartment?.id ?? '',
+    department_id: s.department_id ?? s.departmentId ?? s.department?.id ?? '',
     program_id: s.program_id ?? s.programId ?? s.program?.id ?? '',
-    // hours (could be decimals)
     total_hours: nOr0(s.total_hours ?? s.total_hour ?? s.totalTime ?? s.totalHours),
     practice_hours: nOr0(s.practice_hours ?? s.practice_hour ?? s.practiceTime ?? s.practiceHours),
     description: s.description ?? s.desc ?? '',
   }
 }
-
-const view = ref(normalize(props.subject))
-watch(() => props.subject, (v) => { view.value = normalize(v) }, { immediate: true })
-watch(() => props.modelValue, (open) => { if (!open) view.value = normalize(props.subject) })
-
-/* fetch departments & sub-departments to resolve label */
-const departments = ref([])
-const subDepartments = ref([])
-const deptMap = ref(new Map())
-const subDeptMap = ref(new Map())
-
-onMounted(async () => {
-  const [dres, sdres] = await Promise.all([
-    SubjectCRUD.getAllDepartments(),
-    SubjectCRUD.getAllSubDepartments()
-  ])
-  departments.value = dres?.success && Array.isArray(dres.data) ? dres.data : []
-  subDepartments.value = sdres?.success && Array.isArray(sdres.data) ? sdres.data : []
-  deptMap.value = new Map(departments.value.map(d => [String(d.id), d]))
-  subDeptMap.value = new Map(subDepartments.value.map(sd => [String(sd.id), sd]))
+const normalizeTeacher = (t = {}) => ({
+  id: t.id,
+  name: t.name ?? '-',
+  email: t.email ?? '-',
+  created_at: t.created_at ?? '',
+  updated_at: t.updated_at ?? '',
 })
 
-/* label helpers */
-function departmentLabelFromSub (subDeptId) {
-  if (!subDeptId) return ''
-  const sd = subDeptMap.value.get(String(subDeptId))
-  const depId = sd?.department_id ?? sd?.departmentId
-  return depId ? (deptMap.value.get(String(depId))?.name ?? '') : ''
+/* state */
+const view = ref(normalize(props.subject))
+const teachers = ref(Array.isArray(props.subject?.teachers) ? props.subject.teachers.map(normalizeTeacher) : [])
+
+/* keep view/teachers in sync */
+watch(() => props.subject, (v) => {
+  view.value = normalize(v || {})
+  teachers.value = Array.isArray(v?.teachers) ? v.teachers.map(normalizeTeacher) : []
+}, { immediate: true })
+
+watch(() => props.modelValue, (open) => {
+  if (!open) {
+    selectedStaffId.value = ''
+    assignError.value = ''
+  } else {
+    fetchStaffs()
+    fetchDepartments()
+    fetchPrograms()
+  }
+})
+
+/* departments/programs (via BASE2) */
+const departments = ref([])   // {id,name}
+const programs = ref([])      // {id,name}
+const deptMap = ref(new Map())
+const programMap = ref(new Map())
+
+async function fetchDepartments () {
+  try {
+    const { data } = await axios.get(`${BASE}/managements/get_all_department`)
+    const list = Array.isArray(data?.all_department) ? data.all_department : []
+    departments.value = list.map(d => ({ id: d.id, name: d.department_name }))
+    deptMap.value = new Map(departments.value.map(d => [String(d.id), d]))
+  } catch (e) {
+    console.error('Failed to load departments', e)
+    departments.value = []
+    deptMap.value = new Map()
+  }
+}
+async function fetchPrograms () {
+  try {
+    const { data } = await axios.get(`${BASE}/managements/get_all_program`)
+    const list = Array.isArray(data?.programs) ? data.programs : []
+    programs.value = list.map(p => ({ id: p.id, name: p.program_name }))
+    programMap.value = new Map(programs.value.map(p => [String(p.id), p]))
+  } catch (e) {
+    console.error('Failed to load programs', e)
+    programs.value = []
+    programMap.value = new Map()
+  }
+}
+function departmentLabel (deptId) {
+  if (!deptId) return ''
+  return deptMap.value.get(String(deptId))?.name ?? `#${deptId}`
+}
+function programLabel (progId) {
+  if (!progId) return ''
+  return programMap.value.get(String(progId))?.name ?? `#${progId}`
+}
+
+/* staff list for assigning */
+const staffs = ref([])
+const loadingStaffs = ref(false)
+async function fetchStaffs () {
+  loadingStaffs.value = true
+  try {
+    const { data } = await axios.get(`${BASE}/users/get_all_staff`)
+    const list = Array.isArray(data?.staffs) ? data.staffs : []
+    staffs.value = list.map(u => ({ id: u.id, name: u.name, email: u.email, roles: u.roles || [] }))
+  } catch (e) {
+    console.error('Failed to load staffs', e)
+    staffs.value = []
+  } finally {
+    loadingStaffs.value = false
+  }
+}
+const assignedIds = computed(() => new Set(teachers.value.map(t => String(t.id))))
+const availableStaffOptions = computed(() => staffs.value.filter(u => !assignedIds.value.has(String(u.id))))
+
+/* assign teacher (PUT) */
+const selectedStaffId = ref('')
+const assigning = ref(false)
+const assignError = ref('')
+async function assignTeacher () {
+  if (!selectedStaffId.value || !view.value.id) return
+  if (assignedIds.value.has(String(selectedStaffId.value))) {
+    assignError.value = 'This staff is already assigned.'
+    return
+  }
+  assignError.value = ''
+  assigning.value = true
+  try {
+    const url = `${BASE}/managements/assign_teacher_subject/${view.value.id}`
+    const payload = { user_id: Number(selectedStaffId.value) }
+    const { data } = await axios.put(url, payload)
+
+    const newTeacher = data?.assigned_user ? normalizeTeacher(data.assigned_user) : null
+    if (newTeacher) {
+      teachers.value = [...teachers.value, newTeacher]
+    } else {
+      const picked = staffs.value.find(s => String(s.id) === String(selectedStaffId.value))
+      if (picked) teachers.value = [...teachers.value, normalizeTeacher(picked)]
+    }
+
+    if (data?.subject) {
+      view.value = normalize({ ...view.value, ...data.subject })
+    }
+
+    selectedStaffId.value = ''
+  } catch (e) {
+    console.error('Assign failed', e)
+    assignError.value = e?.response?.data?.message || 'Failed to assign teacher.'
+  } finally {
+    assigning.value = false
+  }
 }
 
 /* display helpers */
@@ -215,17 +360,16 @@ const formatHour = (h) => {
   return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '')
 }
 
-/* gradebooks view */
-const gradebooks = computed(() => {
-  const gb = props.subject?.gradebooks ?? props.subject?.gradeBooks ?? props.subject?.grade_items ?? props.subject?.gradeItems
-  return Array.isArray(gb) && gb.length
-    ? gb.map(g => ({ name: g.name ?? g.title ?? '-', percent: Number(g.percent ?? g.percentage ?? 0) }))
-    : []
-})
-
 /* controls */
 function close () { emit('update:modelValue', false); emit('close') }
 function edit () { emit('edit', clone(view.value)) }
+
+/* initial prefetch */
+onMounted(() => {
+  fetchDepartments()
+  fetchPrograms()
+  fetchStaffs()
+})
 </script>
 
 <style scoped>

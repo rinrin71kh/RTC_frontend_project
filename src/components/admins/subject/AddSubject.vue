@@ -5,7 +5,7 @@
       <div v-if="modelValue" class="fixed inset-0 z-[100] flex items-start justify-center" @keydown.esc="onClose">
         <div class="absolute inset-0 bg-black/40" @click="onClose" />
 
-        <div ref="dialogEl" class="relative mt-6 w-[min(980px,95vw)] rounded-2xl bg-white shadow-xl overflow-hidden">
+        <div class="relative mt-6 w-[min(980px,95vw)] rounded-2xl bg-white shadow-xl overflow-hidden">
           <!-- Header -->
           <div class="flex items-center justify-between px-6 py-4 border-b">
             <h2 class="text-2xl font-semibold">Add Subject</h2>
@@ -25,17 +25,15 @@
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Subject Code (editable) -->
+                <!-- Subject Code (optional; backend may auto-generate) -->
                 <div class="flex flex-col gap-1">
-                  <label class="text-sm">Subject Code</label>
+                  <label class="text-sm">Subject Code <span class="text-gray-400">(optional)</span></label>
                   <input
                     v-model.trim="form.subject_code"
                     type="text"
-                    placeholder="e.g., BA110"
-                    @input="userEditedCode = true"
+                    placeholder="Leave blank to auto-generate"
                     class="rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <p v-if="errors.subject_code" class="text-xs text-red-600">{{ errors.subject_code }}</p>
                 </div>
 
                 <!-- Subject Name -->
@@ -50,7 +48,7 @@
                   <p v-if="errors.subject_name" class="text-xs text-red-600">{{ errors.subject_name }}</p>
                 </div>
 
-                <!-- Credit (type + suggestions .00 / .50) -->
+                <!-- Credit -->
                 <div class="flex flex-col gap-1 relative">
                   <label class="text-sm">Subject Credit</label>
                   <input
@@ -64,11 +62,7 @@
                     placeholder="e.g., 1 or 1.5"
                     class="rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <!-- Suggestions (only .00 / .50 variants) -->
-                  <div
-                    v-if="showCreditSuggest && creditSuggestions.length"
-                    class="absolute z-20 mt-1 w-full rounded-lg border bg-white shadow"
-                  >
+                  <div v-if="showCreditSuggest && creditSuggestions.length" class="absolute z-20 mt-1 w-full rounded-lg border bg-white shadow">
                     <button
                       v-for="opt in creditSuggestions"
                       :key="'cr-'+opt"
@@ -82,133 +76,69 @@
                   <p v-if="errors.credit" class="text-xs text-red-600">{{ errors.credit }}</p>
                 </div>
 
-                <!-- Program -->
+                <!-- Program (auto-pins department) -->
                 <div class="flex flex-col gap-1">
                   <label class="text-sm">Program</label>
-                  <select v-model.number="form.program_id" class="rounded-lg border px-3 py-2.5 pr-10 outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                  <select
+                    v-model.number="form.program_id"
+                    @change="onProgramChange"
+                    class="rounded-lg border px-3 py-2.5 pr-10 outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                  >
                     <option :value="''" disabled>Select Program</option>
-                    <option
-                      v-for="p in programs"
-                      :key="p.__id"
-                      :value="p.__id"
-                    >
-                      {{ p.__label }}
+                    <option v-for="p in programs" :key="p.id" :value="p.id">
+                      {{ p.program_name }} — {{ programDeptName(p) }}
                     </option>
                   </select>
                   <p v-if="errors.program_id" class="text-xs text-red-600">Program is required</p>
                 </div>
 
-                <!-- Sub-Department (grouped) -->
-                <div class="flex flex-col gap-1 relative">
-                  <label class="text-sm">Select Sub-Department</label>
-                  <button
-                    type="button"
-                    data-subdept-button
-                    @click="toggleSubDept"
-                    class="w-full text-left rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500 bg-white flex items-center justify-between"
-                  >
-                    <span class="truncate">{{ selectedSubDeptLabel || 'Choose Sub-Department' }}</span>
-                    <ChevronDown class="w-4 h-4 text-gray-500" />
-                  </button>
-                  <p v-if="errors.sub_department_id" class="text-xs text-red-600">{{ errors.sub_department_id }}</p>
-
-                  <div v-if="subDeptOpen" data-subdept-popover class="absolute z-20 mt-1 w-full rounded-lg border bg-white shadow-md">
-                    <div class="max-h-60 overflow-y-auto">
-                      <template v-for="d in departments" :key="`g-${d.id}`">
-                        <div class="px-3 py-1 text-xs font-medium text-gray-500 bg-gray-50 sticky top-0">{{ d.name }}</div>
-                        <button
-                          v-for="sd in groupedSubDepts.get(String(d.id)) || []"
-                          :key="sd.id"
-                          type="button"
-                          @click="selectSubDept(sd)"
-                          class="w-full text-left px-3 py-2 hover:bg-gray-100"
-                        >
-                          {{ sd.name }}
-                        </button>
-                      </template>
-                    </div>
-                  </div>
+                <!-- Department (auto from Program) -->
+                <div class="flex flex-col gap-1">
+                  <label class="text-sm">Department (auto)</label>
+                  <input
+                    :value="selectedDepartmentName || 'Select a program first'"
+                    disabled
+                    class="rounded-lg border px-3 py-2.5 outline-none bg-gray-50 text-gray-700"
+                  />
                 </div>
 
-                <!-- Total Time (Hours, decimal) -->
+                <!-- Total Hours -->
                 <div class="flex flex-col gap-1">
                   <label class="text-sm">Total Time (hours)</label>
                   <input
                     v-model="totalHoursInput"
                     @input="onTotalHoursInput"
                     type="number" step="0.25" min="0"
-                    placeholder="e.g., 1.5"
+                    placeholder="e.g., 48"
                     class="rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <p v-if="errors.total_hours" class="text-xs text-red-600">{{ errors.total_hours }}</p>
                 </div>
 
-                <!-- Practice Time (Hours, decimal) -->
+                <!-- Practice Hours -->
                 <div class="flex flex-col gap-1">
                   <label class="text-sm">Practice Time (hours)</label>
                   <input
                     v-model="practiceHoursInput"
                     @input="onPracticeHoursInput"
                     type="number" step="0.25" min="0"
-                    placeholder="e.g., 0.5"
+                    placeholder="e.g., 20"
                     class="rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <p v-if="practiceExceedsTotal" class="text-xs text-red-600">
-                    Practice time cannot be greater than total time.
-                  </p>
+                  <p v-if="practiceExceedsTotal" class="text-xs text-red-600">Practice time cannot be greater than total time.</p>
                   <p v-else-if="errors.practice_hours" class="text-xs text-red-600">{{ errors.practice_hours }}</p>
                 </div>
 
                 <!-- Description -->
                 <div class="md:col-span-2 flex flex-col gap-1">
                   <label class="text-sm">Description</label>
-                  <textarea v-model.trim="form.description" rows="3" placeholder="Optional description" class="rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500 resize-y" />
+                  <textarea
+                    v-model.trim="form.description"
+                    rows="3"
+                    placeholder="Optional description"
+                    class="rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+                  />
                 </div>
-              </div>
-            </div>
-
-            <!-- Gradebook -->
-            <div>
-              <div class="flex items-center gap-2 mb-3">
-                <Info class="w-4 h-4" />
-                <h3 class="font-semibold">Gradebook Information</h3>
-              </div>
-
-              <div class="rounded-xl border overflow-hidden">
-                <table class="w-full">
-                  <thead class="bg-gray-50">
-                    <tr>
-                      <th class="text-left text-sm font-medium text-gray-600 px-4 py-3">Name</th>
-                      <th class="text-left text-sm font-medium text-gray-600 px-4 py-3">Percentage</th>
-                      <th class="text-left text-sm font-medium text-gray-600 px-4 py-3 w-28">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y">
-                    <tr v-for="(g, i) in gradebooks" :key="i" class="hover:bg-gray-50">
-                      <td class="px-4 py-2"><input v-model.trim="g.name" type="text" class="w-full rounded-md border px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g., Assignment" /></td>
-                      <td class="px-4 py-2"><input v-model.number="g.percent" type="number" min="0" max="100" step="1" class="w-28 rounded-md border px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500" /></td>
-                      <td class="px-4 py-2">
-                        <button type="button" class="text-red-600 p-1 rounded hover:bg-red-50" @click="removeGradebook(i)" title="Remove">
-                          <Trash2 class="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  </tbody>
-                  <tfoot class="bg-gray-50">
-                    <tr>
-                      <td class="px-4 py-2 text-sm text-gray-600">Total</td>
-                      <td class="px-4 py-2 text-sm font-medium" :class="totalPercent === 100 ? 'text-green-700' : 'text-red-600'">{{ totalPercent }}%</td>
-                      <td class="px-4 py-2"></td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-
-              <div class="mt-3 flex items-center gap-2">
-                <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5" @click="addGradebook()">
-                  <Plus class="w-4 h-4" /> Add Grade Item
-                </button>
-                <p v-if="errors.gradebooks" class="text-sm text-red-600">{{ errors.gradebooks }}</p>
               </div>
             </div>
           </div>
@@ -220,8 +150,6 @@
               class="rounded-md bg-[#235AA6] hover:bg-[#1e4a94] text-white px-4 py-2.5 inline-flex items-center gap-2 disabled:opacity-60"
               @click="submit"
               :disabled="submitting || practiceExceedsTotal"
-              :aria-disabled="submitting || practiceExceedsTotal"
-              title="Save"
             >
               <span v-if="submitting" class="animate-pulse">Saving…</span>
               <span v-else>Save</span>
@@ -234,187 +162,101 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, computed, onBeforeUnmount } from 'vue'
-import { X, Info, Plus, Trash2, ChevronDown } from 'lucide-vue-next'
-import SubjectCRUD, { getDefaultGradebooks } from '@/stores/apis/SubjectCRUD.js'
-import ProgramCRUD from '@/stores/apis/ProgramCRUD.js'
+import { ref, watch, onMounted, computed } from 'vue'
+import axios from 'axios'
+import { X, Info } from 'lucide-vue-next'
+
+const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 const props = defineProps({ modelValue: { type: Boolean, default: false } })
 const emit = defineEmits(['update:modelValue', 'close', 'created'])
 
 const submitting = ref(false)
 const errors = ref({})
-const userEditedCode = ref(false)
 
-/* Programs */
-const programs = ref([])
-
-/* Depts & Sub-depts */
-const departments = ref([])
-const subDepartments = ref([])
-const subDeptOpen = ref(false)
-const selectedSubDeptLabel = ref('')
-const dialogEl = ref(null)
-
-/* Hours-only inputs (keep as strings to distinguish empty) */
-const totalHoursInput = ref('')      // string shown in the input
-const practiceHoursInput = ref('')   // string shown in the input
-
-/* Gradebooks */
-const gradebooks = ref(getDefaultGradebooks())
-function addGradebook () { gradebooks.value.push({ name: 'New Item', percent: 0 }) }
-function removeGradebook (idx) { gradebooks.value.splice(idx, 1) }
-const totalPercent = computed(() => gradebooks.value.reduce((s, g) => s + (Number(g.percent) || 0), 0))
-
-/* CREDIT (input + suggestions) */
-const creditInput = ref('')
-const showCreditSuggest = ref(false)
-const creditSuggestions = computed(() => {
-  const suggestions = new Set()
-  const raw = creditInput.value?.toString().trim()
-  if (raw === '') return []
-  const n = Number(raw)
-  if (Number.isFinite(n) && n >= 0) {
-    const base = Math.floor(n)
-    suggestions.add(base)
-    suggestions.add(base + 0.5)
-    const next = base + 1
-    suggestions.add(next)
-    suggestions.add(next + 0.5)
-  }
-  ;[0.5, 1, 1.5, 2, 2.5, 3].forEach(v => suggestions.add(v))
-  return Array.from(suggestions)
-    .filter(v => Math.abs(v * 2 - Math.round(v * 2)) < 1e-9)
-    .sort((a, b) => a - b)
-    .slice(0, 8)
-})
-function formatCredit(n) { const x = Number(n ?? 0); return Number.isFinite(x) ? x.toFixed(2) : '0.00' }
-function onCreditInput () {
-  showCreditSuggest.value = true
-  const v = Number(creditInput.value)
-  form.value.credit = Number.isFinite(v) ? v : ''
-}
-function selectCreditSuggestion (val) {
-  creditInput.value = String(val)
-  form.value.credit = Number(val)
-  showCreditSuggest.value = false
-}
-function applyCreditFromInput () {
-  const v = Number(creditInput.value)
-  if (Number.isFinite(v)) form.value.credit = v
-  showCreditSuggest.value = false
-}
-function hideCreditSuggest () { setTimeout(() => (showCreditSuggest.value = false), 120) }
-
-/* Sub-dept grouping */
-const groupedSubDepts = computed(() => {
-  const m = new Map()
-  for (const sd of subDepartments.value) {
-    const depKey = String(sd.department_id ?? sd.departmentId)
-    if (!m.has(depKey)) m.set(depKey, [])
-    m.get(depKey).push(sd)
-  }
-  return m
-})
-function toggleSubDept () { subDeptOpen.value = !subDeptOpen.value }
-
-/* outside click close for sub-dept popover */
-function handleClickOutside (e) {
-  if (!subDeptOpen.value) return
-  if (!dialogEl.value) return
-  if (!dialogEl.value.contains(e.target)) return
-  const pop = dialogEl.value.querySelector('[data-subdept-popover]')
-  const btn = dialogEl.value.querySelector('[data-subdept-button]')
-  if (pop?.contains(e.target) || btn?.contains(e.target)) return
-  subDeptOpen.value = false
-}
-document.addEventListener('click', handleClickOutside)
-onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside))
-
-function selectSubDept(sd) {
-  form.value.sub_department_id = sd.id
-  selectedSubDeptLabel.value = sd.name
-  subDeptOpen.value = false
-  if (!userEditedCode.value) ensureSubjectCode()
+/* user id */
+const currentUserId = ref(null)
+async function fetchMeMaybe () {
+  try {
+    const { data } = await axios.get(`${BASE}/auth/get_detail_user`)
+    currentUserId.value = data?.id ?? data?.user?.id ?? null
+  } catch {}
 }
 
-/* Form (hours, not minutes) */
+/* reference */
+const programs = ref([]) // {id, program_name, department_id, department?}
+const deptMap = ref(new Map()) // id -> { id, name }
+
+function programDeptName (p) {
+  return p?.department?.department_name || deptMap.value.get(String(p.department_id))?.name || 'Unknown'
+}
+
+/* form */
 const form = ref({
   subject_name: '',
-  sub_department_id: '',
   subject_code: '',
-  total_hours: '',      // hours (decimal), keep '' when empty
-  practice_hours: '',   // hours (decimal), keep '' when empty
+  total_hours: '',
+  practice_hours: '',
   credit: '',
   description: '',
   program_id: ''
 })
 
-/* Subject code helpers */
-function deptAbbrev(dep) {
-  const saved = dep?.abbrev || dep?.abbr || ''
-  if (saved) return String(saved).toUpperCase()
-  const initials = String(dep?.name || '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').toUpperCase()
-  return initials.slice(0, 2) || 'SB'
-}
-async function ensureSubjectCode() {
-  try {
-    let dep = null
-    if (form.value.sub_department_id) {
-      const sd = subDepartments.value.find(s => String(s.id) === String(form.value.sub_department_id))
-      dep = departments.value.find(d => String(d.id) === String(sd?.department_id ?? sd?.departmentId))
-    }
-    if (!dep) dep = departments.value[0]
-    if (!dep) return
+/* derived department */
+const selectedProgram = computed(() => programs.value.find(p => String(p.id) === String(form.value.program_id)) || null)
+const selectedDepartmentId = computed(() => selectedProgram.value?.department?.id ?? selectedProgram.value?.department_id ?? null)
+const selectedDepartmentName = computed(() =>
+  selectedProgram.value?.department?.department_name
+  || (selectedDepartmentId.value ? (deptMap.value.get(String(selectedDepartmentId.value))?.name || '') : '')
+)
+function onProgramChange () { /* department is derived & read-only */ }
 
-    const prefix = deptAbbrev(dep)
-    const res = await SubjectCRUD.getSubjects({ q: prefix, per_page: 500, page: 1, _sort: 'id', _order: 'desc' })
-    const rows = Array.isArray(res?.data) ? res.data : []
-    let maxNum = 99
-    for (const r of rows) {
-      const code = r.subject_code ?? r.subjectCode ?? ''
-      if (typeof code !== 'string') continue
-      if (code.startsWith(prefix)) {
-        const num = parseInt(code.slice(prefix.length), 10)
-        if (!isNaN(num)) maxNum = Math.max(maxNum, num)
-      }
-    }
-    form.value.subject_code = `${prefix}${maxNum + 1}`
-  } catch (e) { console.warn('Subject code generation failed', e) }
-}
-
-/* Practice must not exceed total (in hours) */
-const practiceExceedsTotal = computed(() => {
-  const total = Number(form.value.total_hours)
-  const prac  = Number(form.value.practice_hours)
-  if (!Number.isFinite(total) || !Number.isFinite(prac)) return false
-  return prac > total
-})
-
-/* Hours input handlers (keep empty as no value) */
-function parseHourString(s) {
+/* inputs */
+const totalHoursInput = ref('')
+const practiceHoursInput = ref('')
+function parseHourString (s) {
   if (s === '' || s == null) return ''
   const n = parseFloat(String(s))
   return Number.isFinite(n) && n >= 0 ? n : ''
 }
-function onTotalHoursInput () {
-  form.value.total_hours = parseHourString(totalHoursInput.value)
-}
-function onPracticeHoursInput () {
-  form.value.practice_hours = parseHourString(practiceHoursInput.value)
-}
+function onTotalHoursInput () { form.value.total_hours = parseHourString(totalHoursInput.value) }
+function onPracticeHoursInput () { form.value.practice_hours = parseHourString(practiceHoursInput.value) }
 
-/* Submit / validate */
-function onClose () { subDeptOpen.value = false; emit('update:modelValue', false); emit('close') }
+/* credit */
+const creditInput = ref('')
+const showCreditSuggest = ref(false)
+const creditSuggestions = computed(() => {
+  const set = new Set([0.5, 1, 1.5, 2, 2.5, 3])
+  const raw = (creditInput.value ?? '').toString().trim()
+  if (raw) {
+    const n = Number(raw)
+    if (Number.isFinite(n) && n >= 0) {
+      const b = Math.floor(n)
+      set.add(b); set.add(b + 0.5); set.add(b + 1); set.add(b + 1.5)
+    }
+  }
+  return Array.from(set).sort((a,b)=>a-b).slice(0,8)
+})
+function formatCredit (n) { const x = Number(n ?? 0); return Number.isFinite(x) ? x.toFixed(2) : '0.00' }
+function onCreditInput () { showCreditSuggest.value = true; const v = Number(creditInput.value); form.value.credit = Number.isFinite(v) ? v : '' }
+function selectCreditSuggestion (val) { creditInput.value = String(val); form.value.credit = Number(val); showCreditSuggest.value = false }
+function applyCreditFromInput () { const v = Number(creditInput.value); if (Number.isFinite(v)) form.value.credit = v; showCreditSuggest.value = false }
+function hideCreditSuggest () { setTimeout(() => (showCreditSuggest.value = false), 120) }
+
+/* validation */
+const practiceExceedsTotal = computed(() => {
+  const t = Number(form.value.total_hours)
+  const p = Number(form.value.practice_hours)
+  if (!Number.isFinite(t) || !Number.isFinite(p)) return false
+  return p > t
+})
 function validate () {
   const e = {}
-  if (!form.value.subject_code) e.subject_code = 'Subject code is required'
   if (!form.value.subject_name) e.subject_name = 'Subject name is required'
   if (form.value.credit === '' || form.value.credit === null) e.credit = 'Credit is required'
 
   const hasTotal = form.value.total_hours !== '' && form.value.total_hours != null
   const hasPractice = form.value.practice_hours !== '' && form.value.practice_hours != null
-
   if (!hasTotal) e.total_hours = 'Total hour is required'
   if (!hasPractice) e.practice_hours = 'Practice hour is required'
 
@@ -422,89 +264,106 @@ function validate () {
   const ph = Number(form.value.practice_hours)
   if (hasTotal && (!Number.isFinite(th) || th < 0)) e.total_hours = 'Enter a valid non-negative hour'
   if (hasPractice && (!Number.isFinite(ph) || ph < 0)) e.practice_hours = 'Enter a valid non-negative hour'
-
   if (!e.practice_hours && practiceExceedsTotal.value) e.practice_hours = 'Practice time cannot be greater than total time'
 
-  if (!form.value.sub_department_id) e.sub_department_id = 'Sub-Department is required'
   if (!form.value.program_id) e.program_id = 'Program is required'
-  if (!gradebooks.value.length) e.gradebooks = 'Add at least one grade item'
-  if (gradebooks.value.some(g => !g.name?.trim())) e.gradebooks = 'Grade item name cannot be empty'
-  if (totalPercent.value !== 100) e.gradebooks = 'Total percentage must equal 100%'
 
   errors.value = e
   return Object.keys(e).length === 0
 }
+
+/* submit */
+function onClose () { emit('update:modelValue', false); emit('close') }
 async function submit () {
   if (submitting.value) return
   if (!validate()) return
   submitting.value = true
   errors.value = { ...errors.value, submit: '' }
   try {
-    // hours-only payload (no minutes conversion)
     const payload = {
       subject_name: form.value.subject_name.trim(),
-      sub_department_id: Number(form.value.sub_department_id),
-      subject_code: form.value.subject_code.trim(),
-      total_hours: Number(form.value.total_hours),      // hours
-      practice_hours: Number(form.value.practice_hours),// hours
+      total_hours: Number(form.value.total_hours),
+      practice_hours: Number(form.value.practice_hours),
       credit: Number(form.value.credit),
       description: form.value.description?.trim() || null,
       program_id: Number(form.value.program_id),
-      gradebooks: gradebooks.value.map(g => ({ name: g.name.trim(), percent: Number(g.percent) || 0 })),
-      // mirrors (hours)
-      subjectName: form.value.subject_name.trim(),
-      subDepartmentId: Number(form.value.sub_department_id),
-      subjectCode: form.value.subject_code.trim(),
-      totalHours: Number(form.value.total_hours),
-      practiceHours: Number(form.value.practice_hours),
-      programId: Number(form.value.program_id),
+      ...(currentUserId.value ? { user_id: Number(currentUserId.value) } : {}),
+      // subject_code optional; server may generate
     }
-    const res = await SubjectCRUD.createSubject(payload)
-    if (!res?.success) {
-      const b = res?.data?.errors || res?.errors
-      if (b && typeof b === 'object') {
-        errors.value = Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Array.isArray(v) ? v.join(', ') : String(v)]))
-      }
-      errors.value.submit = res?.message || 'Create subject failed'
-      return
+
+    const { data } = await axios.post(`${BASE}/managements/create_subject`, payload)
+    const created = data?.subject
+    if (!created) throw new Error(data?.message || 'Create subject failed')
+
+    // Ensure department info is included in the event payload
+    const p = created.program || programs.value.find(pp => Number(pp.id) === Number(created.program_id)) || null
+    const deptId = p?.department_id ?? p?.department?.id ?? null
+    const deptName =
+      p?.department?.department_name
+      || (deptId ? (deptMap.value.get(String(deptId))?.name || null) : null)
+
+    const emitPayload = {
+      ...created,
+      department_id: deptId,
+      department_name: deptName,
+      program_name: p?.program_name ?? null,
+      // compact helpers for list renderers
+      program: p ? { id: p.id, program_name: p.program_name, department_id: p.department_id } : null,
+      department: (deptId || deptName) ? { id: deptId, name: deptName } : null,
     }
-    emit('created'); onClose()
+
+    emit('created', emitPayload)
+    onClose()
+
     // reset
-    Object.assign(form.value, { subject_name:'', sub_department_id:'', subject_code:'', total_hours:'', practice_hours:'', credit:'', description:'', program_id:'' })
-    selectedSubDeptLabel.value = ''; gradebooks.value = getDefaultGradebooks(); userEditedCode.value = false
-    creditInput.value = ''; showCreditSuggest.value = false
-    totalHoursInput.value = ''; practiceHoursInput.value = ''
+    Object.assign(form.value, {
+      subject_name:'', subject_code:'', total_hours:'', practice_hours:'', credit:'', description:'', program_id:''
+    })
+    creditInput.value = ''
+    showCreditSuggest.value = false
+    totalHoursInput.value = ''
+    practiceHoursInput.value = ''
   } catch (err) {
     console.error('Create subject failed', err)
-    if (!errors.value.submit) errors.value.submit = err?.message || 'Failed to create subject'
-  } finally { submitting.value = false }
+    errors.value.submit = err?.response?.data?.message || err?.message || 'Failed to create subject'
+  } finally {
+    submitting.value = false
+  }
 }
 
 /* lifecycle */
-watch(() => props.modelValue, async (open) => {
-  if (!open) { subDeptOpen.value = false; return }
-  errors.value = {}; userEditedCode.value = false
-  await ensureSubjectCode() // auto-generate on open
-  // reflect form values to inputs
+watch(() => props.modelValue, (open) => {
+  if (!open) return
+  errors.value = {}
   totalHoursInput.value = form.value.total_hours !== '' && form.value.total_hours != null ? String(form.value.total_hours) : ''
   practiceHoursInput.value = form.value.practice_hours !== '' && form.value.practice_hours != null ? String(form.value.practice_hours) : ''
 })
 
 onMounted(async () => {
-  const [dres, sdres, pres] = await Promise.all([
-    SubjectCRUD.getAllDepartments(),
-    SubjectCRUD.getAllSubDepartments(),
-    ProgramCRUD.listAll(),
-  ])
-  departments.value = dres?.success && Array.isArray(dres.data) ? dres.data : []
-  subDepartments.value = sdres?.success && Array.isArray(sdres.data) ? sdres.data : []
+  await fetchMeMaybe()
 
-  // normalize programs -> { __id, __label }
-  const raw = (pres?.success && Array.isArray(pres.data)) ? pres.data : []
-  programs.value = raw.map(p => ({
-    __id: Number(p.id ?? p.program_id ?? p.programId),
-    __label: String(p.name ?? p.program_name ?? p.title ?? 'Program'),
-  })).filter(p => Number.isFinite(p.__id))
+  // departments
+  try {
+    const { data } = await axios.get(`${BASE}/managements/get_all_department`)
+    const list = Array.isArray(data?.all_department) ? data.all_department : []
+    const rows = list.map(d => ({ id: Number(d.id), name: String(d.department_name) }))
+    deptMap.value = new Map(rows.map(d => [String(d.id), d]))
+  } catch { deptMap.value = new Map() }
+
+  // programs (some rows include .department; if null, we still have department_id)
+  try {
+    const { data } = await axios.get(`${BASE}/managements/get_all_program`)
+    const plist = Array.isArray(data?.programs) ? data.programs : []
+    programs.value = plist.map(p => ({
+      id: Number(p.id),
+      program_name: String(p.program_name),
+      department_id: Number(p.department_id),
+      department: p.department ? { id: Number(p.department.id), department_name: String(p.department.department_name) } : null,
+    }))
+  } catch (e) {
+    console.error('Failed to load programs', e)
+    programs.value = []
+  }
 })
 </script>
 

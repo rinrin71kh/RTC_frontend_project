@@ -152,7 +152,9 @@
       :model-value="isViewOpen"
       :department="viewRow"
       @update:modelValue="val => { if (!val) closeView() }"
+      @saved="handleViewSaved"   
     />
+
   </div>
 </template>
 
@@ -382,6 +384,25 @@ function fieldToCSV(v){ const s = String(v ?? ''); return /[",\r\n]/.test(s) ? `
 function onAdd() { showAdd.value = true }
 async function handleDeptSaved() { await load() }
 function onEdit(row){ editRow.value = { ...row }; showEdit.value = true }
+function handleViewSaved(payload) {
+  if (!payload?.id) { load(); return }
+  const idx = raw.value.findIndex(r => String(r.id) === String(payload.id))
+  if (idx !== -1) {
+    const curr = raw.value[idx]
+    raw.value[idx] = {
+      ...curr,
+      name: payload.name ?? curr.name,
+      description: payload.description ?? curr.description,
+      headId: payload.department_head_id ?? curr.headId,
+      __hod: payload.head_of_department || curr.__hod, // keep as object for {{ d.__hod.name }}
+      _raw: { ...curr._raw, ...payload },
+    }
+  } else {
+    // if not found (e.g., came from search), just reload
+    load()
+  }
+}
+
 
 /* ======================= Misc ======================= */
 const openChip = ref(null)
