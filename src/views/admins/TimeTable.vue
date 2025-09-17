@@ -6,9 +6,10 @@ import { showNotification } from '@/lib/notifications'
 
 /* ---------- Config ---------- */
 const API_BASE = '/api'            // {{base_url}}  (slots, groups, semesters)
-const API_BASE_TABLES = '/api'     // {{base_url2}} (time-table list + group slots)
+const API_BASE_TABLES = '/api'     // {{base_url2}} (time-table list)
 const snapTo = 15
 const MIN_MIN = 50
+const EXTRA_HOURS_AFTER_LAST = 2   // extend grid after last event by 2h
 
 /* ---------- Types ---------- */
 type CalEvent = {
@@ -61,14 +62,11 @@ const timeToM   = ref(18*60)
 const timeTableOptions = ref<Array<{ id:number; name:string }>>([])
 const selectedTimeTableId = ref<number | null>(null)
 
-/** Filters (UI unchanged) */
+/** Filters (pill UI) */
 const groupOptions    = ref<Array<{ id:number; name:string }>>([])
 const semesterOptions = ref<Array<{ id:number; name:string }>>([])
 const filterGroupId    = ref<number | null>(null)
 const filterSemesterId = ref<number | null>(null)
-
-/** While a group is selected, we show only that group's slots */
-const groupMode = ref(false)
 
 /** Editor lists */
 const staffOptions = ref<Array<{ id:number; name:string }>>([])
@@ -98,7 +96,7 @@ function widenCalendarWindow(evts: CalEvent[]){
   let minM=24*60, maxM=0
   for (const e of evts){ minM=Math.min(minM, minutesOf(e.start)); maxM=Math.max(maxM, minutesOf(e.end)) }
   timeFromM.value = Math.max(0, Math.floor(minM/60 - 1) * 60)
-  timeToM.value   = Math.min(24*60, Math.ceil(maxM/60 + 1) * 60)
+  timeToM.value   = Math.min(24*60, Math.ceil(maxM/60 + EXTRA_HOURS_AFTER_LAST) * 60)
 }
 async function forceLayout(){ await nextTick(); window.dispatchEvent(new Event('resize')) }
 
@@ -119,43 +117,6 @@ async function fetchAllTimeSlots(): Promise<APISlot[]>{
   return all
 }
 
-/** Group-filtered slots (MUST use {{base_url2}}) */
-async function fetchAllTimeSlotsByGroup(groupId:number){
-  let url: string | null = `${API_BASE_TABLES}/time_table/get_all_time_slot_by_group/${groupId}`
-  const slots: APISlot[] = []
-  let guard = 0
-  let apiMessage: string | null = null
-
-  while (url && guard < 50){
-    const res = await fetch(url, { headers:{Accept:'application/json'} })
-
-    // Always read body (even on errors)
-    const txt = await res.text()
-    let json: any = {}
-    try{ json = JSON.parse(txt) }catch{}
-
-    if (!res.ok){
-      // When backend returns 404 with a message, use it instead of a generic error
-      if (res.status === 404){
-        apiMessage = json?.message || 'No time slots found for this group.'
-        break
-      }
-      throw new Error(json?.message || `HTTP ${res.status}`)
-    }
-
-    const data: APISlot[] = json?.time_slots?.data || []
-    if (!data.length && typeof json?.message === 'string' && /no time slots/i.test(json.message)){
-      apiMessage = json.message
-    }
-
-    slots.push(...data)
-    url = json?.time_slots?.next_page_url || null
-    guard++
-  }
-
-  return { slots, apiMessage }
-}
-
 /* ---------- API: lists for dropdowns ---------- */
 async function fetchGroups(){
   const res = await fetch(`${API_BASE}/groups/get_all_groups`, { headers:{Accept:'application/json'} })
@@ -174,7 +135,7 @@ async function fetchSemesters(){
     .sort((a,b)=>a.name.localeCompare(b.name))
 }
 
-/* Time tables list (for dropdown) */
+/* ---------- API: time tables (filtered list for dropdown) ---------- */
 async function fetchTimeTablesFiltered(groupId:number|null, semesterId:number|null){
   const params = new URLSearchParams()
   if (groupId != null)    params.append('group_id', String(groupId))
@@ -188,6 +149,7 @@ async function fetchTimeTablesFiltered(groupId:number|null, semesterId:number|nu
     if (!res.ok) throw new Error(`TTABLES ${res.status}`)
     const json = await res.json() as TimeTablesResponse
     items.push(...((json?.time_tables?.data || []).map(t => ({ id:t.id, name:t.name }))))
+    // future-proof if pagination appears:
     // @ts-ignore
     url = (json?.time_tables?.next_page_url || null)
     guard++
@@ -197,21 +159,27 @@ async function fetchTimeTablesFiltered(groupId:number|null, semesterId:number|nu
 
 async function refreshTimeTables(){
   try{
-    const filtered = await fetchTimeTablesFiltered(groupMode.value ? null : filterGroupId.value, groupMode.value ? null : filterSemesterId.value)
-    if (!filtered.length && !groupMode.value){
+    const filtered = await fetchTimeTablesFiltered(filterGroupId.value, filterSemesterId.value)
+    if (!filtered.length && (filterGroupId.value != null || filterSemesterId.value != null)){
       showNotification('No time tables match these filters.', 'error')
     }
     timeTableOptions.value = filtered.sort((a,b)=>a.name.localeCompare(b.name))
-  }catch(e:any){
+  }catch{
     const fallback = await fetchTimeTablesFiltered(null, null)
     timeTableOptions.value = fallback.sort((a,b)=>a.name.localeCompare(b.name))
     showNotification('Could not fetch filtered time tables. Showing all.', 'error')
   }
 
+  // Maintain/choose a selection:
   if (!timeTableOptions.value.length){
     selectedTimeTableId.value = null
-  }else if (!timeTableOptions.value.some(t => t.id === selectedTimeTableId.value)){
-    selectedTimeTableId.value = timeTableOptions.value[0].id
+  }else{
+    // If BOTH filters are set, auto-select the first returned table id.
+    if (filterGroupId.value != null && filterSemesterId.value != null){
+      selectedTimeTableId.value = timeTableOptions.value[0].id
+    }else if (!timeTableOptions.value.some(t => t.id === selectedTimeTableId.value)){
+      selectedTimeTableId.value = timeTableOptions.value[0].id
+    }
   }
 }
 
@@ -284,7 +252,7 @@ async function deleteSlotOnServer(tableId:number, slotId:number){
 
 /* ---------- Filtering + window ---------- */
 const filteredEvents = computed(() =>
-  groupMode.value ? allEvents.value : allEvents.value.filter(e => e.timeTableId === selectedTimeTableId.value)
+  allEvents.value.filter(e => e.timeTableId === selectedTimeTableId.value)
 )
 watch([filteredEvents], async () => {
   const evts = filteredEvents.value
@@ -447,52 +415,10 @@ async function fetchRooms(){
   roomOptions.value = list.map(l=>({ id:l.id, name:l.name })).sort((a,b)=>a.name.localeCompare(b.name))
 }
 
-/* ---------- Group mode control ---------- */
-async function enterGroupMode(groupId:number){
+/* ---------- React to filter changes ---------- */
+watch([filterGroupId, filterSemesterId], async () => {
   loading.value = true
-  try{
-    const { slots, apiMessage } = await fetchAllTimeSlotsByGroup(groupId)
-    if (!slots.length){
-      showNotification(apiMessage || 'No time slots found for this group.', 'error')
-      await exitGroupMode(false)
-      return
-    }
-    groupMode.value = true
-    const events = buildEventsFromSlots(slots)
-    allEvents.value = events
-    const firstTT = slots.find(s => typeof s.time_table_id === 'number')?.time_table_id || null
-    if (firstTT) selectedTimeTableId.value = firstTT
-    await refreshTimeTables()
-  }catch(e:any){
-    const msg = /404/.test(String(e?.message)) ? 'No time slots found for this group.' : (e?.message || 'Failed to load group time slots.')
-    showNotification(msg, 'error')
-    await exitGroupMode(false)
-  }finally{
-    loading.value = false
-  }
-}
-
-async function exitGroupMode(showNote = true){
-  groupMode.value = false
-  filterGroupId.value = null
-  if (showNote) showNotification('Group filter cleared.', 'success')
-  await reloadAllView()
-}
-async function reloadAllView(){
-  // reload all slots and keep current table filter
-  const slots = await fetchAllTimeSlots()
-  allEvents.value = buildEventsFromSlots(slots)
   await refreshTimeTables()
-}
-
-/* React to filter changes */
-watch([filterGroupId, filterSemesterId], async ([g])=>{
-  loading.value = true
-  if (g != null){
-    await enterGroupMode(g)
-  }else{
-    await exitGroupMode(false)
-  }
   loading.value = false
 })
 
@@ -576,48 +502,46 @@ onMounted(load)
   <div class="p-4 space-y-4">
     <h2 class="text-3xl font-bold">Time Table</h2>
 
-    <!-- Filters row (UI unchanged) -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-      <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Time table</label>
-        <select v-model.number="selectedTimeTableId"
-                class="border rounded px-3 py-2 text-sm w-full"
-                :disabled="loading || !timeTableOptions.length || groupMode">
-          <option v-for="t in timeTableOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
-        </select>
-      </div>
+    <!-- Pill-style filters -->
+    <div class="flex flex-wrap gap-3 items-center">
+      <select
+        v-model="filterGroupId"
+        class="pill-select"
+        :disabled="loading"
+      >
+        <option :value="null">(all groups)</option> <!-- selectable to undo -->
+        <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.name }}</option>
+      </select>
 
-      <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Group</label>
-        <select class="border rounded px-3 py-2 text-sm w-full"
-                :disabled="loading"
-                v-model="filterGroupId">
-          <option :value="null">(all groups)</option>
-          <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.name }}</option>
-        </select>
-      </div>
+      <select
+        v-model="filterSemesterId"
+        class="pill-select"
+        :disabled="loading"
+      >
+        <option :value="null">(all semesters)</option> <!-- selectable to undo -->
+        <option v-for="s in semesterOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
+      </select>
 
-      <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1">Semester</label>
-        <select class="border rounded px-3 py-2 text-sm w-full"
-                :disabled="loading || groupMode"
-                v-model="filterSemesterId">
-          <option :value="null">(all semesters)</option>
-          <option v-for="s in semesterOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
-        </select>
-      </div>
+      <select
+        v-model.number="selectedTimeTableId"
+        class="pill-select"
+        :disabled="loading || !timeTableOptions.length"
+      >
+        <option v-if="!timeTableOptions.length" :value="null" disabled>Time table</option>
+        <option v-for="t in timeTableOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
+      </select>
 
-      <div class="flex gap-2 justify-end">
+      <div class="ml-auto flex gap-2">
         <button class="px-3 py-2 rounded border" @click="showCreateTable = true" :disabled="loading">New time table</button>
         <button class="px-3 py-2 rounded border text-red-600" @click="doDeleteTable" :disabled="loading || !selectedTimeTableId">Delete current</button>
-        <button class="px-3 py-2 rounded underline" :disabled="loading" @click="groupMode ? exitGroupMode() : (filterGroupId=null, filterSemesterId=null)">Clear</button>
+        <button class="px-3 py-2 rounded border" :disabled="loading"
+                @click="filterGroupId=null; filterSemesterId=null">Clear</button>
       </div>
     </div>
 
     <div class="text-[13px] text-gray-600">
       Tip: <b>Double-click</b> an empty slot to create. Double-click an event to delete.
       Drag/resize to update times. Right-click a card to edit details. Hover a card to see full info.
-      <span v-if="groupMode" class="ml-2 px-2 py-0.5 rounded bg-blue-50 text-blue-700">Group filter active</span>
     </div>
 
     <div v-if="error" class="text-red-600 text-sm">{{ error }}</div>
@@ -731,6 +655,7 @@ onMounted(load)
 </template>
 
 <style scoped>
+/* Calendar container */
 :deep(.timetable-cal.vuecal){
   height: calc(100vh - 180px);
   border-radius: 12px;
@@ -745,6 +670,7 @@ onMounted(load)
 :deep(.vuecal__time-cell){ height: 40px !important; }
 :deep(.vuecal__event){ min-height: 120px !important; }
 
+/* Card styling */
 :deep(.vuecal__event){
   border-radius: 14px;
   border: 1px solid transparent;
@@ -777,4 +703,19 @@ onMounted(load)
 .event-body{ min-height: 0; overflow: auto; display: grid; gap: 4px; padding-right: 2px; }
 .event-meta{ opacity:.95; display:flex; gap:8px; align-items:baseline; font-size:12.5px; }
 .event-meta .label{ opacity:.7; letter-spacing:.04em; font-weight:700; font-size:11.5px; }
+
+/* Pill selects (like your screenshot) */
+.pill-select{
+  border-radius: 9999px;
+  border: 1px solid #D1D5DB;
+  background: #fff;
+  padding: 0.5rem 1rem;
+  height: 44px;
+  min-width: 210px;
+  font-size: 0.875rem;
+}
+.pill-select:focus{
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59,130,246,.25);
+}
 </style>
