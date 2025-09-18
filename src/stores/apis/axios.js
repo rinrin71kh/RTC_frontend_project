@@ -1,9 +1,9 @@
 import axios from 'axios';
 
 // Prefer explicit env; fall back to dev proxy only in DEV
-const API_BASE_URL = import.meta.env.DEV
-  ? '/api'                  // Development proxy
-  : 'https://ccunlms.com/api_smis_hospital/api'; // Production direct URL
+const API_BASE_URL =
+  import.meta.env?.VITE_API_BASE_URL ||
+  (import.meta.env.DEV ? '/api' : 'https://ccunlms.com/api_smis_hospital/api');
 
 console.log('🌐 API Base URL:', API_BASE_URL || '(not set)');
 console.log('🌐 Environment:', import.meta.env.DEV ? 'Development (proxy)' : 'Production');
@@ -11,10 +11,7 @@ console.log('🌐 Environment:', import.meta.env.DEV ? 'Development (proxy)' : '
 const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 10000,
-  headers: {
-    Accept: 'application/json',
-    'Content-Type': 'application/json',
-  },
+  headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
 });
 
 // 🔧 Only skip login (register requires auth on your server)

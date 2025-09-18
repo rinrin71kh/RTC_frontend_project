@@ -564,13 +564,17 @@
                         v-model="form.program_id"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
                         :class="{ 'border-red-500 focus:ring-red-500': errors.program }"
-                        :disabled="programLoading"
+                        :disabled="!form.department_id || programLoading"
                       >
                         <option value="" disabled>
-                          {{ programLoading ? 'Loading programs...' : $t('select_program') }}
+                          {{
+                            !form.department_id
+                              ? $t('select_department_first')
+                              : (programLoading ? 'Loading programs...' : $t('select_program'))
+                          }}
                         </option>
-                        <option v-for="program in programsList" :key="program.id" :value="program.id">
-                          {{ program.program_name || program.name }}
+                        <option v-for="o in programSelectOptions" :key="o.value" :value="o.value">
+                          {{ o.label }}
                         </option>
                       </select>
                       <ChevronDown
@@ -588,15 +592,20 @@
                         v-model="form.sub_department_id"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
                         :class="{ 'border-red-500 focus:ring-red-500': errors.section }"
-                        :disabled="sectionLoading"
+                        :disabled="!form.department_id || sectionLoading"
                       >
                         <option value="" disabled>
-                          {{ sectionLoading ? 'Loading sections...' : $t('select_section') }}
+                          {{
+                            !form.department_id
+                              ? $t('select_department_first')
+                              : (sectionLoading ? 'Loading sections...' : $t('select_section'))
+                          }}
                         </option>
-                        <option v-for="section in sectionsList" :key="section.id" :value="section.id">
-                          {{ section.name }}
+                        <option v-for="o in sectionSelectOptions" :key="o.value" :value="o.value">
+                          {{ o.label }}
                         </option>
                       </select>
+
                       <ChevronDown
                         class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
                       />
@@ -723,13 +732,13 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { X, ChevronDown, Info } from "lucide-vue-next";
-// Import provinces data
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
-// Import composables for departments, programs, and sections
-import { useFilteredByDepartment, useProgramsFilteredByDepartment, useSectionsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
-// Import validation composable
+import { 
+    useFilteredByDepartment,
+    useProgramsFilteredByDepartment, 
+    useSectionsFilteredByDepartment 
+  } from "@/stores/global/FilterByDepartment.js";
 import { useStudentFormValidate } from "@/stores/global/useFormValidate.js";
-// Import notification utility
 import { showNotification } from "@/lib/notifications.js";
 
 /** Props / Emits */
@@ -972,23 +981,45 @@ const sectionsList = computed(() => {
   return Array.isArray(allSections.value) ? allSections.value : [];
 });
 
+// Shape options for <select>/<BaseSelect>
+const programSelectOptions = computed(() =>
+  (programsList.value || []).map(p => ({
+    value: String(p.id),
+    label: p.program_name
+  }))
+)
+
+const sectionSelectOptions = computed(() =>
+  (sectionsList.value || []).map(s => ({
+    value: String(s.id),
+    label: s.sub_department_name || s.name
+  }))
+)
+
+
 // Watch for department changes to update the filtered lists
 watch(() => form.value.department_id, (newDeptId, oldDeptId) => {
-  if (newDeptId !== oldDeptId) {
-    // Reset program and section when department changes
-    form.value.program_id = "";
-    form.value.sub_department_id = "";
-    
-    // Update the filters based on selected department
-    if (newDeptId && newDeptId !== "") {
-      setProgramsDepartment(newDeptId);
-      setSectionsDepartment(newDeptId);
-    } else {
-      setProgramsDepartment(''); // Reset to show all
-      setSectionsDepartment(''); // Reset to show all
-    }
+  if (newDeptId === oldDeptId) return;
+
+  setProgramsDepartment(newDeptId || '');
+  setSectionsDepartment(newDeptId || '');
+
+  // Clear if no longer valid in filtered lists
+  if (!programSelectOptions.value.some(o => o.value === String(form.value.program_id))) {
+    form.value.program_id = '';
+  }
+  if (!sectionSelectOptions.value.some(o => o.value === String(form.value.sub_department_id))) {
+    form.value.sub_department_id = '';
   }
 });
+
+watch(() => form.value.program_id, v => {
+  if (v != null && v !== '') form.value.program_id = String(v);
+});
+watch(() => form.value.sub_department_id, v => {
+  if (v != null && v !== '') form.value.sub_department_id = String(v);
+});
+
 
 // Load all data when component mounts - FilterByDepartment handles this automatically
 // onMounted(async () => {
@@ -1127,6 +1158,12 @@ watch(
 
     form.value = { ...base, ...data };
 
+    // Keep filters in sync with the hydrated department
+    const dept = form.value.department_id || '';
+    setProgramsDepartment(dept);
+    setSectionsDepartment(dept);
+
+
     // Final debug
     console.log('✅ Final form.value set in modal:', form.value);
     console.log('🖼️ Image data:', {
@@ -1140,6 +1177,12 @@ watch(
 const emitSave = async () => {
   // Clear previous validation errors
   clearErrors();
+
+  // 👇 add this helper so we can safely read the chosen file
+  const selectedFile = computed(() =>
+    form.value.file instanceof File ? form.value.file : null
+  );
+
 
   // Clone current form
   const formData = { ...form.value };
@@ -1202,17 +1245,14 @@ const emitSave = async () => {
   }
 
   // ---- Normalize image fields BEFORE emitting ----
-  const isFileLike = v => v && typeof v === 'object' && (v instanceof File || v instanceof Blob);
-  if (isFileLike(formData.profile_picture)) {
-    // User picked a NEW file → send as `file`, not as `profile_picture`
-    // formData.file = formData.profile_picture;
-    formData.file = selectedFile;
-    // form.profile_picture = null;
-    delete formData.profile_picture;
+  // Always send `file` when user picked a new one; never send profile_picture string
+  if (selectedFile.value) {
+    formData.file = selectedFile.value;
   } else {
-    // No new file → ensure we DO NOT emit profile_picture at all (avoid sending a URL string)
-    delete formData.profile_picture;
+    delete formData.file; // ensure no stale file field
   }
+  delete formData.profile_picture; // never send the preview/base64/url
+
 
   console.log('💾 Edit save - form data before emit:', {
     user_id: formData.user_id,
