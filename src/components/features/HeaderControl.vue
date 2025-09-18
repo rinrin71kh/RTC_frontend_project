@@ -20,7 +20,8 @@
           aria-label="Toggle user profile dropdown"
           :aria-expanded="isDropdownOpen"
         >
-          <img src="/logo.png" alt="Profile photo" class="w-12 h-12 rounded-full" />
+          <img :src="profile.photo ? `https://ccunlms.com/api_smis_hospital/storage/${profile.photo}` : 'https://via.placeholder.com/150'"
+          alt="Profile photo" class="w-12 h-12 rounded-full" />
           <p class="text-white">{{ profile.name }}</p>
         </button>
         <!-- Dropdown Menu -->
@@ -36,7 +37,9 @@
               @click="viewProfile"
               class="flex items-center gap-3 w-full px-4 py-3 text-black"
             >
-              <img :src="profile.photo || '/default-photo.png'" alt="Profile Photo" class="w-15 rounded-full" />
+              <img 
+                :src="profile.photo ? `https://ccunlms.com/api_smis_hospital/storage/${profile.photo}`:''"
+                alt="Profile Photo" class="w-12 h-12 rounded-full" />
               <span>
                 <template v-if="authStore.userRole === 'student'">Student Profile</template>
                 <template v-else-if="authStore.userRole === 'teacher'">Teacher Profile</template>
@@ -105,10 +108,16 @@ const hideDropdown = () => {
 };
 
 const viewProfile = () => {
-  let profileRoute = `/${locale.value}/student/Student-Profile`; 
-  if (authStore.userRole === 'student') profileRoute = `/${locale.value}/student/student-profile`;
-  else if (authStore.userRole === 'teacher') profileRoute = `/${locale.value}/teacher/teacher-profile`;
-  else if (authStore.userRole === 'hod') profileRoute = `/${locale.value}/hod/profile`;
+  let profileRoute;
+  if (authStore.userRole.toLowerCase() === 'student') { 
+    profileRoute = `/${locale.value}/student/student-profile`;
+  } 
+  else if (authStore.userRole.toLowerCase() === 'teacher') {
+    profileRoute = `/${locale.value}/teacher/teacher-profile`; 
+  } 
+  else if (authStore.userRole.toLowerCase() === 'hod') {
+    profileRoute = `/${locale.value}/hod/profile`;
+  }
   router.push(profileRoute);
   isDropdownOpen.value = false;
 };
