@@ -151,13 +151,20 @@
                     <div class="flex justify-end">
                       <button
                         type="button"
-                        class="rounded bg-red-600 hover:bg-red-700 text-white px-2 py-1"
                         :disabled="removingIds.has(sub.id)"
                         @click="removeSubject(sub.id)"
                         :title="removingIds.has(sub.id) ? 'Removing…' : 'Remove subject from program'"
+                        class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors disabled:opacity-50 disabled:pointer-events-none"
                       >
-                        {{ removingIds.has(sub.id) ? '…' : 'Remove' }}
+                        <!-- show spinner while removing -->
+                        <span
+                          v-if="removingIds.has(sub.id)"
+                          class="inline-block h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin"
+                        />
+                        <!-- trash icon normally -->
+                        <Trash2 v-else class="h-4 w-4" />
                       </button>
+
                     </div>
                   </td>
                 </tr>
@@ -203,6 +210,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import axios from 'axios'
+import { Trash2 } from 'lucide-vue-next'
 
 /** Bases: map these to your environments */
 const API_BASE = '/api'        // == {{base_url}}

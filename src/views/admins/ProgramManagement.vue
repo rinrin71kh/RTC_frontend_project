@@ -71,10 +71,10 @@
                   <button
                     @click.stop="programToDelete = item.programId"
                     :disabled="deletingIds.has(item.programId)"
-                    class="inline-flex h-8 w-8 items-center justify-center rounded bg-red-500 text-white hover:bg-red-600 disabled:opacity-50"
+                    class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
                     :title="deletingIds.has(item.programId) ? 'Deleting…' : 'Delete program'"
                   >
-                    <X class="h-4 w-4" />
+                    <Trash2 class="h-4 w-4" />
                   </button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
@@ -94,7 +94,7 @@
               <!-- Edit program -->
               <button
                 @click.stop="openEditFor(item.baseProgram)"
-                class="inline-flex h-8 w-8 items-center justify-center rounded bg-blue-500 text-white hover:bg-blue-600"
+                class="inline-flex items-center justify-center rounded-md border border-blue-200 text-blue-600 hover:bg-blue-50 px-2.5 py-1.5 transition-colors"
                 title="Edit program"
               >
                 <Pencil class="h-4 w-4" />
@@ -140,10 +140,10 @@
                           <button
                             :disabled="rowDeletingIds.has(row.departmentId)"
                             @click.stop="notifyUnassignUnsupported"
-                            class="inline-flex h-8 w-8 items-center justify-center rounded bg-red-500 text-white hover:bg-red-600 disabled:opacity-50"
+                            class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
                             :title="'Remove department from program'"
                           >
-                            <X class="h-4 w-4" />
+                            <Trash2 class="h-4 w-4" />
                           </button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
@@ -226,7 +226,7 @@
 import { ref, onMounted, computed, watch, onBeforeUnmount } from 'vue'
 import axios from 'axios'
 import AddProgramModal from '@/components/admins/program/AddProgramModal.vue'
-import { Building, ChevronDown, Pencil, Plus, X } from 'lucide-vue-next'
+import { Building, ChevronDown, Pencil, Plus, X,Eye ,Trash2} from 'lucide-vue-next'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Checkbox } from '@/components/ui/checkbox'

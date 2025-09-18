@@ -88,11 +88,11 @@
 
           <div class="flex items-center gap-2">
             <button
-              class="p-2 rounded bg-red-500 text-white hover:bg-red-600"
+              class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
               @click="removeSemester(idx)"
               title="Remove this semester"
             >
-              <X class="w-5 h-5" />
+              <Trash2 class="w-5 h-5" />
             </button>
             <button
               class="p-2 rounded hover:bg-gray-100 transition"
@@ -201,7 +201,7 @@
 import { ref, reactive, onMounted, h, defineComponent, watch } from 'vue'
 import axios from 'axios'
 import { Input } from '@/components/ui/input'
-import { Plus, X, ChevronRight } from 'lucide-vue-next'
+import { Plus, X, ChevronRight ,Trash2} from 'lucide-vue-next'
 
 /** Bases */
 const API_BASE = '/api'          // == {{base_url}}
@@ -226,7 +226,7 @@ const PickerTable = defineComponent({
               h('th', { class: 'px-3 py-2 font-semibold w-72' }, 'Subject'),
               h('th', { class: 'px-3 py-2 font-semibold w-24' }, 'Credit'),
               h('th', { class: 'px-3 py-2 font-semibold w-24' }, 'Hour'),
-              h('th', { class: 'px-3 py-2 font-semibold w-16' }, ''),
+              h('th', { class: 'px-3 py-2 font-semibold w-16' }, 'Action'),
             ]),
           ]),
           h('tbody', null, [
@@ -245,9 +245,27 @@ const PickerTable = defineComponent({
                     ]),
                     h('td', { class: 'px-3 py-2' }, r.credit ?? ''),
                     h('td', { class: 'px-3 py-2' }, r.hour ?? ''),
-                    h('td', { class: 'px-3 py-2 text-right' }, [
-                      h('button', { class: 'rounded bg-red-500 text-white px-2 py-1', onClick: () => emit('remove', i) }, 'Remove'),
-                    ]),
+                   h('td', { class: 'px-3 py-2 text-right' }, [
+                  h(
+                    'td',
+                    { class: 'px-3 py-2' }, // <-- removed text-right
+                    [
+                      h(
+                        'button',
+                        {
+                          type: 'button',
+                          class:
+                            'inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors',
+                          title: 'Remove',
+                          onClick: (e) => { e.stopPropagation?.(); emit('remove', i) }
+                        },
+                        [ h(Trash2, { class: 'h-4 w-4' }) ]
+                      )
+                    ]
+                  )
+
+                ])
+
                   ])
                 )
               : [ h('tr', { key: 'empty' }, [ h('td', { class: 'px-3 py-3 text-center text-gray-500 italic', colSpan: 4 }, 'No subjects') ]) ]

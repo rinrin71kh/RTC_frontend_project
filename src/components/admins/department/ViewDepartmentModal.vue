@@ -99,11 +99,36 @@
                     </td>
                     <td class="px-4 py-2 text-sm">
                       <div class="flex items-center gap-2">
-                        <button class="px-2 py-1 rounded border hover:bg-gray-50" @click="openViewSubDept(row)">View</button>
-                        <button class="px-2 py-1 rounded bg-blue-100 text-blue-700 hover:bg-blue-200" @click="openEditSubDept(row)">Edit</button>
-                        <button class="px-2 py-1 rounded bg-red-100 text-red-700 hover:bg-red-200" @click="askDelete(row)">Delete</button>
+                        <!-- View -->
+                        <button
+                          class="inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 px-2.5 py-1.5 transition-colors"
+                          title="View"
+                          @click="openViewSubDept(row)"
+                        >
+                          <Eye class="size-4" />
+                        </button>
+
+                        <!-- Edit -->
+                        <button
+                          class="inline-flex items-center justify-center rounded-md border border-blue-200 text-blue-600 hover:bg-blue-50 px-2.5 py-1.5 transition-colors"
+                          title="Edit"
+                          @click="openEditSubDept(row)"
+                        >
+                          <Pencil class="size-4" />
+                        </button>
+
+                        <!-- Delete (inline confirm, no dialog component) -->
+                        <button
+                          type="button"
+                          class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
+                          title="Delete"
+                          @click="askDelete(row)"
+                        >
+                          <Trash2 class="size-4" />
+                        </button>
                       </div>
                     </td>
+
                   </tr>
                   <tr v-if="!subDepts.length">
                     <td colspan="5" class="px-4 py-6 text-center text-gray-500 text-sm">No sub-departments found</td>
@@ -165,7 +190,7 @@ import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import CreateSubDepartmentModal from './CreateSubDepartmentModal.vue'
-
+import { Eye, Pencil, Trash2 } from 'lucide-vue-next'
 /* Props / Emits */
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
