@@ -1,3 +1,4 @@
+<!-- EditDepartmentModal.vue -->
 <template>
   <transition name="fade">
     <div v-if="modelValue" class="fixed inset-0 z-[9999] flex items-center justify-center">
@@ -10,90 +11,68 @@
 
         <!-- Body -->
         <div class="px-6 py-5 max-h-[75vh] overflow-y-auto">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
-            <!-- Row 1 -->
-            <div class="space-y-1">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
               <div class="text-xs text-gray-500">Department ID</div>
               <div class="text-sm font-medium text-gray-900">#{{ form.id }}</div>
-              <span class="block h-4"></span>
-            </div>
-            <div class="space-y-1">
-              <label class="text-xs text-gray-500">Code</label>
-              <input v-model.trim="form.code" class="h-11 w-full rounded-lg border px-3 outline-none focus:ring-2 focus:ring-blue-500" />
-              <span class="block h-4"></span>
             </div>
 
-            <!-- Row 2 -->
-            <div class="space-y-1">
-              <label class="text-xs text-gray-500">Name</label>
+            <div>
+              <label class="text-xs text-gray-500">
+                Name <span class="text-red-500">*</span>
+              </label>
               <input
                 v-model.trim="form.name"
                 :class="[
-                  'h-11 w-full rounded-lg border px-3 outline-none focus:ring-2 focus:ring-blue-500',
+                  'w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500',
                   errors.name && 'border-red-400'
                 ]"
+                placeholder="Department name"
               />
               <p class="text-xs mt-1 h-4" :class="errors.name ? 'text-red-600' : 'opacity-0'">
                 {{ errors.name || 'placeholder' }}
               </p>
             </div>
-            <div class="space-y-1">
+
+            <div>
               <label class="text-xs text-gray-500">Head of Department</label>
-              <select v-model="form.headId" class="h-11 w-full rounded-lg border px-3 outline-none focus:ring-2 focus:ring-blue-500">
+              <select
+                v-model="form.hodUserId"
+                class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
                 <option :value="''">Not Assigned</option>
-                <option v-for="h in hodOptions" :key="h.value" :value="h.value">{{ h.label }}</option>
+                <option v-for="h in hodOptions" :key="h.value" :value="h.value">
+                  {{ h.label }}
+                </option>
               </select>
-              <span class="block h-4"></span>
+              <p class="text-xs text-gray-500 mt-1">
+                Sends <code>{ user_id }</code> to <code>/managements/assign_head/:id</code> if changed.
+              </p>
+              <p v-if="unassignWarning" class="text-xs text-amber-600 mt-1">
+                Unassign isn’t supported by the API; clearing the HOD won’t change the current assignment.
+              </p>
             </div>
 
-            <!-- Row 3 -->
-            <div class="space-y-1">
-              <label class="text-xs text-gray-500">Program</label>
-              <div class="flex gap-2">
-                <select
-                  v-model="form.programId"
-                  class="h-11 w-full rounded-lg border px-3 outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
-                  :disabled="programLoading"
-                >
-                  <option v-for="p in programOptions" :key="p.value" :value="p.value">{{ p.label }}</option>
-                </select>
-                <button
-                  type="button"
-                  class="h-11 shrink-0 px-3 rounded-lg border hover:bg-gray-50"
-                  :disabled="programLoading"
-                  @click="fetchPrograms"
-                  title="Refresh programs"
-                >⟳</button>
-              </div>
-              <span class="block h-4"></span>
-            </div>
-
-            <div class="space-y-1">
-              <label class="text-xs text-gray-500">Status</label>
-              <label class="h-11 inline-flex items-center gap-2 text-sm">
-                <input type="checkbox" v-model="form.active" class="rounded border-gray-300" />
-                Active
-              </label>
-              <span class="block h-4"></span>
-            </div>
-
-            <!-- Description (full width) -->
-            <div class="md:col-span-2 space-y-1">
+            <div class="md:col-span-2">
               <label class="text-xs text-gray-500">Description</label>
-              <textarea v-model="form.description" rows="5" class="w-full rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500" />
+              <textarea
+                v-model="form.description"
+                rows="4"
+                class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Short description"
+              />
             </div>
           </div>
-
-          <!-- Sub-Departments trigger slot (optional) -->
-          <slot name="subdeps"></slot>
         </div>
 
         <!-- Footer -->
         <div class="px-6 py-4 border-t bg-gray-50 flex items-center justify-end gap-2">
-          <button class="px-4 py-2.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100" @click="onClose" :disabled="saving">
+          <button class="px-4 py-2.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
+                  @click="onClose" :disabled="saving">
             Cancel
           </button>
-          <button class="px-4 py-2.5 rounded-lg bg-[#235AA6] text-white hover:bg-[#1f4c93] disabled:opacity-60" @click="onSave" :disabled="saving">
+          <button class="px-4 py-2.5 rounded-lg bg-[#235AA6] text-white hover:bg-[#1f4c93] disabled:opacity-60"
+                  @click="onSave" :disabled="saving">
             {{ saving ? 'Saving…' : 'Save' }}
           </button>
         </div>
@@ -103,107 +82,159 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue'
-import DepartmentCRUD from '@/stores/apis/DepartmentCRUD'
-import ProgramCRUD from '@/stores/apis/ProgramCRUD'
-import HODCRUD from '@/stores/apis/HeadOfDepartmentCRUD'
+import { reactive, ref, watch, onMounted, onBeforeUnmount, computed } from 'vue'
+import axios from 'axios'
 
+/* Props / Emits */
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
-  department : { type: Object, default: null },
+  department : { type: Object, default: null }, // { id, department_name|name, description, department_head_id|head_of_department }
 })
 const emit = defineEmits(['update:modelValue','saved'])
 
+/* -------- Base URL helpers (no localhost here) -------- */
+const DEFAULT_BASE = '/api'
+function resolveBase(val, fb = DEFAULT_BASE) {
+  if (!val) return fb
+  const s = String(val).trim()
+  return (s.startsWith('{{') && s.endsWith('}}')) ? fb : s.replace(/\/+$/,'')
+}
+function joinUrl(base, path) {
+  const b = resolveBase(base)
+  const p = path.startsWith('/') ? path.slice(1) : path
+  return `/${[b.replace(/^\//,''), p].filter(Boolean).join('/')}`.replace(/\/{2,}/g,'/')
+}
+const API_BASE = resolveBase(import.meta.env.VITE_API_BASE ?? '{{base_url}}', DEFAULT_BASE)
+
+/* -------- State -------- */
 const saving = ref(false)
 const errors = reactive({ name: '' })
+const form = reactive({ id:'', name:'', description:'', hodUserId:'' })
 
-const form = reactive({
-  id: '',
-  code: '',
-  name: '',
-  description: '',
-  programId: '',
-  headId: '',
-  active: true,
-})
+/* Track originals so we can detect changes */
+const original = reactive({ name:'', description:'', hodUserId:'' })
 
-const programOptions = ref([])
-const programLoading = ref(false)
+/* Derived flags */
+const changedCore = computed(() =>
+  (form.name || '') !== (original.name || '') ||
+  (form.description || '') !== (original.description || '')
+)
+const changedHod  = computed(() =>
+  String(form.hodUserId || '') !== String(original.hodUserId || '')
+)
+/* If user tries to clear HOD but API has no unassign endpoint, warn them */
+const unassignWarning = computed(() =>
+  changedHod.value && !form.hodUserId && !!original.hodUserId
+)
+
+/* HOD options */
 const hodOptions = ref([])
+async function fetchHods(){
+  try{
+    const { data } = await axios.get(joinUrl(API_BASE, '/users/get_all_head'))
+    const list = Array.isArray(data?.users) ? data.users : []
+    hodOptions.value = list.map(u => ({ value: String(u.id), label: u.name || `User ${u.id}` }))
+  }catch{
+    hodOptions.value = []
+  }
+}
 
-function hydrate() {
+/* Hydrate form from prop */
+function hydrate(){
   const d = props.department || {}
+  const headId =
+    d?.head_of_department?.id ? String(d.head_of_department.id)
+    : (d?.department_head_id != null ? String(d.department_head_id) : '')
+
   form.id          = d.id ?? ''
-  form.code        = d.code ?? ''
-  form.name        = d.name ?? ''
+  form.name        = d.name ?? d.department_name ?? ''
   form.description = d.description ?? ''
-  form.programId   = d.programId ? String(d.programId) : ''
-  form.headId      = d.headId ? String(d.headId) : ''
-  form.active      = !!d.active
-}
+  form.hodUserId   = headId
 
-async function fetchPrograms() {
-  programLoading.value = true
-  try {
-    const res = await ProgramCRUD.listAll()
-    const arr = (res?.success && Array.isArray(res.data)) ? res.data : []
-    programOptions.value = arr.map(p => ({ value: String(p.id), label: p.name || p.program_name || p.code || `Program ${p.id}` }))
-  } finally { programLoading.value = false }
-}
+  original.name        = form.name
+  original.description = form.description
+  original.hodUserId   = form.hodUserId
 
-async function fetchHods() {
-  const res = await HODCRUD.getAllHODs().catch(() => null)
-  const rows = (res?.success && Array.isArray(res.data)) ? res.data : []
-  hodOptions.value = rows.map(h => {
-    const value = String(h.id ?? h.id_card ?? '')
-    const label = h.latin_name?.trim() || h.full_name?.trim() || h.khmer_name?.trim() || value
-    return { value, label }
-  }).filter(x => x.value)
+  errors.name = ''
 }
 
 function onClose(){ if(!saving.value) emit('update:modelValue', false) }
 
-async function onSave() {
+/* Save pipeline
+   - Only PUT update_department if name/description changed
+   - Only POST assign_head if HOD changed & form.hodUserId is truthy
+   - If user cleared HOD, we skip (no unassign endpoint)
+*/
+async function onSave(){
   errors.name = form.name ? '' : 'Name is required'
   if (errors.name) return
 
-  const payload = {
-    code: form.code || undefined,
-    name: form.name,
-    description: form.description || '',
-    headId: form.headId || null,
-    programId: form.programId || null,
-    active: !!form.active,
-    updated_at: new Date().toISOString(),
+  if (!changedCore.value && !changedHod.value) {
+    // Nothing changed — just close
+    emit('update:modelValue', false)
+    return
   }
 
   saving.value = true
+  const warnings = []
+
   try {
-    const { success, message } =
-      (DepartmentCRUD.update ? await DepartmentCRUD.update(form.id, payload)
-                             : await DepartmentCRUD.edit(form.id, payload))
-    if (!success) throw new Error(message || 'Update failed')
+    // 1) Core update (only if changed)
+    if (changedCore.value) {
+      try {
+        await axios.put(joinUrl(API_BASE, `/managements/update_department/${form.id}`), {
+          department_name: form.name,
+          description    : form.description || '',
+        })
+      } catch (e) {
+        // Handle validation nicely (e.g., "department name already taken")
+        const msg = e?.response?.data?.message || e?.message || 'Update failed'
+        const fieldErr =
+          e?.response?.data?.errors?.department_name?.[0] || // Laravel-style
+          (msg && /name/i.test(msg) ? msg : '')
+
+        if (fieldErr) errors.name = fieldErr
+        else alert(msg)
+
+        saving.value = false
+        return
+      }
+    }
+
+    // 2) Assign HOD (only if changed) — unassign not supported
+    if (changedHod.value && form.hodUserId) {
+      try {
+        await axios.post(joinUrl(API_BASE, `/managements/assign_head/${form.id}`), {
+          user_id: Number(form.hodUserId)
+        })
+      } catch (e) {
+        warnings.push(e?.response?.data?.message || e?.message || 'Failed to assign HOD')
+      }
+    }
+
+    if (warnings.length) {
+      alert(`Updated with warnings:\n- ${warnings.join('\n- ')}`)
+    }
+
     emit('saved')
     emit('update:modelValue', false)
-  } catch (e) {
-    alert(`Update failed: ${e?.message || 'Unknown error'}`)
-  } finally { saving.value = false }
+  } finally {
+    saving.value = false
+  }
 }
 
-async function boot() {
-  hydrate()
-  await Promise.all([fetchPrograms(), fetchHods()])
-}
-
+/* Boot & watchers */
+async function boot(){ hydrate(); await fetchHods() }
 watch(() => props.modelValue, (open) => { if (open) boot() })
 watch(() => props.department?.id, () => { if (props.modelValue) boot() })
 
+/* ESC to close */
 function onKey(e){ if (e.key === 'Escape') onClose() }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <style scoped>
-.fade-enter-active, .fade-leave-active { transition: opacity .2s; }
-.fade-enter-from, .fade-leave-to { opacity: 0; }
+.fade-enter-active, .fade-leave-active { transition: opacity .2s }
+.fade-enter-from, .fade-leave-to { opacity: 0 }
 </style>

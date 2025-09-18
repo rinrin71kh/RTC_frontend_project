@@ -89,12 +89,12 @@ function buildTeacherRegisterPayload(t) {
   if (!payload.gender) {
     throw new Error('Gender is required')
   }
-  if (!payload.join_rtc) {
-    throw new Error('Join RTC date is required')
-  }
-  if (!payload.graduate_from) {
-    throw new Error('Graduate from is required')
-  }
+  // if (!payload.join_rtc) {
+  //   throw new Error('Join RTC date is required')
+  // }
+  // if (!payload.graduate_from) {
+  //   throw new Error('Graduate from is required')
+  // }
   
   return payload
 }

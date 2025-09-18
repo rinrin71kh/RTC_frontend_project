@@ -292,5 +292,5 @@ defineExpose({
   getGenderBadgeClass,
   getDepartmentName,
   getSectionName,
-});
+}); 
 </script>

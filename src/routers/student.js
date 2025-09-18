@@ -36,8 +36,7 @@ export const studentRoutes = [
         name: 'StudentProfile',
         component: () => import('@/views/students/StudentProfile.vue'),
         meta: { title: 'Student Profile' }
-      },
-      
+      }, 
       // Catch-all route for invalid student paths
       {
         path: ':pathMatch(.*)*',

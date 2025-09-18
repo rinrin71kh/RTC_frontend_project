@@ -9,8 +9,23 @@ import api from './axios.js';
 // LeaveRequestManagement.js  (fix getAllLeaveRequests)
 export const getAllLeaveRequests = async (params = {}) => {
   try {
-    const { page, limit, ...otherParams } = params;
-    const response = await api.get('/request/get_all_leave_request', { params: otherParams });
+    const { page = 1, limit, ...otherParams } = params;
+    
+    // Build query parameters for backend pagination
+    const queryParams = {
+      ...otherParams,
+      page: page,
+    };
+    
+    // Add limit/per_page if provided
+    if (limit) {
+      queryParams.per_page = limit;
+      queryParams.limit = limit;
+    }
+    
+    console.log('📤 Sending pagination params:', queryParams);
+    
+    const response = await api.get('/request/get_all_leave_request', { params: queryParams });
 
     // ✅ Correct path per your Postman screenshot
     const list = response.data?.requests?.data ?? [];
@@ -25,6 +40,8 @@ export const getAllLeaveRequests = async (params = {}) => {
       next_page_url: pg.next_page_url ?? null,
       prev_page_url: pg.prev_page_url ?? null,
     };
+
+    console.log('📥 Received pagination:', pagination);
 
     return {
       success: true,

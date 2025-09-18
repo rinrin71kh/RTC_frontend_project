@@ -45,10 +45,16 @@ export const teacherRoutes = [
         name: 'TeacherLeaveRequest',
         component: () => import('@/views/teachers/LeaveRequest.vue'),
       },
+      {
+        path: 'teacher-profile',
+        name: 'TeacherProfile',
+        component: () => import('@/views/teachers/TeacherProfile.vue'),
+        meta: { title: 'Teacher Profile' }
+      },
       // Catch-all route for invalid teacher paths
       {
         path: ':pathMatch(.*)*',
-        redirect: to => `/${to.params.lang}/teacher/overview`
+        redirect: to => `/${to.params.lang}/teacher/overview` 
       }
     ]
   }

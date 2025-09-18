@@ -226,7 +226,7 @@
                     <Eye class="w-4 h-4" />
                   </button>
                   <button
-                    @click="deleteStudent(student)"
+                    @click="deleteStudent(student)" 
                     class="text-red-600 hover:text-red-900"
                   >
                     <Trash2 class="w-4 h-4" />

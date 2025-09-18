@@ -141,16 +141,48 @@
           <!-- Supporting Documents -->
           <div>
             <label class="block text-sm font-semibold mb-2">Supporting Documents</label>
-            <div v-if="leaveRequest.originalData?.document" class="border border-gray-400 rounded-lg p-4 bg-white">
-              <div class="flex items-center space-x-2">
-                <svg class="w-5 h-5 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
-                  <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"></path>
-                </svg>
-                <span class="text-sm text-blue-600 cursor-pointer hover:underline" @click="downloadDocument">
-                  {{ getFileName(leaveRequest.originalData.document) }}
-                </span>
+
+            <div v-if="docPath" class="border border-gray-400 rounded-lg p-4 bg-white">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                  <svg class="w-5 h-5 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                  </svg>
+                  <span class="text-sm">{{ fileName }}</span>
+                </div>
+
+                <button
+                  class="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"
+                  @click="previewDocument"
+                  :disabled="previewLoading"
+                >
+                  {{ previewLoading ? 'Loading…' : 'Preview' }}
+                </button>
+              </div>
+
+              <!-- Preview area -->
+              <div v-if="showPreview" class="mt-4">
+                <UniversalFilePreview
+                  v-if="publicDocUrl"
+                  :src="publicDocUrl"
+                  :filename="fileDisplayName"
+                  :mime="''"
+                  officeViewer="google"
+                  height="70vh"
+                />
+
+                <div v-else class="text-sm text-gray-600">
+                  No inline preview available for {{ fileName }}.
+                </div>
+
+                <div class="mt-3 text-right">
+                  <button class="px-3 py-1.5 text-sm rounded border hover:bg-gray-50" @click="closePreview">
+                    Close preview
+                  </button>
+                </div>
               </div>
             </div>
+
             <div v-else class="border border-gray-400 rounded-lg p-4 bg-white text-center text-gray-500">
               No supporting documents provided
             </div>
@@ -192,115 +224,110 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { approveLeaveRequest, rejectLeaveRequest, downloadLeaveRequestDocument } from '@/stores/apis/LeaveRequestManagement.js';
+import { ref, computed } from 'vue'
+import { approveLeaveRequest, rejectLeaveRequest } from '@/stores/apis/LeaveRequestManagement.js'
+import { showNotification } from '@/lib/notifications.js'
+import UniversalFilePreview from '@/components/features/UniversalFilePreview.vue'
 
+// ---------- PUBLIC FILE URL BUILDER ----------
+const FILE_ORIGIN = import.meta.env.VITE_FILE_ORIGIN || '' // e.g. https://ccunlms.com/api_smis_hospital
+const toPublicUrl = (docPath) => {
+  if (!docPath) return null
+  if (/^https?:\/\//i.test(docPath)) return docPath // already absolute
+  // -> https://ccunlms.com/api_smis_hospital/storage/<docPath>
+  return `${FILE_ORIGIN}/storage/${docPath}`.replace(/([^:]\/)\/+/g, '$1')
+}
+
+// ---------- PROPS / EMITS ----------
 const props = defineProps({
-  leaveRequest: {
-    type: Object,
-    required: true
-  }
-});
+  leaveRequest: { type: Object, required: true }
+})
+const emit = defineEmits(['close', 'updated'])
 
-const emit = defineEmits(['close', 'updated']);
+// ---------- UI DATA ----------
+const leaveTypes = ['Annual Leave','Sick Leave','Personal Leave','Emergency','Maternity','Other']
+const remark = ref('')
+const loading = ref(false)
+const actionType = ref('')
 
-const leaveTypes = [
-  'Annual Leave',
-  'Sick Leave', 
-  'Personal Leave',
-  'Emergency',
-  'Maternity',
-  'Other'
-];
-
-const remark = ref('');
-const loading = ref(false);
-const actionType = ref('');
-
+// ---------- APPROVE ----------
 const handleApprove = async () => {
-  if (!confirm('Are you sure you want to approve this leave request?')) return;
-  
-  loading.value = true;
-  actionType.value = 'approve';
-  
+  loading.value = true
+  actionType.value = 'approve'
   try {
-    // Get the correct ID from the leave request
-    const requestId = props.leaveRequest.originalData?.id || props.leaveRequest.id;
-    console.log('Approving leave request with ID:', requestId);
-    
+    const requestId = props.leaveRequest.originalData?.id || props.leaveRequest.id
     const result = await approveLeaveRequest(requestId, {
-      approved_by_name: 'Admin', // You can get this from auth store
+      approved_by_name: 'Admin',
       approval_notes: remark.value || 'Approved by admin'
-    });
-    
-    console.log('Approval result:', result);
-    
+    })
     if (result.success) {
-      alert('Leave request approved successfully!');
-      emit('updated');
-      emit('close');
+      showNotification('Leave request approved successfully!', 'success')
+      emit('updated'); emit('close')
     } else {
-      alert(result.error || 'Failed to approve leave request');
+      showNotification(result.error || 'Failed to approve leave request', 'error')
     }
   } catch (error) {
-    console.error('Error approving leave request:', error);
-    alert('Failed to approve leave request: ' + error.message);
+    console.error('Error approving leave request:', error)
+    showNotification('Failed to approve leave request: ' + (error?.message || 'Unknown error'), 'error')
   } finally {
-    loading.value = false;
-    actionType.value = '';
+    loading.value = false
+    actionType.value = ''
   }
-};
+}
 
+// ---------- REJECT ----------
 const handleReject = async () => {
   if (!remark.value.trim()) {
-    alert('Please provide a reason for rejection');
-    return;
+    showNotification('Please provide a reason for rejection', 'error')
+    return
   }
-  
-  if (!confirm('Are you sure you want to reject this leave request?')) return;
-  
-  loading.value = true;
-  actionType.value = 'reject';
-  
+  loading.value = true
+  actionType.value = 'reject'
   try {
-    // Get the correct ID from the leave request
-    const requestId = props.leaveRequest.originalData?.id || props.leaveRequest.id;
-    console.log('Rejecting leave request with ID:', requestId);
-    
+    const requestId = props.leaveRequest.originalData?.id || props.leaveRequest.id
     const result = await rejectLeaveRequest(requestId, {
-      rejected_by_name: 'Admin', // You can get this from auth store
+      rejected_by_name: 'Admin',
       remark: remark.value
-    });
-    
-    console.log('Rejection result:', result);
-    
+    })
     if (result.success) {
-      alert('Leave request rejected successfully!');
-      emit('updated');
-      emit('close');
+      showNotification('Leave request rejected successfully!', 'success')
+      emit('updated'); emit('close')
     } else {
-      alert(result.error || 'Failed to reject leave request');
+      showNotification(result.error || 'Failed to reject leave request', 'error')
     }
   } catch (error) {
-    console.error('Error rejecting leave request:', error);
-    alert('Failed to reject leave request: ' + error.message);
+    console.error('Error rejecting leave request:', error)
+    showNotification('Failed to reject leave request: ' + (error?.message || 'Unknown error'), 'error')
   } finally {
-    loading.value = false;
-    actionType.value = '';
+    loading.value = false
+    actionType.value = ''
   }
-};
+}
 
-const downloadDocument = async () => {
-  try {
-    await downloadLeaveRequestDocument(props.leaveRequest.originalData.id);
-  } catch (error) {
-    console.error('Error downloading document:', error);
-    alert('Failed to download document');
+// ---------- FILE / PREVIEW ----------
+const currentReq = computed(() => props.leaveRequest?.originalData || props.leaveRequest)
+const docPath = computed(() => currentReq.value?.document || null)
+const publicDocUrl = computed(() => (docPath.value ? toPublicUrl(docPath.value) : null))
+const fileDisplayName = computed(() =>
+  docPath.value ? docPath.value.split('/').pop() : 'Document'
+)
+const fileName = computed(() => fileDisplayName.value)
+
+const showPreview = ref(false)
+const previewLoading = ref(false)
+
+const previewDocument = () => {
+  if (!docPath.value) {
+    showNotification('This request has no uploaded document.', 'error')
+    return
   }
-};
+  // We’re not fetching; UniversalFilePreview will render the public URL (Google viewer for Office/PDF)
+  previewLoading.value = true
+  showPreview.value = true
+  previewLoading.value = false
+}
 
-const getFileName = (documentPath) => {
-  if (!documentPath) return 'Document';
-  return documentPath.split('/').pop() || 'Document';
-};
+const closePreview = () => {
+  showPreview.value = false
+}
 </script>

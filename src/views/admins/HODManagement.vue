@@ -101,9 +101,7 @@ import HODFilter from "@/components/admins/HeadOfDepartmentManagement/HODFilter.
 import HODTable from "@/components/admins/HeadOfDepartmentManagement/HODTable.vue";
 import Pagination from "@/components/features/Pagination.vue";
 import HODCRUD from "@/stores/apis/HeadOfDepartmentCRUD.js";
-// import { useNotifications } from '@/lib/notifications';
-
-// const { showNotification } = useNotifications();
+import { showNotification } from '@/lib/notifications.js';
 
 /** ------- Load HOD data from API ------- */
 const rows = ref([]);

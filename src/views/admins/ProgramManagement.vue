@@ -55,7 +55,6 @@
     </div>
 
     <!-- List -->
-    <!-- switch from :default-value to controlled v-model so we can close programmatically -->
     <Accordion type="single" collapsible v-model="accordionOpen" class="w-full mt-3 space-y-2">
       <AccordionItem v-for="item in accordionItems" :key="item.value" :value="item.value">
         <div class="rounded-lg border border-black overflow-hidden bg-white">
@@ -72,10 +71,10 @@
                   <button
                     @click.stop="programToDelete = item.programId"
                     :disabled="deletingIds.has(item.programId)"
-                    class="inline-flex h-8 w-8 items-center justify-center rounded bg-red-500 text-white hover:bg-red-600 disabled:opacity-50"
+                    class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
                     :title="deletingIds.has(item.programId) ? 'Deleting…' : 'Delete program'"
                   >
-                    <X class="h-4 w-4" />
+                    <Trash2 class="h-4 w-4" />
                   </button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
@@ -95,7 +94,7 @@
               <!-- Edit program -->
               <button
                 @click.stop="openEditFor(item.baseProgram)"
-                class="inline-flex h-8 w-8 items-center justify-center rounded bg-blue-500 text-white hover:bg-blue-600"
+                class="inline-flex items-center justify-center rounded-md border border-blue-200 text-blue-600 hover:bg-blue-50 px-2.5 py-1.5 transition-colors"
                 title="Edit program"
               >
                 <Pencil class="h-4 w-4" />
@@ -135,28 +134,27 @@
 
                   <TableCell class="text-right">
                     <div class="flex gap-2 justify-end mr-5">
-                      <!-- Unassign department from program -->
+                      <!-- Unassign department (not provided by the current API) -->
                       <AlertDialog>
                         <AlertDialogTrigger as-child>
                           <button
                             :disabled="rowDeletingIds.has(row.departmentId)"
-                            @click.stop="deptToUnassign = { programId: item.programId, departmentId: row.departmentId }"
-                            class="inline-flex h-8 w-8 items-center justify-center rounded bg-red-500 text-white hover:bg-red-600 disabled:opacity-50"
-                            :title="rowDeletingIds.has(row.departmentId) ? 'Removing…' : 'Remove department from program'"
+                            @click.stop="notifyUnassignUnsupported"
+                            class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
+                            :title="'Remove department from program'"
                           >
-                            <X class="h-4 w-4" />
+                            <Trash2 class="h-4 w-4" />
                           </button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Remove Department</AlertDialogTitle>
+                            <AlertDialogTitle>Not Available</AlertDialogTitle>
                             <AlertDialogDescription>
-                              This detaches the department from this program (it is not deleted).
+                              The current API doesn’t support detaching a department from a program. Please add an endpoint if you want this action here.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction @click="confirmUnassignDepartment">Remove</AlertDialogAction>
+                            <AlertDialogCancel>Close</AlertDialogCancel>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
@@ -228,7 +226,7 @@
 import { ref, onMounted, computed, watch, onBeforeUnmount } from 'vue'
 import axios from 'axios'
 import AddProgramModal from '@/components/admins/program/AddProgramModal.vue'
-import { Building, ChevronDown, Pencil, Plus, X } from 'lucide-vue-next'
+import { Building, ChevronDown, Pencil, Plus, X,Eye ,Trash2} from 'lucide-vue-next'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -240,9 +238,11 @@ import {
   AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import UpdateProgramModal from '@/components/admins/program/UpdateProgramModal.vue'
-import ProgramCRUD from '@/stores/apis/ProgramCRUD.js'
 
-const JSON_BASE = 'http://localhost:3000'
+// Configure your bases (adjust to your env as needed)
+const API_BASE = '/api'          // {{base_url}}
+const API_BASE_TABLES = '/api'   // {{base_url2}}
+
 const S = v => String(v ?? '')
 
 /* ---------- state ---------- */
@@ -251,8 +251,11 @@ const openEdit = ref(false)
 const checked = ref(false)
 
 /* programs */
-const allPrograms = ref([])
+const allPrograms = ref([])     // normalized array
 const programs = ref([])
+
+/* simple dept lookup built from list results */
+const deptIndex = ref(new Map())  // Map<deptId(string), {id, department_name,...}>
 
 /* accordion controlled value */
 const accordionOpen = ref('')  // '' = closed
@@ -261,6 +264,7 @@ const accordionOpen = ref('')  // '' = closed
 const deletingIds = ref(new Set())
 const rowDeletingIds = ref(new Set())
 const programToDelete = ref(null)
+// kept for UI parity
 const deptToUnassign = ref(null)
 const editingProgram = ref(null)
 
@@ -269,19 +273,71 @@ const searchTerm = ref('')
 const searching = ref(false)
 
 /* departments dropdown */
-const departments = ref([])
+const departments = ref([])        // [{id, department_name}]
 const loadingDepartments = ref(false)
 
-/* derived: departments attached to each program */
-const departmentsByProgram = ref(new Map())
+/* derived: departments attached to each program (1 row per program) */
+const departmentsByProgram = ref(new Map()) // Map<programId, [{id,name}]>
 
 /* single dropdown filter */
 const filterDeptId = ref('')
 
 const hasAnyFilter = computed(() => !!(searchTerm.value.trim() || filterDeptId.value))
 
-/* live search (debounced) */
-const SEARCH_DEBOUNCE_MS = 250
+/* -------- Helpers to normalize data shapes -------- */
+function buildDeptIndexFromPrograms(list) {
+  const map = new Map(deptIndex.value) // keep what we already know
+  for (const p of list) {
+    const d = p?.department
+    if (d?.id) {
+      const id = S(d.id)
+      if (!map.has(id)) {
+        map.set(id, { id, department_name: d.department_name, ...d })
+      }
+    }
+  }
+  deptIndex.value = map
+  // refresh dropdown options (unique, sorted by name)
+  const arr = Array.from(map.values())
+    .sort((a,b) => (a.department_name||'').localeCompare(b.department_name||''))
+  departments.value = arr
+}
+
+function normalizePrograms(list) {
+  // Make sure objects have consistent keys
+  return (list || []).map(p => ({
+    id: p.id,
+    program_name: p.program_name,
+    degree_level: p.degree_level,
+    duration_years: p.duration_years,
+    department_id: p.department_id ?? p.department?.id ?? null,
+    sub_department_id: p.sub_department_id ?? null,
+    // carry the nested dept if present (from list/filter endpoints)
+    department: p.department ?? null,
+  }))
+}
+
+function rebuildDepartmentsByProgram() {
+  const map = new Map()
+  for (const p of programs.value) {
+    const pid = S(p.id)
+    let name = '—'
+    let deptId = null
+    if (p.department && p.department.department_name) {
+      name = p.department.department_name
+      deptId = S(p.department.id)
+    } else if (p.department_id && deptIndex.value.has(S(p.department_id))) {
+      name = deptIndex.value.get(S(p.department_id)).department_name || '—'
+      deptId = S(p.department_id)
+    }
+    const rows = deptId ? [{ id: deptId, name }] : []
+    map.set(pid, rows)
+  }
+  departmentsByProgram.value = map
+}
+
+/* live search (debounced to server) */
+const SEARCH_DEBOUNCE_MS = 300
 let searchTimeout = null
 watch(searchTerm, () => {
   clearTimeout(searchTimeout)
@@ -289,67 +345,94 @@ watch(searchTerm, () => {
 })
 onBeforeUnmount(() => clearTimeout(searchTimeout))
 
-/* fetch */
-async function fetchCatalog () {
-  // programs (cache-buster)
-  const progRes = await ProgramCRUD.listAll({ _: Date.now() })
-  allPrograms.value = progRes.success ? progRes.data : []
-  programs.value = allPrograms.value
+/* -------- API calls -------- */
+async function apiListAllPrograms() {
+  const { data } = await axios.get(`${API_BASE_TABLES}/managements/get_all_program`)
+  return normalizePrograms(data?.programs || [])
+}
 
-  // departments (fresh)
-  let depts = []
+async function apiListProgramsByDepartment(deptId) {
+  const { data } = await axios.get(
+    `${API_BASE_TABLES}/managements/get_program_by`,
+    { params: { department_id: deptId } }
+  )
+  return normalizePrograms(data?.programs || [])
+}
+
+async function apiSearchPrograms(q) {
+  const { data } = await axios.get(
+    `${API_BASE}/managements/search_paginate_program`,
+    { params: { search: q } }
+  )
+  // search returns pagination wrapper { programs: { data: [...] } }
+  const list = data?.programs?.data || []
+  return normalizePrograms(list)
+}
+
+async function apiDeleteProgram(id) {
+  await axios.delete(`${API_BASE}/managements/remove_program/${id}`)
+}
+
+/* -------- Fetch + apply filters -------- */
+async function fetchCatalog(initial = false) {
+  // Always start by loading the "all programs" list (seeds deptIndex and dropdown)
+  const list = await apiListAllPrograms()
+  allPrograms.value = list
+  programs.value = list
+  buildDeptIndexFromPrograms(list)
+  rebuildDepartmentsByProgram()
+
+  // Open first item on initial load
+  if (initial) {
+    accordionOpen.value = programs.value.length ? `program-${programs.value[0].id}` : ''
+  }
+}
+
+async function applyFiltersToList() {
+  const q = searchTerm.value.trim()
+  const deptId = S(filterDeptId.value || '')
+
+  searching.value = true
   try {
-    const r = await axios.get(`${JSON_BASE}/departments`, { params: { _limit: 2000, _: Date.now() } })
-    depts = Array.isArray(r.data) ? r.data : []
-  } catch { depts = [] }
-
-  const deptIndex = new Map(depts.map(d => [S(d.id), { ...d, id: S(d.id) }]))
-
-  const map = new Map()
-  for (const p of allPrograms.value) {
-    const pid = S(p.id)
-    let ids = Array.isArray(p.departmentIds) ? p.departmentIds.map(S) : []
-    if (!ids.length) {
-      ids = depts.filter(d => S(d.programId) === pid).map(d => S(d.id))
+    // 4 cases:
+    // 1) search + filter: search server, then client-filter by department_id
+    // 2) search only: search server
+    // 3) filter only: server filter endpoint
+    // 4) none: list all
+    let list = []
+    if (q && deptId) {
+      list = await apiSearchPrograms(q)
+      list = list.filter(p => S(p.department_id) === deptId)
+    } else if (q && !deptId) {
+      list = await apiSearchPrograms(q)
+    } else if (!q && deptId) {
+      list = await apiListProgramsByDepartment(deptId)
+    } else {
+      list = await apiListAllPrograms()
     }
-    const rows = ids.map(id => deptIndex.get(id)).filter(Boolean)
-    map.set(pid, rows)
+
+    // update indices, then UI maps
+    buildDeptIndexFromPrograms(list)
+    programs.value = list
+    rebuildDepartmentsByProgram()
+  } catch (e) {
+    console.error('applyFiltersToList failed:', e)
+  } finally {
+    searching.value = false
   }
-  departmentsByProgram.value = map
-
-  applyFiltersToList()
-
-  // open first item (optional)
-  accordionOpen.value = programs.value.length ? `program-${programs.value[0].id}` : ''
 }
 
-function applyFiltersToList () {
-  let rows = [...allPrograms.value]
-
-  if (filterDeptId.value) {
-    const wanted = S(filterDeptId.value)
-    rows = rows.filter(p => (departmentsByProgram.value.get(S(p.id)) || []).some(d => S(d.id) === wanted))
-  }
-
-  const q = searchTerm.value.trim().toLowerCase()
-  if (q) {
-    rows = rows.filter(p => {
-      const name = S(p.name ?? p.program_name).toLowerCase()
-      const code = S(p.code ?? p.program_code).toLowerCase()
-      return name.includes(q) || code.includes(q)
-    })
-  }
-
-  programs.value = rows
-}
-
-/* manual search button (optional) */
-async function doSearch(){ searching.value = true; try{ applyFiltersToList() } finally{ searching.value = false } }
+/* manual search button (optional, kept for parity) */
+async function doSearch(){ await applyFiltersToList() }
 
 /* clear */
-async function resetAll(){ searchTerm.value=''; filterDeptId.value=''; await fetchCatalog() }
+async function resetAll(){
+  searchTerm.value = ''
+  filterDeptId.value = ''
+  await fetchCatalog()
+}
 
-/* accordion rows */
+/* accordion rows computed for UI */
 const accordionItems = computed(() =>
   programs.value.map(p => {
     const pid = S(p.id)
@@ -357,11 +440,11 @@ const accordionItems = computed(() =>
     const rows = deptList.map(d => ({
       rowKey: `${pid}-${d.id}`,
       departmentId: S(d.id),
-      departmentName: d.name || d.department_name || ''
+      departmentName: d.name || ''
     }))
     return {
       value: `program-${pid}`,
-      title: p.name || p.program_name || '—',
+      title: p.program_name || '—',
       programId: pid,
       baseProgram: p,
       rows
@@ -375,11 +458,10 @@ async function confirmDeleteProgram() {
   const id = programToDelete.value
   try {
     const set = new Set(deletingIds.value); set.add(id); deletingIds.value = set
-    const { success, message } = await ProgramCRUD.delete(id)
-    if (!success) throw new Error(message || 'Delete failed')
-    await fetchCatalog()
+    await apiDeleteProgram(id)
+    await applyFiltersToList() // keep current filters in place after delete
   } catch (err) {
-    alert(err?.message || 'Delete failed. Check console for details.')
+    alert(err?.response?.data?.message || err?.message || 'Delete failed. Check console for details.')
     console.error('❌ Program delete failed:', err)
   } finally {
     const set = new Set(deletingIds.value); set.delete(id); deletingIds.value = set
@@ -387,63 +469,15 @@ async function confirmDeleteProgram() {
   }
 }
 
-/* unassign department (list action) */
-async function confirmUnassignDepartment () {
-  const payload = deptToUnassign.value
-  if (!payload) return
-  const { programId, departmentId } = payload
-  const pid = S(programId)
-  const did = S(departmentId)
-
-  try {
-    const set = new Set(rowDeletingIds.value); set.add(did); rowDeletingIds.value = set
-
-    // 1) Clean everywhere (snapshot + relations)
-    const cleaned = await ProgramCRUD.removeDepartmentEverywhere(pid, did)
-    if (!cleaned.success) throw new Error(cleaned.message || 'Failed to update program snapshot/relations')
-
-    // 2) Ensure department record is detached
-    try {
-      const cur = await axios.get(`${JSON_BASE}/departments/${did}`).then(r => r.data)
-      await axios.patch(`${JSON_BASE}/departments/${did}`, {
-        ...cur,
-        programId: null,
-        updated_at: new Date().toISOString()
-      })
-    } catch (e) {
-      console.error('⚠️ detach department (json-server) failed:', e?.response?.data || e)
-    }
-
-    // 3) Optimistically update UI immediately
-    const map = new Map(departmentsByProgram.value)
-    const arr = (map.get(pid) || []).filter(d => S(d.id) !== did)
-    map.set(pid, arr)
-    departmentsByProgram.value = map
-    applyFiltersToList()
-
-    // 4) Close the accordion for a clean UX
-    accordionOpen.value = ''
-
-    // 5) Refresh from server (keeps UI consistent)
-    await fetchCatalog()
-  } catch (err) {
-    alert(err?.message || 'Failed to remove department from program.')
-    console.error('❌ Unassign department failed:', err)
-  } finally {
-    const set = new Set(rowDeletingIds.value); set.delete(did); rowDeletingIds.value = set
-    deptToUnassign.value = null
-  }
+/* unassign department: not supported by provided API */
+function notifyUnassignUnsupported () {
+  alert('Detaching a department from a program is not supported by the current API.')
 }
 
 /* OPEN EDIT */
 async function openEditFor(p) {
-  try {
-    const id = p?.id ?? p
-    const res = await ProgramCRUD.getById(id)
-    editingProgram.value = res.success ? { ...res.data } : { ...p }
-  } catch {
-    editingProgram.value = { ...p }
-  }
+  // If you later expose a "get by id" endpoint, you can fetch it here.
+  editingProgram.value = { ...p }
   openEdit.value = true
 }
 
@@ -453,21 +487,17 @@ function onCreated(newProgram){
   if (newProgram?.id) accordionOpen.value = `program-${newProgram.id}`
 }
 async function onUpdated(){
-  await fetchCatalog()
+  await applyFiltersToList()
   openEdit.value = false
 }
 
 /* mount */
 onMounted(async () => {
-  // filter dropdown options
+  loadingDepartments.value = true
   try {
-    loadingDepartments.value = true
-    const res = await axios.get(`${JSON_BASE}/departments`, { params: { _limit: 2000, _: Date.now() } }).catch(() => null)
-    const arr = Array.isArray(res?.data) ? res.data : []
-    departments.value = arr.map(d => ({ ...d, id: S(d.id) }))
+    await fetchCatalog(true) // initial load also seeds dropdown from server data
   } finally {
     loadingDepartments.value = false
   }
-  await fetchCatalog()
 })
 </script>
