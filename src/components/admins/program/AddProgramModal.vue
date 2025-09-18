@@ -204,8 +204,7 @@ import { Input } from '@/components/ui/input'
 import { Plus, X, ChevronRight ,Trash2} from 'lucide-vue-next'
 
 /** Bases */
-const API_BASE = '/api'          // == {{base_url}}
-const API_BASE_TABLES = '/api'   // == {{base_url2}}
+const BASE  = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 const DEGREE_OPTIONS = ['Bachelor', 'High Bachelor', 'Master', 'PhD']
 
@@ -360,7 +359,7 @@ function onSubjectPicked(sem, { index, value }) {
 async function fetchDepartments() {
   loadingDepartments.value = true
   try {
-    const res = await axios.get(`${API_BASE_TABLES}/managements/get_all_department`)
+    const res = await axios.get(`${BASE}/managements/get_all_department`)
     departments.value = Array.isArray(res?.data?.all_department) ? res.data.all_department : []
   } catch (e) {
     departments.value = []
@@ -373,7 +372,7 @@ async function fetchDepartments() {
 async function fetchSubjects() {
   loadingSubjects.value = true
   try {
-    const r = await axios.get(`${API_BASE}/managements/get_all_subjects`)
+    const r = await axios.get(`${BASE}/managements/get_all_subjects`)
     const arr = Array.isArray(r?.data?.subjects?.data) ? r.data.subjects.data : []
     subjectOptions.value = arr.map(s => ({
       id: s.id,
@@ -408,7 +407,7 @@ async function createProgram() {
       department_id: Number(departmentId.value),
       sub_department_id: null
     }
-    const createRes     = await axios.post(`${API_BASE_TABLES}/managements/create_new_program`, payloadProgram)
+    const createRes     = await axios.post(`${BASE}/managements/create_new_program`, payloadProgram)
     const createdProgram = createRes?.data?.program
     const programId      = Number(createdProgram?.id)
     if (!programId) throw new Error('Program was not created.')
@@ -424,7 +423,7 @@ async function createProgram() {
         end_date: sem.end_date
       }
       try {
-        await axios.post(`${API_BASE}/managements/create_new_semester_program`, semPayload)
+        await axios.post(`${BASE}/managements/create_new_semester_program`, semPayload)
       } catch (e) {
         console.error('❌ Create semester failed:', e?.response?.data || e)
       }
@@ -441,7 +440,7 @@ async function createProgram() {
 
     for (const sid of uniqueSubjectIds) {
       try {
-        await axios.put(`${API_BASE}/managements/add_subject_to_program/${programId}`, {
+        await axios.put(`${BASE}/managements/add_subject_to_program/${programId}`, {
           subject_id: sid
         })
       } catch (e) {

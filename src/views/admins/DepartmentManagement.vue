@@ -169,7 +169,7 @@ import ViewDepartmentModal from '@/components/admins/department/ViewDepartmentMo
 import EditDepartmentModal from '@/components/admins/department/EditDepartmentModal.vue'
 
 /* ======================= Base URLs (robust defaults) ======================= */
-const DEFAULT_BASE = '/api'
+const DEFAULT_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 function resolveBase(val, fallback = DEFAULT_BASE) {
   if (!val) return fallback
   const s = String(val).trim()
@@ -182,8 +182,8 @@ function joinUrl(base, path) {
   return `/${[b.replace(/^\//,''), p].filter(Boolean).join('/')}`.replace(/\/{2,}/g,'/')
 }
 
-const API_BASE  = resolveBase(import.meta.env.VITE_API_BASE  ?? '{{base_url}}',  DEFAULT_BASE) // search + delete
-const API_BASE2 = resolveBase(import.meta.env.VITE_API_BASE2 ?? '{{base_url2}}', API_BASE)     // list-all
+const API_BASE  = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '') // search + delete
+const API_BASE2 = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')    // list-all
 
 /* ======================= Router ======================= */
 const route = useRoute()
