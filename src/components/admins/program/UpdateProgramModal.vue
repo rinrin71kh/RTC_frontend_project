@@ -213,8 +213,8 @@ import axios from 'axios'
 import { Trash2 } from 'lucide-vue-next'
 
 /** Bases: map these to your environments */
-const API_BASE = '/api'        // == {{base_url}}
-const API_BASE_TABLES = '/api' // == {{base_url2}}
+const API_BASE =  (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
+const API_BASE_TABLES =  (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* ---------- props / emits ---------- */
 const props = defineProps({ program: { type: Object, required: true } })

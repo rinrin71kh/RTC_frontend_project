@@ -93,7 +93,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue','saved'])
 
 /* -------- Base URL helpers (no localhost here) -------- */
-const DEFAULT_BASE = '/api'
+const DEFAULT_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 function resolveBase(val, fb = DEFAULT_BASE) {
   if (!val) return fb
   const s = String(val).trim()
@@ -104,7 +104,7 @@ function joinUrl(base, path) {
   const p = path.startsWith('/') ? path.slice(1) : path
   return `/${[b.replace(/^\//,''), p].filter(Boolean).join('/')}`.replace(/\/{2,}/g,'/')
 }
-const API_BASE = resolveBase(import.meta.env.VITE_API_BASE ?? '{{base_url}}', DEFAULT_BASE)
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* -------- State -------- */
 const saving = ref(false)

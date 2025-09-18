@@ -240,8 +240,7 @@ import {
 import UpdateProgramModal from '@/components/admins/program/UpdateProgramModal.vue'
 
 // Configure your bases (adjust to your env as needed)
-const API_BASE = '/api'          // {{base_url}}
-const API_BASE_TABLES = '/api'   // {{base_url2}}
+const BASE  = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 const S = v => String(v ?? '')
 
@@ -347,13 +346,13 @@ onBeforeUnmount(() => clearTimeout(searchTimeout))
 
 /* -------- API calls -------- */
 async function apiListAllPrograms() {
-  const { data } = await axios.get(`${API_BASE_TABLES}/managements/get_all_program`)
+  const { data } = await axios.get(`${BASE}/managements/get_all_program`)
   return normalizePrograms(data?.programs || [])
 }
 
 async function apiListProgramsByDepartment(deptId) {
   const { data } = await axios.get(
-    `${API_BASE_TABLES}/managements/get_program_by`,
+    `${BASE}/managements/get_program_by`,
     { params: { department_id: deptId } }
   )
   return normalizePrograms(data?.programs || [])
@@ -361,7 +360,7 @@ async function apiListProgramsByDepartment(deptId) {
 
 async function apiSearchPrograms(q) {
   const { data } = await axios.get(
-    `${API_BASE}/managements/search_paginate_program`,
+    `${BASE}/managements/search_paginate_program`,
     { params: { search: q } }
   )
   // search returns pagination wrapper { programs: { data: [...] } }
@@ -370,7 +369,7 @@ async function apiSearchPrograms(q) {
 }
 
 async function apiDeleteProgram(id) {
-  await axios.delete(`${API_BASE}/managements/remove_program/${id}`)
+  await axios.delete(`${BASE}/managements/remove_program/${id}`)
 }
 
 /* -------- Fetch + apply filters -------- */
