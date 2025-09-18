@@ -56,17 +56,22 @@
         </div>
 
         <!-- Program (depends on selected Department) -->
-        <div class="relative mt-7">
-          <select
-            v-model="filters.program_id"
-            @change="fetchSubjects(1)"
-            class="rounded-lg border border-gray-300 px-3 py-2.5 pr-10 outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-            :disabled="loadingRefData || !filters.department_id"
-          >
-            <option value="">Program</option>
-            <option v-for="p in filteredProgramOptions" :key="p.id" :value="String(p.id)">{{ p.name }}</option>
-          </select>
-        </div>
+        <!-- Program (appears only after Department is selected) -->
+<transition name="fade">
+  <div v-if="filters.department_id" class="relative mt-7">
+    <select
+      v-model="filters.program_id"
+      @change="fetchSubjects(1)"
+      class="rounded-lg border border-gray-300 px-3 py-2.5 pr-10 outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+    >
+      <option value="">Program</option>
+      <option v-for="p in filteredProgramOptions" :key="p.id" :value="String(p.id)">
+        {{ p.name }}
+      </option>
+    </select>
+  </div>
+</transition>
+
       </div>
 
       <!-- Active filter chips -->
