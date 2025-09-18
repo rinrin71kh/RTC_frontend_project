@@ -99,24 +99,28 @@
                         {{ student.id_card || '—' }}
                       </div>
                     </div>
-                    <div>
-                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('program') }}</div>
-                      <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
-                        {{ getProgramName(student.program_id) }}
-                      </div>
-                    </div>
-                    <div>
-                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('grade') }}</div>
-                      <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
-                        {{ student.grade || '—' }}
-                      </div>
-                    </div>
+
                     <div>
                       <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('department') }}</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
                         {{ getDepartmentName(student.department_id) }}
                       </div>
                     </div>
+
+                    <div>
+                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('grade') }}</div>
+                      <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
+                        {{ student.grade || '—' }}
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('program') }}</div>
+                      <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
+                        {{ getProgramName(student.program_id) }}
+                      </div>
+                    </div>
+
                     <div>
                       <div :class="['text-[11px] tracking-wide text-gray-500 mb-1', locale === 'kh' ? 'khmer-text' : '']">{{ t('promotion') }}</div>
                       <div class="w-full rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-800">
@@ -283,7 +287,7 @@ const {
 const {
   programs,
   getAllPrograms,
-  programLoading
+  loading: programLoading,
 } = useProgram();
 
 const {
@@ -345,17 +349,15 @@ const getProgramName = (id) => {
   try {
     if (!id) return 'N/A';
     if (programLoading?.value) return 'Loading...';
-    const progList = programs?.value || [];
-    if (!Array.isArray(progList)) return 'N/A';
-    const program = progList.find(p => p && p.id === id);
-    const result = program ? (program.program_name || program.name) : 'N/A';
-    console.log('Looking up program:', { id, program, result });
-    return result;
-  } catch (error) {
-    console.error('Error in getProgramName:', error);
+
+    const list = programs?.value || [];
+    const program = list.find(p => String(p?.id) === String(id));
+    return program ? (program.program_name || program.name) : 'N/A';
+  } catch (e) {
+    console.error('Error in getProgramName:', e);
     return 'N/A';
   }
-}
+};
 
 const getSectionName = (id) => {
   try {

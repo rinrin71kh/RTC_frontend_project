@@ -83,6 +83,8 @@ const search = ref('');
 const filters = ref({});
 const page = ref(1);
 const pageSize = ref(10);
+const totalItems = ref(0);
+const currentPage = ref(1);
 const showViewModal = ref(false);
 const selectedLeaveRequest = ref(null);
 const statusStats = ref({
@@ -99,16 +101,26 @@ const fetchLeaveRequests = async () => {
   
   try {
     const params = {
+      page: page.value,
+      limit: pageSize.value,
       search: search.value,
       ...filters.value
     };
+
+    console.log('🔍 Fetching with params:', params);
 
     // ✅ use destructuring here
     const { success, requests, pagination, error: apiError } = await apiLeave.getAllLeaveRequests(params);
     
     if (success) {
       console.log('Raw requests from API:', requests);
+      console.log('Pagination info:', pagination);
       allLeaveRequests.value = requests.map(transformLeaveRequestData);
+      
+      // Update pagination info
+      totalItems.value = pagination.total || 0;
+      currentPage.value = pagination.current_page || 1;
+      
       calculateStatusStats();
     } else {
       error.value = apiError || 'Failed to fetch leave requests';
@@ -148,34 +160,15 @@ const capitalizeFirst = (str) => {
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 };
 
-// Filtering + pagination
+// Filtering + pagination (now using backend pagination)
 const filteredLeaveRequests = computed(() => {
-  let data = allLeaveRequests.value;
-  if (search.value) {
-    const searchTerm = search.value.toLowerCase();
-    data = data.filter(row =>
-      row.latin_name.toLowerCase().includes(searchTerm) ||
-      row.id_card.toString().toLowerCase().includes(searchTerm) ||
-      row.leaveType.toLowerCase().includes(searchTerm) ||
-      row.status.toLowerCase().includes(searchTerm)
-    );
-  }
-  const startIndex = (page.value - 1) * pageSize.value;
-  return data.slice(startIndex, startIndex + pageSize.value);
+  // Backend handles filtering and pagination, so we just return the current page data
+  return allLeaveRequests.value;
 });
 
 const totalFilteredItems = computed(() => {
-  let data = allLeaveRequests.value;
-  if (search.value) {
-    const searchTerm = search.value.toLowerCase();
-    data = data.filter(row =>
-      row.latin_name.toLowerCase().includes(searchTerm) ||
-      row.id_card.toString().toLowerCase().includes(searchTerm) ||
-      row.leaveType.toLowerCase().includes(searchTerm) ||
-      row.status.toLowerCase().includes(searchTerm)
-    );
-  }
-  return data.length;
+  // Use backend total instead of client-side filtering
+  return totalItems.value;
 });
 
 const statusCounts = computed(() => statusStats.value);
@@ -199,11 +192,23 @@ function handleLeaveRequestUpdated() {
 function handleFilterUpdate(newFilters) {
   filters.value = newFilters;
   page.value = 1;
+  fetchLeaveRequests();
 }
 
 onMounted(fetchLeaveRequests);
 
+// Watch for changes that should trigger new API calls
+watch([page, pageSize], () => {
+  fetchLeaveRequests();
+});
+
+// Debounce search to avoid too many API calls
+let searchTimeout;
 watch(search, () => {
   page.value = 1;
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => {
+    fetchLeaveRequests();
+  }, 500);
 });
 </script>

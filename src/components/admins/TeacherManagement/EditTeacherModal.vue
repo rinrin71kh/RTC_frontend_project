@@ -287,22 +287,16 @@
                   
                   <div>
                     <label class="block text-sm text-gray-600 mb-1"
-                      >Graduate Year / Start Year <span class="text-red-500">*</span></label
+                      >Graduate Year <span class="text-red-500">*</span></label
                     >
-                    <div class="flex gap-2">
-                      <input
-                        v-model="form.start_year"
-                        type="date"
-                        class="flex-1 rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Input Year"
-                      />
-                      <input
-                        v-model="form.end_year"
-                        type="date"
-                        class="flex-1 rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Input Year"
-                      />
-                    </div>
+                    <input
+                      v-model="form.graduate_year"
+                      type="number"
+                      min="1950"
+                      max="2030"
+                      class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="e.g. 2020"
+                    />
                   </div>
                 </div>
               </div>
