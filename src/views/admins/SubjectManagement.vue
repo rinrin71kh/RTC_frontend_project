@@ -158,41 +158,58 @@
               <td class="px-4 py-3 text-sm">{{ programNameFromSubject(s) }}</td>
               <td class="px-4 py-3 text-sm">{{ departmentNameFromSubject(s) }}</td>
 
-              <td class="px-4 py-3">
-                <div class="flex items-center gap-2">
-                  <button @click="viewSubject(s)" class="text-blue-600 hover:text-blue-800 p-1 rounded hover:bg-blue-50" title="View">
-                    <Eye class="w-4 h-4" />
-                  </button>
-                  <button @click="editSubject(s)" class="text-yellow-600 hover:text-yellow-800 p-1 rounded hover:bg-yellow-50" title="Edit">
-                    <Edit class="w-4 h-4" />
-                  </button>
+<td class="px-3 py-3 text-gray-700">
+  <div class="flex items-center gap-2 action-buttons">
+    <!-- View -->
+    <button
+      class="inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 px-2.5 py-1.5 transition-colors"
+      title="View"
+      @click="viewSubject(s)"
+    >
+      <Eye class="size-4" />
+    </button>
 
-                  <AlertDialog>
-                    <AlertDialogTrigger as-child>
-                      <button
-                        @click.stop="subjectToDelete = s"
-                        :disabled="deletingIds.has(s.id)"
-                        class="inline-flex h-8 w-8 items-center justify-center rounded bg-red-500 text-white hover:bg-red-600 disabled:opacity-50"
-                        :title="deletingIds.has(s.id) ? 'Deleting…' : 'Delete subject'"
-                      >
-                        <Trash2 class="w-4 h-4" />
-                      </button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Subject</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          This will delete <strong>{{ s.__name || 'this subject' }}</strong>. This action cannot be undone.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction @click="confirmDelete">Delete</AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              </td>
+    <!-- Edit -->
+    <button
+      class="inline-flex items-center justify-center rounded-md border border-blue-200 text-blue-600 hover:bg-blue-50 px-2.5 py-1.5 transition-colors"
+      title="Edit"
+      @click="editSubject(s)"
+    >
+      <Pencil class="size-4" />
+    </button>
+
+    <!-- Delete -->
+    <AlertDialog>
+      <AlertDialogTrigger as-child>
+        <button
+          @click.stop="subjectToDelete = s"
+          :disabled="deletingIds.has(s.id)"
+          class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors disabled:opacity-50"
+          :title="deletingIds.has(s.id) ? 'Deleting…' : 'Delete subject'"
+        >
+          <Trash2 class="size-4" />
+        </button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete Subject</AlertDialogTitle>
+          <AlertDialogDescription>
+            This will delete <strong>{{ s.__name || 'this subject' }}</strong>. This action cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction @click="confirmDelete" class="bg-red-600 hover:bg-red-700 text-white">
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+
+    <!-- (Optional) extra custom actions slot could go here if you add one later -->
+  </div>
+</td>
+
             </tr>
 
             <tr v-if="loading">
@@ -254,7 +271,7 @@
 <script setup>
 import { ref, onMounted, computed, nextTick, watch } from 'vue'
 import axios from 'axios'
-import { Plus, Download, Search, Eye, Edit, Trash2, X } from 'lucide-vue-next'
+import { Plus, Download, Search, Eye, Edit, Trash2, X,Pencil } from 'lucide-vue-next'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel,
   AlertDialogContent, AlertDialogDescription,

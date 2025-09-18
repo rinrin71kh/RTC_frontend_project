@@ -84,12 +84,12 @@
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="flex items-center gap-2">
-                  <button class="p-1.5 rounded bg-blue-100 text-blue-700 hover:bg-blue-200" title="View" @click="onView(d)">
+                  <button class="inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 px-2.5 py-1.5 transition-colors" title="View" @click="onView(d)">
                     <Eye class="w-4 h-4" />
                   </button>
-                  <button class="p-1.5 rounded bg-red-100 text-red-700 hover:bg-red-200 disabled:opacity-60"
+                  <button class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
                           title="Delete" @click="requestDelete(d)" :disabled="deletingId === d.id">
-                    <X class="w-4 h-4" />
+                    <Trash2 class="w-4 h-4" />
                   </button>
                 </div>
               </td>
@@ -162,7 +162,7 @@
 import { ref, computed, watch, watchEffect, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
-import { Plus, Download, Search, Eye, X } from 'lucide-vue-next'
+import { Plus, Download, Search, Eye, X, Trash2 } from 'lucide-vue-next'
 import Pagination from '@/components/features/Pagination.vue'
 import AddDepartmentModal from '@/components/admins/department/AddDepartmentModal.vue'
 import ViewDepartmentModal from '@/components/admins/department/ViewDepartmentModal.vue'
