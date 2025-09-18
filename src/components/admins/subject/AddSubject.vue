@@ -26,15 +26,20 @@
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <!-- Subject Code (optional; backend may auto-generate) -->
-                <div class="flex flex-col gap-1">
-                  <label class="text-sm">Subject Code <span class="text-gray-400">(optional)</span></label>
+               <div class="flex flex-col gap-1">
+                  <label class="text-sm">
+                    Subject Code <span class="text-gray-400">(auto)</span>
+                  </label>
                   <input
-                    v-model.trim="form.subject_code"
+                    :value="form.subject_code || ''"
                     type="text"
-                    placeholder="Leave blank to auto-generate"
-                    class="rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
+                    disabled
+                    placeholder="Will be generated after save"
+                    class="rounded-lg border px-3 py-2.5 outline-none disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-700"
                   />
+                  <p class="text-xs text-gray-500">The system will generate the code automatically.</p>
                 </div>
+
 
                 <!-- Subject Name -->
                 <div class="flex flex-col gap-1">
