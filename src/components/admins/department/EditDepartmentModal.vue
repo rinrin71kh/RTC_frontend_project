@@ -92,32 +92,8 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue','saved'])
 
-/* -------- Base URL helpers (no localhost here) -------- */
-const DEFAULT_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
-
-function resolveBase(val, fb = DEFAULT_BASE) {
-  if (!val) return fb
-  const s = String(val).trim()
-  return (s.startsWith('{{') && s.endsWith('}}')) ? fb : s.replace(/\/+$/, '')
-}
-
-/** Safe join that works for absolute (https://…) and relative (/api) bases */
-function joinUrl(base, path) {
-  const b = resolveBase(base)
-  const p = String(path || '')
-
-  // Absolute base -> use URL to avoid `/https:/…`
-  if (/^https?:\/\//i.test(b)) {
-    const root = b.endsWith('/') ? b : b + '/'
-    const rel  = p.replace(/^\//, '')
-    return new URL(rel, root).toString()
-  }
-  // Relative base (e.g., /api) -> simple concat
-  const sep = b.endsWith('/') ? '' : '/'
-  return `${b}${sep}${p.replace(/^\//, '')}`
-}
-
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
+/* ===== API base (match Subject usage) ===== */
+const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* -------- State -------- */
 const saving = ref(false)
@@ -144,7 +120,7 @@ const unassignWarning = computed(() =>
 const hodOptions = ref([])
 async function fetchHods(){
   try{
-    const { data } = await axios.get(joinUrl(API_BASE, '/users/get_all_head'))
+    const { data } = await axios.get(`${BASE}/users/get_all_head`)
     const list = Array.isArray(data?.users) ? data.users : []
     hodOptions.value = list.map(u => ({ value: String(u.id), label: u.name || `User ${u.id}` }))
   }catch{
@@ -194,7 +170,7 @@ async function onSave(){
     // 1) Core update (only if changed)
     if (changedCore.value) {
       try {
-        await axios.put(joinUrl(API_BASE, `/managements/update_department/${form.id}`), {
+        await axios.put(`${BASE}/managements/update_department/${form.id}`, {
           department_name: form.name,
           description    : form.description || '',
         })
@@ -215,7 +191,7 @@ async function onSave(){
     // 2) Assign HOD (only if changed) — unassign not supported
     if (changedHod.value && form.hodUserId) {
       try {
-        await axios.post(joinUrl(API_BASE, `/managements/assign_head/${form.id}`), {
+        await axios.post(`${BASE}/managements/assign_head/${form.id}`, {
           user_id: Number(form.hodUserId)
         })
       } catch (e) {

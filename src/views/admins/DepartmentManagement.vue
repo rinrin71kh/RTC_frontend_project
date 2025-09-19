@@ -168,35 +168,8 @@ import AddDepartmentModal from '@/components/admins/department/AddDepartmentModa
 import ViewDepartmentModal from '@/components/admins/department/ViewDepartmentModal.vue'
 import EditDepartmentModal from '@/components/admins/department/EditDepartmentModal.vue'
 
-/* ======================= Base URLs (robust + SAFE join) ======================= */
-const DEFAULT_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
-
-function resolveBase(val, fallback = DEFAULT_BASE) {
-  if (!val) return fallback
-  const s = String(val).trim()
-  if (s.startsWith('{{') && s.endsWith('}}')) return fallback
-  return s.replace(/\/+$/,'')
-}
-
-/** Safe join that preserves protocols and works with absolute or relative bases. */
-function joinUrl(base, path) {
-  const b = resolveBase(base)
-  const p = String(path || '')
-
-  // Absolute API base (e.g., "https://ccunlms.com/api_smis_hospital/api")
-  if (/^https?:\/\//i.test(b)) {
-    const rel = p.replace(/^\//, '')       // make relative before URL()
-    const root = b.endsWith('/') ? b : b + '/'
-    return new URL(rel, root).toString()   // -> "https://…/managements/…"
-  }
-
-  // Relative base (e.g., "/api")
-  const sep = b.endsWith('/') ? '' : '/'
-  return `${b}${sep}${p.replace(/^\//, '')}` // -> "/api/managements/…"
-}
-
-const API_BASE  = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '') // search + delete
-const API_BASE2 = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '') // list-all
+/* ===== API base (match Subject script style) ===== */
+const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* ======================= Router ======================= */
 const route = useRoute()
@@ -205,9 +178,9 @@ const router = useRouter()
 /* ======================= State ======================= */
 const loading = ref(false)
 const error = ref(null)
-const raw = ref([])            // array currently displayed (either all or search result)
+const raw = ref([])
 
-const search = ref('')         // server-side search query
+const search = ref('')
 const selectedIds = ref([])
 const page = ref(1)
 const pageSize = ref(25)
@@ -257,9 +230,8 @@ function toRow(it) {
 async function loadAll() {
   loading.value = true
   error.value = null
-  const url = joinUrl(API_BASE2, '/managements/get_all_department')
   try {
-    const { data } = await axios.get(url)
+    const { data } = await axios.get(`${BASE}/managements/get_all_department`)
     const arr = Array.isArray(data?.all_department) ? data.all_department : []
     raw.value = arr.map(toRow)
     if (!raw.value.length) error.value = 'No departments found.'
@@ -275,9 +247,8 @@ async function loadAll() {
 async function loadSearch(q) {
   loading.value = true
   error.value = null
-  const url = joinUrl(API_BASE, '/managements/search_department')
   try {
-    const { data } = await axios.get(url, { params: { search: q } })
+    const { data } = await axios.get(`${BASE}/managements/search_department`, { params: { search: q } })
     const arr = Array.isArray(data?.departments?.data) ? data.departments.data : []
     raw.value = arr.map(toRow)
     if (!raw.value.length) error.value = `No results for "${q}".`
@@ -340,9 +311,8 @@ async function confirmDelete() {
   deletingId.value = d.id
   error.value = null
 
-  const delUrl = joinUrl(API_BASE, `/managements/delete_department/${d.id}`)
   try {
-    await axios.delete(delUrl)
+    await axios.delete(`${BASE}/managements/delete_department/${d.id}`)
     raw.value = raw.value.filter(row => row.id !== d.id)
     selectedIds.value = selectedIds.value.filter(id => id !== d.id)
     closeDeleteDialog()
