@@ -83,7 +83,7 @@
 
 <script setup>
 import { reactive, ref, watch, onMounted, onBeforeUnmount, computed } from 'vue'
-import axios from 'axios'
+import api from '@/stores/apis/axios'   // ✅ token-aware axios
 
 /* Props / Emits */
 const props = defineProps({
@@ -91,9 +91,6 @@ const props = defineProps({
   department : { type: Object, default: null }, // { id, department_name|name, description, department_head_id|head_of_department }
 })
 const emit = defineEmits(['update:modelValue','saved'])
-
-/* ===== API base (match Subject usage) ===== */
-const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* -------- State -------- */
 const saving = ref(false)
@@ -120,7 +117,7 @@ const unassignWarning = computed(() =>
 const hodOptions = ref([])
 async function fetchHods(){
   try{
-    const { data } = await axios.get(`${BASE}/users/get_all_head`)
+    const { data } = await api.get('/users/get_all_head')
     const list = Array.isArray(data?.users) ? data.users : []
     hodOptions.value = list.map(u => ({ value: String(u.id), label: u.name || `User ${u.id}` }))
   }catch{
@@ -170,7 +167,7 @@ async function onSave(){
     // 1) Core update (only if changed)
     if (changedCore.value) {
       try {
-        await axios.put(`${BASE}/managements/update_department/${form.id}`, {
+        await api.put(`/managements/update_department/${form.id}`, {
           department_name: form.name,
           description    : form.description || '',
         })
@@ -191,7 +188,7 @@ async function onSave(){
     // 2) Assign HOD (only if changed) — unassign not supported
     if (changedHod.value && form.hodUserId) {
       try {
-        await axios.post(`${BASE}/managements/assign_head/${form.id}`, {
+        await api.post(`/managements/assign_head/${form.id}`, {
           user_id: Number(form.hodUserId)
         })
       } catch (e) {
@@ -220,6 +217,7 @@ function onKey(e){ if (e.key === 'Escape') onClose() }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
+
 
 
 <style scoped>

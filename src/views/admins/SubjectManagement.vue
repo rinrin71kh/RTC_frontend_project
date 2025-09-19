@@ -268,15 +268,25 @@
 
     <!-- MODALS -->
     <AddSubject v-model="openAdd" @created="onCreated" />
-    <ViewSubject v-model="openView" :subject="activeSubject" @edit="onEditFromView" />
-    <EditSubject v-model="openEdit" :subject="activeSubject" @updated="onUpdated" />
+    <ViewSubject
+  v-model="openView"
+  :subject="activeSubject"
+  @edit="onEditFromView"     
+  @updated="onUpdated"       
+/>
+
+<EditSubject
+  v-model="openEdit"
+  :subject="activeSubject"
+  @updated="onUpdated"       
+/>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, computed, nextTick, watch } from 'vue'
-import axios from 'axios'
-import { Plus, Download, Search, Eye, Edit, Trash2, X,Pencil } from 'lucide-vue-next'
+import api from '@/stores/apis/axios' // ← use the tokenified axios instance
+import { Plus, Download, Search, Eye, Edit, Trash2, X, Pencil } from 'lucide-vue-next'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel,
   AlertDialogContent, AlertDialogDescription,
@@ -288,7 +298,7 @@ import AddSubject from '@/components/admins/subject/AddSubject.vue'
 import ViewSubject from '@/components/admins/subject/ViewSubject.vue'
 import EditSubject from '@/components/admins/subject/EditSubject.vue'
 
-/* ===== API base ===== */
+/* ===== API base (only used for non-auth things like file names) ===== */
 const BASE  = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* ===== state ===== */
@@ -358,14 +368,10 @@ function formatHour (v) {
 
 /* Prefer name embedded on the subject (after edit emit), then fall back to maps */
 function departmentNameFromSubject (s) {
-  // inline name first
   const inline = s.department_name ?? s.department?.department_name ?? s.department?.name
   if (inline) return inline
 
-  // prefer explicit id if present
   let depId = s.department_id ?? s.departmentId ?? s.department?.id
-
-  // fallback: resolve through program -> department_id
   if (!depId) {
     const pid = s.program_id ?? s.programId ?? s.program?.id
     if (pid) depId = programMap.value.get(String(pid))?.department_id ?? null
@@ -411,8 +417,8 @@ async function fetchRefData () {
   loadingRefData.value = true
   try {
     const [{ data: dres }, { data: pres }] = await Promise.all([
-      axios.get(`${BASE}/managements/get_all_department`),
-      axios.get(`${BASE}/managements/get_all_program`),
+      api.get('/managements/get_all_department'),
+      api.get('/managements/get_all_program'),
     ])
 
     const dlist = Array.isArray(dres?.all_department) ? dres.all_department : []
@@ -427,7 +433,6 @@ async function fetchRefData () {
     }))
     programMap.value = new Map(programs.value.map(p => [String(p.id), p]))
 
-    // if program filter points to a program not in the chosen dept, clear it
     if (filters.value.department_id && filters.value.program_id) {
       const ok = programs.value.some(p =>
         String(p.id) === String(filters.value.program_id) &&
@@ -461,13 +466,13 @@ const MAX_PAGES_TO_PULL = 50
 async function fetchOnePage(page, q) {
   const isSearch = !!(q && q.trim())
   const url = isSearch
-    ? `${BASE}/managements/search_paginate_subjects`
-    : `${BASE}/managements/get_all_subjects`
+    ? '/managements/search_paginate_subjects'
+    : '/managements/get_all_subjects'
 
   const params = { page }
   if (isSearch) params.search = q.trim()
 
-  const { data } = await axios.get(url, { params })
+  const { data } = await api.get(url, { params })
   const p = data?.subjects || {}
   const rows = Array.isArray(p.data) ? p.data : []
   const meta = {
@@ -502,32 +507,31 @@ async function fetchSubjects (page = 1) {
       rows = all
     }
 
-   const normalized = rows.map(r => {
-    const code = r.subject_code ?? r.code ?? r.subjectCode ?? r.course_code
-    const name = r.subject_name ?? r.name ?? r.title ?? r.subject ?? r.subjectName
-    const totalHours = r.total_hours ?? r.total_hour ?? r.totalTime ?? r.totalHours ?? 0
-    const practiceHours = r.practice_hours ?? r.practice_hour ?? r.practiceTime ?? r.practiceHours ?? 0
+    const normalized = rows.map(r => {
+      const code = r.subject_code ?? r.code ?? r.subjectCode ?? r.course_code
+      const name = r.subject_name ?? r.name ?? r.title ?? r.subject ?? r.subjectName
+      const totalHours = r.total_hours ?? r.total_hour ?? r.totalTime ?? r.totalHours ?? 0
+      const practiceHours = r.practice_hours ?? r.practice_hour ?? r.practiceTime ?? r.practiceHours ?? 0
 
-    const pid = r.program_id ?? r.programId ?? r.program?.id ?? null
-    let did = r.department_id ?? r.departmentId ?? r.department?.id ?? null
-    if (!did && pid) {
-      const pm = programMap.value.get(String(pid))
-      if (pm) did = pm.department_id ?? null    // <-- backfill from program
-    }
+      const pid = r.program_id ?? r.programId ?? r.program?.id ?? null
+      let did = r.department_id ?? r.departmentId ?? r.department?.id ?? null
+      if (!did && pid) {
+        const pm = programMap.value.get(String(pid))
+        if (pm) did = pm.department_id ?? null
+      }
 
-    return {
-      ...r,
-      subject_code: code || '',
-      subject_name: name || '',
-      program_id: pid,
-      department_id: did,
-      total_hours: totalHours,
-      practice_hours: practiceHours,
-      __code: code || '-',
-      __name: name || '-',
-    }
-  })
-
+      return {
+        ...r,
+        subject_code: code || '',
+        subject_name: name || '',
+        program_id: pid,
+        department_id: did,
+        total_hours: totalHours,
+        practice_hours: practiceHours,
+        __code: code || '-',
+        __name: name || '-',
+      }
+    })
 
     // Client-side filters
     let list = normalized
@@ -597,7 +601,7 @@ async function fetchSubjects (page = 1) {
   }
 }
 
-/* ---- EXPORT (placeholder) ---- */
+/* ---- EXPORT ---- */
 async function exportData () {
   if (exporting.value) return
   exporting.value = true
@@ -605,8 +609,9 @@ async function exportData () {
     const q = (search.value || '').trim()
     const params = {}
     if (q) params.search = q
-    const url = `${BASE}/managements/export_subjects`
-    const { data } = await axios.get(url, { params, responseType: 'blob' })
+
+    // use api instance so token is sent
+    const { data } = await api.get('/managements/export_subjects', { params, responseType: 'blob' })
     if (!(data instanceof Blob)) throw new Error('No file returned')
     const blob = new Blob([data], { type: 'text/csv;charset=utf-8;' })
     const dl = window.URL.createObjectURL(blob)
@@ -640,7 +645,7 @@ async function confirmDelete () {
   if (!s) return
   try {
     deletingIds.value.add(s.id)
-    await axios.delete(`${BASE}/managements/remove_subject/${s.id}`)
+    await api.delete(`/managements/remove_subject/${s.id}`)
     await fetchSubjects(meta.value.current_page)
   } catch (e) {
     console.error('Delete failed', e)
@@ -662,7 +667,7 @@ function onCreated () { fetchSubjects(1) }
 function viewSubject (s) { activeSubject.value = { ...s }; nextTick(() => { openView.value = true }) }
 function editSubject (s) { activeSubject.value = { ...s }; nextTick(() => { openEdit.value = true }) }
 
-/* total hours input watcher (optional, currently unused input) */
+/* total hours input watcher */
 let timeDebounce
 watch(filterHours, (val) => {
   clearTimeout(timeDebounce)
@@ -699,18 +704,24 @@ onMounted(async () => {
   await fetchRefData()
   fetchSubjects(1)
 })
-
+function onEditFromView (s) {
+  activeSubject.value = { ...(s || activeSubject.value) }
+  openView.value = false
+  nextTick(() => { openEdit.value = true })
+}
 /* After edit: patch current list immediately so Program/Department names update */
 function onUpdated (updated) {
   if (!updated) { fetchSubjects(meta.value.current_page); return }
 
-  // enrich with program/department names so name shows instantly
+  // enrich with names so the row shows friendly labels right away
   const pid = updated.program_id ?? updated.programId ?? updated.program?.id
   if (pid) {
     const pm = programMap.value.get(String(pid))
     if (pm) {
       updated.program_name = pm.name
-      updated.program = { ...(updated.program || {}), id: pm.id, name: pm.name }
+      updated.program = { ...(updated.program || {}), id: pm.id, name: pm.name, department_id: pm.department_id }
+      // also backfill department if needed
+      if (!updated.department_id && pm.department_id) updated.department_id = pm.department_id
     }
   }
   const did = updated.department_id ?? updated.departmentId ?? updated.department?.id
@@ -722,21 +733,20 @@ function onUpdated (updated) {
     }
   }
 
-  // patch the row on the current page
+  // patch current page row
   const idx = subjects.value.findIndex(s => Number(s.id) === Number(updated.id))
   if (idx !== -1) {
     subjects.value[idx] = { ...subjects.value[idx], ...updated }
   }
-  // keep modal subject in sync
+
+  // keep currently open modal subject in sync
   activeSubject.value = { ...activeSubject.value, ...updated }
-
-  // optional: also refresh from server for total/meta accuracy
-  // fetchSubjects(meta.value.current_page)
 }
 
-function onEditFromView (s) {
-  activeSubject.value = { ...(s || activeSubject.value) }
-  openView.value = false
-  nextTick(() => { openEdit.value = true })
-}
+
+// function onEditFromView (s) {
+//   activeSubject.value = { ...(s || activeSubject.value) }
+//   openView.value = false
+//   nextTick(() => { openEdit.value = true })
+// }
 </script>

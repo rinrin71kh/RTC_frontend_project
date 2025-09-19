@@ -224,9 +224,9 @@
 
 <script setup>
 import { ref, onMounted, computed, watch, onBeforeUnmount } from 'vue'
-import axios from 'axios'
+import api from '@/stores/apis/axios' // ✅ token-aware axios (adds Authorization)
 import AddProgramModal from '@/components/admins/program/AddProgramModal.vue'
-import { Building, ChevronDown, Pencil, Plus, X,Eye ,Trash2} from 'lucide-vue-next'
+import { Building, ChevronDown, Pencil, Plus, X, Eye, Trash2 } from 'lucide-vue-next'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -238,9 +238,6 @@ import {
   AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import UpdateProgramModal from '@/components/admins/program/UpdateProgramModal.vue'
-
-// Configure your bases (adjust to your env as needed)
-const BASE  = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 const S = v => String(v ?? '')
 
@@ -263,7 +260,6 @@ const accordionOpen = ref('')  // '' = closed
 const deletingIds = ref(new Set())
 const rowDeletingIds = ref(new Set())
 const programToDelete = ref(null)
-// kept for UI parity
 const deptToUnassign = ref(null)
 const editingProgram = ref(null)
 
@@ -271,7 +267,7 @@ const editingProgram = ref(null)
 const searchTerm = ref('')
 const searching = ref(false)
 
-/* departments dropdown */
+/* departments dropdown (built from program list) */
 const departments = ref([])        // [{id, department_name}]
 const loadingDepartments = ref(false)
 
@@ -285,25 +281,21 @@ const hasAnyFilter = computed(() => !!(searchTerm.value.trim() || filterDeptId.v
 
 /* -------- Helpers to normalize data shapes -------- */
 function buildDeptIndexFromPrograms(list) {
-  const map = new Map(deptIndex.value) // keep what we already know
+  const map = new Map(deptIndex.value)
   for (const p of list) {
     const d = p?.department
     if (d?.id) {
       const id = S(d.id)
-      if (!map.has(id)) {
-        map.set(id, { id, department_name: d.department_name, ...d })
-      }
+      if (!map.has(id)) map.set(id, { id, department_name: d.department_name, ...d })
     }
   }
   deptIndex.value = map
-  // refresh dropdown options (unique, sorted by name)
   const arr = Array.from(map.values())
     .sort((a,b) => (a.department_name||'').localeCompare(b.department_name||''))
   departments.value = arr
 }
 
 function normalizePrograms(list) {
-  // Make sure objects have consistent keys
   return (list || []).map(p => ({
     id: p.id,
     program_name: p.program_name,
@@ -311,7 +303,6 @@ function normalizePrograms(list) {
     duration_years: p.duration_years,
     department_id: p.department_id ?? p.department?.id ?? null,
     sub_department_id: p.sub_department_id ?? null,
-    // carry the nested dept if present (from list/filter endpoints)
     department: p.department ?? null,
   }))
 }
@@ -344,44 +335,31 @@ watch(searchTerm, () => {
 })
 onBeforeUnmount(() => clearTimeout(searchTimeout))
 
-/* -------- API calls -------- */
+/* -------- API calls (use token-aware `api`) -------- */
 async function apiListAllPrograms() {
-  const { data } = await axios.get(`${BASE}/managements/get_all_program`)
+  const { data } = await api.get('/managements/get_all_program')
   return normalizePrograms(data?.programs || [])
 }
-
 async function apiListProgramsByDepartment(deptId) {
-  const { data } = await axios.get(
-    `${BASE}/managements/get_program_by`,
-    { params: { department_id: deptId } }
-  )
+  const { data } = await api.get('/managements/get_program_by', { params: { department_id: deptId } })
   return normalizePrograms(data?.programs || [])
 }
-
 async function apiSearchPrograms(q) {
-  const { data } = await axios.get(
-    `${BASE}/managements/search_paginate_program`,
-    { params: { search: q } }
-  )
-  // search returns pagination wrapper { programs: { data: [...] } }
+  const { data } = await api.get('/managements/search_paginate_program', { params: { search: q } })
   const list = data?.programs?.data || []
   return normalizePrograms(list)
 }
-
 async function apiDeleteProgram(id) {
-  await axios.delete(`${BASE}/managements/remove_program/${id}`)
+  await api.delete(`/managements/remove_program/${id}`)
 }
 
 /* -------- Fetch + apply filters -------- */
 async function fetchCatalog(initial = false) {
-  // Always start by loading the "all programs" list (seeds deptIndex and dropdown)
   const list = await apiListAllPrograms()
   allPrograms.value = list
   programs.value = list
   buildDeptIndexFromPrograms(list)
   rebuildDepartmentsByProgram()
-
-  // Open first item on initial load
   if (initial) {
     accordionOpen.value = programs.value.length ? `program-${programs.value[0].id}` : ''
   }
@@ -390,27 +368,19 @@ async function fetchCatalog(initial = false) {
 async function applyFiltersToList() {
   const q = searchTerm.value.trim()
   const deptId = S(filterDeptId.value || '')
-
   searching.value = true
   try {
-    // 4 cases:
-    // 1) search + filter: search server, then client-filter by department_id
-    // 2) search only: search server
-    // 3) filter only: server filter endpoint
-    // 4) none: list all
     let list = []
     if (q && deptId) {
       list = await apiSearchPrograms(q)
       list = list.filter(p => S(p.department_id) === deptId)
-    } else if (q && !deptId) {
+    } else if (q) {
       list = await apiSearchPrograms(q)
-    } else if (!q && deptId) {
+    } else if (deptId) {
       list = await apiListProgramsByDepartment(deptId)
     } else {
       list = await apiListAllPrograms()
     }
-
-    // update indices, then UI maps
     buildDeptIndexFromPrograms(list)
     programs.value = list
     rebuildDepartmentsByProgram()
@@ -421,7 +391,7 @@ async function applyFiltersToList() {
   }
 }
 
-/* manual search button (optional, kept for parity) */
+/* manual search button (optional) */
 async function doSearch(){ await applyFiltersToList() }
 
 /* clear */
@@ -458,7 +428,7 @@ async function confirmDeleteProgram() {
   try {
     const set = new Set(deletingIds.value); set.add(id); deletingIds.value = set
     await apiDeleteProgram(id)
-    await applyFiltersToList() // keep current filters in place after delete
+    await applyFiltersToList()
   } catch (err) {
     alert(err?.response?.data?.message || err?.message || 'Delete failed. Check console for details.')
     console.error('❌ Program delete failed:', err)
@@ -475,7 +445,6 @@ function notifyUnassignUnsupported () {
 
 /* OPEN EDIT */
 async function openEditFor(p) {
-  // If you later expose a "get by id" endpoint, you can fetch it here.
   editingProgram.value = { ...p }
   openEdit.value = true
 }
@@ -494,9 +463,10 @@ async function onUpdated(){
 onMounted(async () => {
   loadingDepartments.value = true
   try {
-    await fetchCatalog(true) // initial load also seeds dropdown from server data
+    await fetchCatalog(true)
   } finally {
     loadingDepartments.value = false
   }
 })
 </script>
+

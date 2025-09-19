@@ -209,12 +209,8 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import axios from 'axios'
+import api from '@/stores/apis/axios'   // ✅ token-aware axios instance
 import { Trash2 } from 'lucide-vue-next'
-
-/** Bases: map these to your environments */
-const API_BASE =  (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
-const API_BASE_TABLES =  (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* ---------- props / emits ---------- */
 const props = defineProps({ program: { type: Object, required: true } })
@@ -242,10 +238,10 @@ const departments = ref([])
 const loadingDepartments = ref(false)
 
 /* ---------- subjects ---------- */
-const subjectsInProgram = ref([])   // GET get_all_subject_in_program/:id
+const subjectsInProgram = ref([])   // GET /managements/get_all_subject_in_program/:id
 const loadingSubjectsInProgram = ref(false)
 
-const allSubjects = ref([])         // GET get_all_subjects
+const allSubjects = ref([])         // GET /managements/get_all_subjects
 const loadingAllSubjects = ref(false)
 
 const subjectToAdd = ref('')
@@ -255,23 +251,23 @@ const subjectMessage = ref('')
 const subjectOk = ref(false)
 
 /* ---------- computed ---------- */
-const canSubmit = computed(() => {
-  return !!form.value.degree_level &&
-         Number(form.value.duration_years) >= 1 &&
-         !!form.value.department_id
-})
+const canSubmit = computed(() =>
+  !!form.value.degree_level &&
+  Number(form.value.duration_years) >= 1 &&
+  !!form.value.department_id
+)
 
 const availableSubjects = computed(() => {
   const present = new Set(subjectsInProgram.value.map(s => String(s.id)))
   return allSubjects.value.filter(s => !present.has(String(s.id)))
 })
 
-/* ---------- loaders ---------- */
+/* ---------- loaders (use token-aware api) ---------- */
 async function loadDepartments() {
   loadingDepartments.value = true
   try {
-    const r = await axios.get(`${API_BASE_TABLES}/managements/get_all_department`)
-    departments.value = Array.isArray(r?.data?.all_department) ? r.data.all_department : []
+    const { data } = await api.get('/managements/get_all_department')
+    departments.value = Array.isArray(data?.all_department) ? data.all_department : []
   } catch (e) {
     departments.value = []
     console.error('❌ Departments load failed:', e?.response?.data || e)
@@ -283,8 +279,8 @@ async function loadDepartments() {
 async function loadSubjectsInProgram(programId) {
   loadingSubjectsInProgram.value = true
   try {
-    const r = await axios.get(`${API_BASE}/managements/get_all_subject_in_program/${programId}`)
-    subjectsInProgram.value = Array.isArray(r?.data?.subjects) ? r.data.subjects : []
+    const { data } = await api.get(`/managements/get_all_subject_in_program/${programId}`)
+    subjectsInProgram.value = Array.isArray(data?.subjects) ? data.subjects : []
   } catch (e) {
     subjectsInProgram.value = []
     console.error('❌ Subjects in program load failed:', e?.response?.data || e)
@@ -296,8 +292,8 @@ async function loadSubjectsInProgram(programId) {
 async function loadAllSubjects() {
   loadingAllSubjects.value = true
   try {
-    const r = await axios.get(`${API_BASE}/managements/get_all_subjects`)
-    const arr = Array.isArray(r?.data?.subjects?.data) ? r.data.subjects.data : []
+    const { data } = await api.get('/managements/get_all_subjects')
+    const arr = Array.isArray(data?.subjects?.data) ? data.subjects.data : []
     allSubjects.value = arr.map(s => ({
       id: s.id,
       subject_name: s.subject_name || s.name || '',
@@ -323,14 +319,13 @@ async function addSubject() {
   const programId = props.program.id
 
   try {
-    const res = await axios.put(`${API_BASE}/managements/add_subject_to_program/${programId}`, {
+    const { data } = await api.put(`/managements/add_subject_to_program/${programId}`, {
       subject_id: Number(subjectToAdd.value)
     })
-    // optimistic update: use returned subject if available, else pull from allSubjects
-    const added = res?.data?.subject ||
+    const added = data?.subject ||
       allSubjects.value.find(s => String(s.id) === String(subjectToAdd.value))
+
     if (added) {
-      // avoid dupes
       if (!subjectsInProgram.value.some(s => String(s.id) === String(added.id))) {
         subjectsInProgram.value.push(added)
       }
@@ -360,17 +355,14 @@ async function removeSubject(subjectId) {
 
   try {
     // Try common patterns for "remove subject from program"
-    // 1) DELETE /managements/remove_subject_from_program/:programId with body {subject_id}
     try {
-      await axios.delete(`${API_BASE}/managements/remove_subject_from_program/${programId}`, {
+      await api.delete(`/managements/remove_subject_from_program/${programId}`, {
         data: { subject_id: Number(subjectId) }
       })
     } catch {
-      // 2) DELETE /managements/remove_subject_from_program/:programId/:subjectId
       try {
-        await axios.delete(`${API_BASE}/managements/remove_subject_from_program/${programId}/${subjectId}`)
+        await api.delete(`/managements/remove_subject_from_program/${programId}/${subjectId}`)
       } catch {
-        // If your API does not support subject removal yet, we fail clearly (do NOT call remove_program!)
         throw new Error('Remove-subject endpoint not available on the API.')
       }
     }
@@ -408,7 +400,7 @@ async function submit() {
       duration_years: Number(form.value.duration_years),
       department_id: Number(form.value.department_id)
     }
-    await axios.put(`${API_BASE}/managements/update_program/${props.program.id}`, payload)
+    await api.put(`/managements/update_program/${props.program.id}`, payload)
     emit('success', { ...payload, id: props.program.id })
   } catch (err) {
     const data = err?.response?.data
@@ -428,7 +420,6 @@ watch(
   () => props.program,
   async (p) => {
     if (!p) return
-    // Fill from the listing shape you showed
     form.value.program_code   = p.program_code || p.code || ''
     form.value.program_name   = p.program_name || p.name || ''
     form.value.degree_level   = p.degree_level || ''

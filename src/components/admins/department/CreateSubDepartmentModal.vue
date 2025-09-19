@@ -68,7 +68,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch } from 'vue'
-import axios from 'axios'
+import api from '@/stores/apis/axios' // ✅ token-aware axios instance
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -77,9 +77,6 @@ const props = defineProps({
   subDepartment: { type: Object, default: null },
 })
 const emit = defineEmits(['update:modelValue','saved'])
-
-/* ===== API base (match Subject pattern) ===== */
-const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 const saving = ref(false)
 const errors = reactive({ name: '' })
@@ -112,19 +109,20 @@ async function onSave(){
   saving.value = true
   try{
     if (props.mode === 'create'){
-      await axios.post(`${BASE}/managements/create_sub_department`, {
+      await api.post('/managements/create_sub_department', {
         name: form.name,
         department_id: departmentId.value,
         description: form.description || '',
       })
     } else {
-      await axios.put(`${BASE}/managements/update_sub_department/${form.id}`, {
+      await api.put(`/managements/update_sub_department/${form.id}`, {
         name: form.name,
         department_id: departmentId.value,
         description: form.description || '',
       })
     }
-    emit('saved'); onClose()
+    emit('saved')
+    onClose()
   }catch(e){
     alert(e?.response?.data?.message || e?.message || 'Operation failed')
   }finally{

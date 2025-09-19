@@ -188,29 +188,22 @@
 
 <script setup>
 import { ref, watch, computed, onMounted } from 'vue'
-import axios from 'axios'
+import api from '@/stores/apis/axios'
 import { X, Info, ChevronDown } from 'lucide-vue-next'
-
-/* API bases */
-const BASE  = (import.meta.env.VITE_API_BASE_URL      || '{{base_url}}').replace(/\/+$/, '')
-
 
 /* Props/emit */
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
   subject: { type: Object, default: () => ({}) }
 })
-const emit = defineEmits(['update:modelValue', 'close', 'edit'])
+const emit = defineEmits(['update:modelValue', 'close', 'edit', 'updated'])
 
 /* deep clone */
 const clone = (v) => { try { return JSON.parse(JSON.stringify(v ?? {})) } catch { return { ...(v || {}) } } }
 
 /* normalize incoming subject */
 function normalize(s) {
-  const nOr0 = (v) => {
-    const n = Number(v)
-    return Number.isFinite(n) ? n : 0
-  }
+  const nOr0 = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0 }
   return {
     id: s.id,
     subject_code: s.subject_code ?? s.subjectCode ?? s.code ?? s.course_code ?? '',
@@ -235,10 +228,15 @@ const normalizeTeacher = (t = {}) => ({
 const view = ref(normalize(props.subject))
 const teachers = ref(Array.isArray(props.subject?.teachers) ? props.subject.teachers.map(normalizeTeacher) : [])
 
-/* keep view/teachers in sync */
+/* ⚠️ Merge instead of replace so local additions don't get wiped by a stale parent prop */
 watch(() => props.subject, (v) => {
   view.value = normalize(v || {})
-  teachers.value = Array.isArray(v?.teachers) ? v.teachers.map(normalizeTeacher) : []
+  const incoming = Array.isArray(v?.teachers) ? v.teachers.map(normalizeTeacher) : null
+  if (incoming) {
+    const map = new Map(teachers.value.map(t => [String(t.id), t]))
+    for (const t of incoming) map.set(String(t.id), t)
+    teachers.value = Array.from(map.values())
+  }
 }, { immediate: true })
 
 watch(() => props.modelValue, (open) => {
@@ -252,7 +250,7 @@ watch(() => props.modelValue, (open) => {
   }
 })
 
-/* departments/programs (via BASE2) */
+/* departments/programs */
 const departments = ref([])   // {id,name}
 const programs = ref([])      // {id,name}
 const deptMap = ref(new Map())
@@ -260,7 +258,7 @@ const programMap = ref(new Map())
 
 async function fetchDepartments () {
   try {
-    const { data } = await axios.get(`${BASE}/managements/get_all_department`)
+    const { data } = await api.get('/managements/get_all_department')
     const list = Array.isArray(data?.all_department) ? data.all_department : []
     departments.value = list.map(d => ({ id: d.id, name: d.department_name }))
     deptMap.value = new Map(departments.value.map(d => [String(d.id), d]))
@@ -272,7 +270,7 @@ async function fetchDepartments () {
 }
 async function fetchPrograms () {
   try {
-    const { data } = await axios.get(`${BASE}/managements/get_all_program`)
+    const { data } = await api.get('/managements/get_all_program')
     const list = Array.isArray(data?.programs) ? data.programs : []
     programs.value = list.map(p => ({ id: p.id, name: p.program_name }))
     programMap.value = new Map(programs.value.map(p => [String(p.id), p]))
@@ -297,7 +295,7 @@ const loadingStaffs = ref(false)
 async function fetchStaffs () {
   loadingStaffs.value = true
   try {
-    const { data } = await axios.get(`${BASE}/users/get_all_staff`)
+    const { data } = await api.get('/users/get_all_staff')
     const list = Array.isArray(data?.staffs) ? data.staffs : []
     staffs.value = list.map(u => ({ id: u.id, name: u.name, email: u.email, roles: u.roles || [] }))
   } catch (e) {
@@ -323,9 +321,9 @@ async function assignTeacher () {
   assignError.value = ''
   assigning.value = true
   try {
-    const url = `${BASE}/managements/assign_teacher_subject/${view.value.id}`
-    const payload = { user_id: Number(selectedStaffId.value) }
-    const { data } = await axios.put(url, payload)
+    const { data } = await api.put(`/managements/assign_teacher_subject/${view.value.id}`, {
+      user_id: Number(selectedStaffId.value)
+    })
 
     const newTeacher = data?.assigned_user ? normalizeTeacher(data.assigned_user) : null
     if (newTeacher) {
@@ -336,7 +334,13 @@ async function assignTeacher () {
     }
 
     if (data?.subject) {
-      view.value = normalize({ ...view.value, ...data.subject })
+      const merged = normalize({ ...view.value, ...data.subject })
+      view.value = merged
+      // emit including the latest teachers so parent list doesn't overwrite us with a stale copy
+      emit('updated', { ...merged, teachers: teachers.value.map(t => ({ ...t })) })
+    } else {
+      // still emit with updated teachers so parent can refresh immediately
+      emit('updated', { ...view.value, teachers: teachers.value.map(t => ({ ...t })) })
     }
 
     selectedStaffId.value = ''
@@ -371,6 +375,7 @@ onMounted(() => {
   fetchStaffs()
 })
 </script>
+
 
 <style scoped>
 .fade-enter-active, .fade-leave-active { transition: opacity .15s ease }
