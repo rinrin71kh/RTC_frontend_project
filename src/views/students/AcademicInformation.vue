@@ -14,7 +14,7 @@
     </div>
 
     <!-- Semester 1 -->
-    <h2 class="font-bold mb-2">Semester 1</h2>
+    <h2 class="font-bold mb-2">Semester 1</h2> 
     <div
       v-if="academicData[selectedYear]"
       class="mb-6 bg-white rounded-xl shadow-lg text-center overflow-hidden"

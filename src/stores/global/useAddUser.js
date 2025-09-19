@@ -35,6 +35,7 @@ function defaultsFor(type) {
       branch: 'Battambang',
       origin: 'Local',
       grade: 'A',
+      start_year: new Date().getFullYear(), // Add start_year field
       is_radie: false,
     }
   }
