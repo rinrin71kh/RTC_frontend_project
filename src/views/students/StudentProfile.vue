@@ -16,9 +16,9 @@
       <div v-else>
         <!-- Header Section -->
         <div class="flex items-center gap-6 mb-8">
-          <div class="w-32 h-32 rounded-full overflow-hidden bg-blue-500 flex-shrink-0">
+          <div class="w-32 h-32 rounded-full overflow-hidden flex-shrink-0">
             <img 
-              :src="profile.photo || 'https://via.placeholder.com/150'" 
+              :src="profile.photo ? `https://ccunlms.com/api_smis_hospital/storage/${profile.photo}` : 'https://via.placeholder.com/150'"
               alt="Profile picture" 
               class="w-full h-full object-cover"
             />

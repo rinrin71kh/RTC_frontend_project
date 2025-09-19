@@ -10,7 +10,7 @@
       <!-- Add Leave Button -->
       <button
         @click="showForm = true"
-        class="bg-blue-600 text-white px-4 py-2 rounded-lg shadow hover:bg-blue-500 transition"
+        class="bg-blue-500 text-white px-4 py-2 rounded-lg shadow hover:bg-blue-500 transition"
       >
         + Add Leave Request
       </button>
@@ -29,7 +29,7 @@
     >
       <LeaveRequestForm
         @close="showForm = false"
-        @submit="handleNewLeave"
+        @submit="handleNewLeave" 
       />
     </div>
   </div>
