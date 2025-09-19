@@ -191,6 +191,7 @@ import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import CreateSubDepartmentModal from './CreateSubDepartmentModal.vue'
 import { Eye, Pencil, Trash2 } from 'lucide-vue-next'
+
 /* Props / Emits */
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -202,19 +203,31 @@ const emit = defineEmits(['update:modelValue', 'saved'])
 const route = useRoute()
 const router = useRouter()
 
-/* Base URL helpers */
+/* ------- Base URL helpers (fixed to avoid `/https:/…` on deploy) ------- */
 const DEFAULT_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
+
 function resolveBase(val, fb = DEFAULT_BASE) {
   if (!val) return fb
   const s = String(val).trim()
-  if (s.startsWith('{{') && s.endsWith('}}')) return fb
-  return s.replace(/\/+$/,'')
+  return (s.startsWith('{{') && s.endsWith('}}')) ? fb : s.replace(/\/+$/, '')
 }
+
+/** Safe join that supports absolute (https://domain/...) and relative (/api) bases */
 function joinUrl(base, path) {
   const b = resolveBase(base)
-  const p = path.startsWith('/') ? path.slice(1) : path
-  return `/${[b.replace(/^\//,''), p].filter(Boolean).join('/')}`.replace(/\/{2,}/g,'/')
+  const p = String(path || '')
+
+  // Absolute base -> use URL to avoid bad concatenations
+  if (/^https?:\/\//i.test(b)) {
+    const root = b.endsWith('/') ? b : b + '/'
+    const rel  = p.replace(/^\//, '')
+    return new URL(rel, root).toString()
+  }
+  // Relative base (e.g., /api) -> simple concat without double slashes
+  const sep = b.endsWith('/') ? '' : '/'
+  return `${b}${sep}${p.replace(/^\//, '')}`
 }
+
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* Local state */
@@ -384,7 +397,6 @@ async function saveDepartment(){
 /* Build a stable payload for the listing to patch row */
 function buildEmitPayload(d, hodOptions, selectedHodId) {
   if (!d) return null
-  // prefer server-provided head_of_department; if absent but we have a selected id, synthesize label
   const fallbackLabel = (() => {
     const opt = hodOptions.find(h => String(h.value) === String(selectedHodId))
     return opt?.label || (selectedHodId ? `User ${selectedHodId}` : 'Not Assigned')
@@ -474,6 +486,7 @@ function onKey(e){ if (e.key === 'Escape') (editMode.value ? cancelEdit() : onCl
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
+
 
 <style scoped>
 .fade-enter-active, .fade-leave-active { transition: opacity .2s; }

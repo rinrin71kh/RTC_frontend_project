@@ -94,16 +94,29 @@ const emit = defineEmits(['update:modelValue','saved'])
 
 /* -------- Base URL helpers (no localhost here) -------- */
 const DEFAULT_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
+
 function resolveBase(val, fb = DEFAULT_BASE) {
   if (!val) return fb
   const s = String(val).trim()
-  return (s.startsWith('{{') && s.endsWith('}}')) ? fb : s.replace(/\/+$/,'')
+  return (s.startsWith('{{') && s.endsWith('}}')) ? fb : s.replace(/\/+$/, '')
 }
+
+/** Safe join that works for absolute (https://…) and relative (/api) bases */
 function joinUrl(base, path) {
   const b = resolveBase(base)
-  const p = path.startsWith('/') ? path.slice(1) : path
-  return `/${[b.replace(/^\//,''), p].filter(Boolean).join('/')}`.replace(/\/{2,}/g,'/')
+  const p = String(path || '')
+
+  // Absolute base -> use URL to avoid `/https:/…`
+  if (/^https?:\/\//i.test(b)) {
+    const root = b.endsWith('/') ? b : b + '/'
+    const rel  = p.replace(/^\//, '')
+    return new URL(rel, root).toString()
+  }
+  // Relative base (e.g., /api) -> simple concat
+  const sep = b.endsWith('/') ? '' : '/'
+  return `${b}${sep}${p.replace(/^\//, '')}`
 }
+
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* -------- State -------- */
@@ -170,7 +183,6 @@ async function onSave(){
   if (errors.name) return
 
   if (!changedCore.value && !changedHod.value) {
-    // Nothing changed — just close
     emit('update:modelValue', false)
     return
   }
@@ -187,10 +199,9 @@ async function onSave(){
           description    : form.description || '',
         })
       } catch (e) {
-        // Handle validation nicely (e.g., "department name already taken")
         const msg = e?.response?.data?.message || e?.message || 'Update failed'
         const fieldErr =
-          e?.response?.data?.errors?.department_name?.[0] || // Laravel-style
+          e?.response?.data?.errors?.department_name?.[0] ||
           (msg && /name/i.test(msg) ? msg : '')
 
         if (fieldErr) errors.name = fieldErr
@@ -233,6 +244,7 @@ function onKey(e){ if (e.key === 'Escape') onClose() }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
+
 
 <style scoped>
 .fade-enter-active, .fade-leave-active { transition: opacity .2s }

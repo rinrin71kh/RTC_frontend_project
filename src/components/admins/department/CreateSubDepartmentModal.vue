@@ -80,8 +80,29 @@ const emit = defineEmits(['update:modelValue','saved'])
 
 /* Base URLs (create uses base_url2, update uses base_url) */
 const DEFAULT_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
-function resolveBase(val, fb=DEFAULT_BASE){ if(!val) return fb; const s=String(val).trim(); return (s.startsWith('{{')&&s.endsWith('}}'))?fb:s.replace(/\/+$/,'') }
-function joinUrl(base, path){ const b=resolveBase(base); const p=path.startsWith('/')?path.slice(1):path; return `/${[b.replace(/^\//,''),p].filter(Boolean).join('/')}`.replace(/\/{2,}/g,'/') }
+
+function resolveBase(val, fb = DEFAULT_BASE) {
+  if (!val) return fb
+  const s = String(val).trim()
+  return (s.startsWith('{{') && s.endsWith('}}')) ? fb : s.replace(/\/+$/, '')
+}
+
+/** Safe join that never turns absolute bases into /https:/… */
+function joinUrl(base, path) {
+  const b = resolveBase(base)
+  const p = String(path || '')
+
+  // Absolute base
+  if (/^https?:\/\//i.test(b)) {
+    const root = b.endsWith('/') ? b : b + '/'
+    const rel  = p.replace(/^\//, '')
+    return new URL(rel, root).toString()
+  }
+  // Relative base (e.g., /api)
+  const sep = b.endsWith('/') ? '' : '/'
+  return `${b}${sep}${p.replace(/^\//, '')}`
+}
+
 const API_BASE  = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 const API_BASE2 = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
@@ -90,7 +111,13 @@ const errors = reactive({ name: '' })
 const form = reactive({ id:null, name:'', description:'' })
 
 const isEditing = computed(() => props.mode === 'create' || props.mode === 'edit')
-const modeTitle = computed(() => props.mode === 'create' ? 'Create Sub-Department' : props.mode === 'edit' ? 'Edit Sub-Department' : 'Sub-Department Details')
+const modeTitle = computed(() =>
+  props.mode === 'create'
+    ? 'Create Sub-Department'
+    : props.mode === 'edit'
+      ? 'Edit Sub-Department'
+      : 'Sub-Department Details'
+)
 const departmentId = computed(() => props.department?.id ?? null)
 
 function hydrate(){
@@ -110,17 +137,23 @@ async function onSave(){
   saving.value = true
   try{
     if (props.mode === 'create'){
-      await axios.post(joinUrl(API_BASE2, '/managements/create_sub_department'), {
-        name: form.name,
-        department_id: departmentId.value,
-        description: form.description || '',
-      })
+      await axios.post(
+        joinUrl(API_BASE2, '/managements/create_sub_department'),
+        {
+          name: form.name,
+          department_id: departmentId.value,
+          description: form.description || '',
+        }
+      )
     } else {
-      await axios.put(joinUrl(API_BASE, `/managements/update_sub_department/${form.id}`), {
-        name: form.name,
-        department_id: departmentId.value,
-        description: form.description || '',
-      })
+      await axios.put(
+        joinUrl(API_BASE, `/managements/update_sub_department/${form.id}`),
+        {
+          name: form.name,
+          department_id: departmentId.value,
+          description: form.description || '',
+        }
+      )
     }
     emit('saved'); onClose()
   }catch(e){
@@ -131,6 +164,7 @@ async function onSave(){
 watch(() => props.modelValue, (open) => { if (open) hydrate() })
 watch(() => props.subDepartment?.id, () => { if (props.modelValue) hydrate() })
 </script>
+
 
 <style scoped>
 .fade-enter-active,.fade-leave-active{transition:opacity .2s}

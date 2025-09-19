@@ -168,22 +168,35 @@ import AddDepartmentModal from '@/components/admins/department/AddDepartmentModa
 import ViewDepartmentModal from '@/components/admins/department/ViewDepartmentModal.vue'
 import EditDepartmentModal from '@/components/admins/department/EditDepartmentModal.vue'
 
-/* ======================= Base URLs (robust defaults) ======================= */
+/* ======================= Base URLs (robust + SAFE join) ======================= */
 const DEFAULT_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
+
 function resolveBase(val, fallback = DEFAULT_BASE) {
   if (!val) return fallback
   const s = String(val).trim()
   if (s.startsWith('{{') && s.endsWith('}}')) return fallback
   return s.replace(/\/+$/,'')
 }
+
+/** Safe join that preserves protocols and works with absolute or relative bases. */
 function joinUrl(base, path) {
   const b = resolveBase(base)
-  const p = path.startsWith('/') ? path.slice(1) : path
-  return `/${[b.replace(/^\//,''), p].filter(Boolean).join('/')}`.replace(/\/{2,}/g,'/')
+  const p = String(path || '')
+
+  // Absolute API base (e.g., "https://ccunlms.com/api_smis_hospital/api")
+  if (/^https?:\/\//i.test(b)) {
+    const rel = p.replace(/^\//, '')       // make relative before URL()
+    const root = b.endsWith('/') ? b : b + '/'
+    return new URL(rel, root).toString()   // -> "https://…/managements/…"
+  }
+
+  // Relative base (e.g., "/api")
+  const sep = b.endsWith('/') ? '' : '/'
+  return `${b}${sep}${p.replace(/^\//, '')}` // -> "/api/managements/…"
 }
 
 const API_BASE  = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '') // search + delete
-const API_BASE2 = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')    // list-all
+const API_BASE2 = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '') // list-all
 
 /* ======================= Router ======================= */
 const route = useRoute()
@@ -232,7 +245,7 @@ function toRow(it) {
     description: it.description ?? '',
     programId: it.programId ?? null,
     headId: it.department_head_id ?? it.headId ?? null,
-    __program: '—',                                  // no program from these endpoints
+    __program: '—',
     __hod: it.head_of_department ?? 'Not Assigned',
     __status: 'Active',
     active: true,
@@ -247,7 +260,6 @@ async function loadAll() {
   const url = joinUrl(API_BASE2, '/managements/get_all_department')
   try {
     const { data } = await axios.get(url)
-    // expected: { message, all_department: [...] }
     const arr = Array.isArray(data?.all_department) ? data.all_department : []
     raw.value = arr.map(toRow)
     if (!raw.value.length) error.value = 'No departments found.'
@@ -266,8 +278,6 @@ async function loadSearch(q) {
   const url = joinUrl(API_BASE, '/managements/search_department')
   try {
     const { data } = await axios.get(url, { params: { search: q } })
-    // expected shape from you:
-    // { message, departments: { data: [...], ...paginate } }
     const arr = Array.isArray(data?.departments?.data) ? data.departments.data : []
     raw.value = arr.map(toRow)
     if (!raw.value.length) error.value = `No results for "${q}".`
@@ -394,15 +404,13 @@ function handleViewSaved(payload) {
       name: payload.name ?? curr.name,
       description: payload.description ?? curr.description,
       headId: payload.department_head_id ?? curr.headId,
-      __hod: payload.head_of_department || curr.__hod, // keep as object for {{ d.__hod.name }}
+      __hod: payload.head_of_department || curr.__hod,
       _raw: { ...curr._raw, ...payload },
     }
   } else {
-    // if not found (e.g., came from search), just reload
     load()
   }
 }
-
 
 /* ======================= Misc ======================= */
 const openChip = ref(null)
@@ -413,6 +421,7 @@ function handleClickOutside(e) {
 onMounted(() => document.addEventListener('click', handleClickOutside, true))
 onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside, true))
 </script>
+
 
 <style scoped>
 .no-scrollbar::-webkit-scrollbar { display: none; }
