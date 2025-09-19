@@ -17,6 +17,32 @@ function resolveUserId(target) {
   return target ?? null;
 }
 
+// --- helpers to ensure start_year is present ---
+function toYear(v) {
+  if (v === undefined || v === null) return null;
+  const m = String(v).match(/\b(19|20)\d{2}\b/);
+  const y = m ? parseInt(m[0], 10) : null;
+  return Number.isFinite(y) ? y : null;
+}
+
+function inferStartYear(s) {
+  // Try several sources in order
+  const candidates = [
+    s?.start_year,                 // exact field if present
+    s?.startYear,                  // camelCase variant
+    s?.current_program?.start_year,
+    s?.current_program?.year_started,
+    s?.academic_year,              // "2024-2025" or "2025"
+    s?.bac_from,                   // sometimes a single year
+  ];
+  for (const c of candidates) {
+    const y = toYear(c);
+    if (y) return y;
+  }
+  // Last-resort default: current academic intake (this year)
+  return new Date().getFullYear();
+}
+
 const normBool = (v) => v === true || v === 1 || v === "1" || v === "true";
 
 /**
@@ -82,11 +108,13 @@ function buildRegisterPayload(s) {
     guardian_name: String(s?.guardian_name || "").trim() || null,
     guardian_phone: String(s?.guardian_phone || "").trim() || null,
     place_of_birth: String(s?.place_of_birth || "").trim() || null,
+    start_year: inferStartYear(s),
 
     // fixed keys expected by backend
     id_prefix: "e",
-    role_key: "Student",
+    role_key: (s?.role_key?.toString().toLowerCase() === "student") ? "Student" : "Student",
   };
+  console.log("  - start_year:", payload.start_year);
 
   // Validate required fields
   if (!payload.name) {
