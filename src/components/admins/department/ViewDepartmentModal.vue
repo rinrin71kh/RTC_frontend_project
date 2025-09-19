@@ -188,7 +188,7 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import axios from 'axios'
+import api from '@/stores/apis/axios'          // ✅ token-aware axios
 import CreateSubDepartmentModal from './CreateSubDepartmentModal.vue'
 import { Eye, Pencil, Trash2 } from 'lucide-vue-next'
 
@@ -202,9 +202,6 @@ const emit = defineEmits(['update:modelValue', 'saved'])
 /* Router */
 const route = useRoute()
 const router = useRouter()
-
-/* ===== API base (match Subject component style) ===== */
-const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* Local state */
 const editMode = ref(false)
@@ -329,10 +326,10 @@ async function saveDepartment(){
     // 1) Core fields (only if changed)
     if (changedCore.value) {
       try {
-        await axios.put(
-          `${BASE}/managements/update_department/${form.id}`,
-          { department_name: form.name, description: form.description || '' }
-        )
+        await api.put(`/managements/update_department/${form.id}`, {
+          department_name: form.name,
+          description: form.description || ''
+        })
       } catch (e) {
         const msg = e?.response?.data?.message || e?.message || 'Update failed'
         const fieldErr =
@@ -348,7 +345,7 @@ async function saveDepartment(){
     // 2) HOD (only if changed & provided) — unassign not supported
     if (changedHod.value && form.hodUserId) {
       try {
-        await axios.post(`${BASE}/managements/assign_head/${form.id}`, { user_id: Number(form.hodUserId) })
+        await api.post(`/managements/assign_head/${form.id}`, { user_id: Number(form.hodUserId) })
       } catch (e) {
         warnings.push(e?.response?.data?.message || e?.message || 'Failed to assign head')
       }
@@ -393,13 +390,13 @@ function buildEmitPayload(d, hodOptions, selectedHodId) {
 }
 
 /* ---- Data loading ---- */
-function normalizeDetail(api) {
+function normalizeDetail(apiRow) {
   return {
-    id: api?.id ?? null,
-    name: api?.department_name ?? '',
-    description: api?.description ?? '',
-    department_head_id: api?.department_head_id ?? null,
-    head_of_department: api?.head_of_department ?? null,
+    id: apiRow?.id ?? null,
+    name: apiRow?.department_name ?? '',
+    description: apiRow?.description ?? '',
+    department_head_id: apiRow?.department_head_id ?? null,
+    head_of_department: apiRow?.head_of_department ?? null,
   }
 }
 function decorateSub(rows){
@@ -414,7 +411,7 @@ function decorateSub(rows){
 async function fetchDepartmentDetail(id){
   if (!id) { detail.value = null; subDepts.value = []; return }
   try {
-    const { data } = await axios.get(`${BASE}/managements/get_department_detail/${id}`)
+    const { data } = await api.get(`/managements/get_department_detail/${id}`)
     const d = normalizeDetail(data?.department)
     detail.value = d
     subDepts.value = decorateSub(data?.department?.sub_departments || [])
@@ -427,7 +424,7 @@ async function fetchDepartmentDetail(id){
 async function ensureHodsLoaded(){
   if (hods.value.length) return
   try {
-    const { data } = await axios.get(`${BASE}/users/get_all_head`)
+    const { data } = await api.get('/users/get_all_head')
     const users = Array.isArray(data?.users) ? data.users : []
     hods.value = users.map(u => ({ value: String(u.id), label: u.name || `User ${u.id}` }))
   } catch (e) {
@@ -443,7 +440,7 @@ async function doDelete(){
   if (!row?.id) return
   deleting.value = true
   try {
-    await axios.delete(`${BASE}/managements/delete_sub_department/${row.id}`)
+    await api.delete(`/managements/delete_sub_department/${row.id}`)
     subDepts.value = subDepts.value.filter(r => r.id !== row.id)
     confirming.value = false
   } catch (e) {
@@ -454,7 +451,10 @@ async function doDelete(){
 }
 
 /* Open/close + react to department change */
-watch(() => props.modelValue, (open) => { if (open) fetchDepartmentDetail(props.department?.id ?? route.params.deptId); else editMode.value = false })
+watch(() => props.modelValue, (open) => {
+  if (open) fetchDepartmentDetail(props.department?.id ?? route.params.deptId)
+  else editMode.value = false
+})
 watch(() => props.department?.id, () => { if (props.modelValue) fetchDepartmentDetail(props.department?.id) })
 
 /* ESC to close (only parent) */
@@ -462,7 +462,6 @@ function onKey(e){ if (e.key === 'Escape') (editMode.value ? cancelEdit() : onCl
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
-
 
 
 <style scoped>
