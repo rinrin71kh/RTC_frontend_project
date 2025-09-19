@@ -161,15 +161,12 @@
 <script setup>
 import { ref, computed, watch, watchEffect, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import axios from 'axios'
+import api from '@/stores/apis/axios'            // ✅ token-aware axios instance
 import { Plus, Download, Search, Eye, X, Trash2 } from 'lucide-vue-next'
 import Pagination from '@/components/features/Pagination.vue'
 import AddDepartmentModal from '@/components/admins/department/AddDepartmentModal.vue'
 import ViewDepartmentModal from '@/components/admins/department/ViewDepartmentModal.vue'
 import EditDepartmentModal from '@/components/admins/department/EditDepartmentModal.vue'
-
-/* ===== API base (match Subject script style) ===== */
-const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* ======================= Router ======================= */
 const route = useRoute()
@@ -231,7 +228,7 @@ async function loadAll() {
   loading.value = true
   error.value = null
   try {
-    const { data } = await axios.get(`${BASE}/managements/get_all_department`)
+    const { data } = await api.get('/managements/get_all_department')
     const arr = Array.isArray(data?.all_department) ? data.all_department : []
     raw.value = arr.map(toRow)
     if (!raw.value.length) error.value = 'No departments found.'
@@ -248,7 +245,7 @@ async function loadSearch(q) {
   loading.value = true
   error.value = null
   try {
-    const { data } = await axios.get(`${BASE}/managements/search_department`, { params: { search: q } })
+    const { data } = await api.get('/managements/search_department', { params: { search: q } })
     const arr = Array.isArray(data?.departments?.data) ? data.departments.data : []
     raw.value = arr.map(toRow)
     if (!raw.value.length) error.value = `No results for "${q}".`
@@ -312,7 +309,7 @@ async function confirmDelete() {
   error.value = null
 
   try {
-    await axios.delete(`${BASE}/managements/delete_department/${d.id}`)
+    await api.delete(`/managements/delete_department/${d.id}`)
     raw.value = raw.value.filter(row => row.id !== d.id)
     selectedIds.value = selectedIds.value.filter(id => id !== d.id)
     closeDeleteDialog()
