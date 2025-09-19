@@ -199,12 +199,9 @@
 
 <script setup>
 import { ref, reactive, onMounted, h, defineComponent, watch } from 'vue'
-import axios from 'axios'
+import api from '@/stores/apis/axios' // ✅ token-aware axios instance (adds Authorization)
 import { Input } from '@/components/ui/input'
-import { Plus, X, ChevronRight ,Trash2} from 'lucide-vue-next'
-
-/** Bases */
-const BASE  = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
+import { Plus, X, ChevronRight, Trash2 } from 'lucide-vue-next'
 
 const DEGREE_OPTIONS = ['Bachelor', 'High Bachelor', 'Master', 'PhD']
 
@@ -232,6 +229,7 @@ const PickerTable = defineComponent({
             ...(props.rows.length
               ? props.rows.map((r, i) =>
                   h('tr', { class: 'border-t', key: i }, [
+                    // Subject select
                     h('td', { class: 'px-3 py-2' }, [
                       h('select', {
                         class: 'w-full border rounded px-2 py-2 bg-white focus:ring-2 focus:ring-black',
@@ -242,29 +240,22 @@ const PickerTable = defineComponent({
                         ...props.subjects.map(s => h('option', { key: s.id, value: s.id }, s.nameWithCode || s.name))
                       ]),
                     ]),
+                    // Credit + Hour (readonly)
                     h('td', { class: 'px-3 py-2' }, r.credit ?? ''),
                     h('td', { class: 'px-3 py-2' }, r.hour ?? ''),
-                   h('td', { class: 'px-3 py-2 text-right' }, [
-                  h(
-                    'td',
-                    { class: 'px-3 py-2' }, // <-- removed text-right
-                    [
+                    // Action
+                    h('td', { class: 'px-3 py-2' }, [
                       h(
                         'button',
                         {
                           type: 'button',
-                          class:
-                            'inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors',
+                          class: 'inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors',
                           title: 'Remove',
                           onClick: (e) => { e.stopPropagation?.(); emit('remove', i) }
                         },
                         [ h(Trash2, { class: 'h-4 w-4' }) ]
                       )
-                    ]
-                  )
-
-                ])
-
+                    ]),
                   ])
                 )
               : [ h('tr', { key: 'empty' }, [ h('td', { class: 'px-3 py-3 text-center text-gray-500 italic', colSpan: 4 }, 'No subjects') ]) ]
@@ -318,7 +309,7 @@ function addSemester() {
   semesters.value.push({
     _key: uid(),
     expanded: true,
-    semester_number: semesters.value.length + 1,        // auto number
+    semester_number: semesters.value.length + 1,
     semester_key: `Semester ${semesters.value.length + 1}`,
     start_date: '',
     end_date: '',
@@ -355,12 +346,12 @@ function onSubjectPicked(sem, { index, value }) {
   }
 }
 
-/* ---------- fetchers ---------- */
+/* ---------- fetchers (use token-aware `api`) ---------- */
 async function fetchDepartments() {
   loadingDepartments.value = true
   try {
-    const res = await axios.get(`${BASE}/managements/get_all_department`)
-    departments.value = Array.isArray(res?.data?.all_department) ? res.data.all_department : []
+    const { data } = await api.get('/managements/get_all_department')
+    departments.value = Array.isArray(data?.all_department) ? data.all_department : []
   } catch (e) {
     departments.value = []
     console.error('❌ Departments load failed:', e?.response?.data || e)
@@ -372,8 +363,8 @@ async function fetchDepartments() {
 async function fetchSubjects() {
   loadingSubjects.value = true
   try {
-    const r = await axios.get(`${BASE}/managements/get_all_subjects`)
-    const arr = Array.isArray(r?.data?.subjects?.data) ? r.data.subjects.data : []
+    const { data } = await api.get('/managements/get_all_subjects')
+    const arr = Array.isArray(data?.subjects?.data) ? data.subjects.data : []
     subjectOptions.value = arr.map(s => ({
       id: s.id,
       name: s.subject_name || s.name || '',
@@ -389,7 +380,7 @@ async function fetchSubjects() {
   }
 }
 
-/* ---------- submit flow ---------- */
+/* ---------- submit flow (use token-aware `api`) ---------- */
 async function createProgram() {
   deptError.value = ''
   degreeError.value = ''
@@ -399,7 +390,7 @@ async function createProgram() {
 
   saving.value = true
   try {
-    // 1) Create Program ({{base_url2}})
+    // 1) Create Program
     const payloadProgram = {
       program_name: program.name?.trim() || null,
       degree_level: degreeLevel.value,
@@ -407,12 +398,12 @@ async function createProgram() {
       department_id: Number(departmentId.value),
       sub_department_id: null
     }
-    const createRes     = await axios.post(`${BASE}/managements/create_new_program`, payloadProgram)
+    const createRes = await api.post('/managements/create_new_program', payloadProgram)
     const createdProgram = createRes?.data?.program
-    const programId      = Number(createdProgram?.id)
+    const programId = Number(createdProgram?.id)
     if (!programId) throw new Error('Program was not created.')
 
-    // 2) Create Semesters ({{base_url}})
+    // 2) Create Semesters
     for (const sem of semesters.value) {
       if (!sem.start_date || !sem.end_date) continue
       const semPayload = {
@@ -423,26 +414,22 @@ async function createProgram() {
         end_date: sem.end_date
       }
       try {
-        await axios.post(`${BASE}/managements/create_new_semester_program`, semPayload)
+        await api.post('/managements/create_new_semester_program', semPayload)
       } catch (e) {
         console.error('❌ Create semester failed:', e?.response?.data || e)
       }
     }
 
-    // 3) Attach **subjects to the PROGRAM** (so they appear in edit)
-    //    Collect from all semester rows, remove duplicates, then PUT once per subject.
+    // 3) Attach subjects to the program
     const uniqueSubjectIds = Array.from(
       new Set(
         semesters.value.flatMap(s => s.rows.map(r => Number(r.subjectId)))
           .filter(n => Number.isFinite(n) && n > 0)
       )
     )
-
     for (const sid of uniqueSubjectIds) {
       try {
-        await axios.put(`${BASE}/managements/add_subject_to_program/${programId}`, {
-          subject_id: sid
-        })
+        await api.put(`/managements/add_subject_to_program/${programId}`, { subject_id: sid })
       } catch (e) {
         console.error(`⚠️ Attach subject ${sid} failed:`, e?.response?.data || e)
       }
@@ -475,3 +462,4 @@ function uid() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 </script>
+
