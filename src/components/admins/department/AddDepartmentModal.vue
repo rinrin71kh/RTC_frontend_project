@@ -146,21 +146,8 @@ import axios from 'axios'
 const props = defineProps({ modelValue: { type: Boolean, default: false } })
 const emit = defineEmits(['update:modelValue', 'saved'])
 
-/* ---------------- Base URLs helpers ---------------- */
-const DEFAULT_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
-function resolveBase(val, fallback = DEFAULT_BASE) {
-  if (!val) return fallback
-  const s = String(val).trim()
-  if (s.startsWith('{{') && s.endsWith('}}')) return fallback
-  return s.replace(/\/+$/,'')
-}
-function joinUrl(base, path) {
-  const b = resolveBase(base)
-  const p = path.startsWith('/') ? path.slice(1) : path
-  return `/${[b.replace(/^\//,''), p].filter(Boolean).join('/')}`.replace(/\/{2,}/g,'/')
-}
-const API_BASE  = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
-const API_BASE2 =(import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '') // add dept + create subdept
+/* ===== API base (same style as Subject) ===== */
+const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* ---------------- State ---------------- */
 const saving = ref(false)
@@ -172,8 +159,7 @@ const hodUserId  = ref('')
 
 async function fetchHods() {
   try {
-    const url = joinUrl(API_BASE, '/users/get_all_head')
-    const { data } = await axios.get(url)
+    const { data } = await axios.get(`${BASE}/users/get_all_head`)
     const list = Array.isArray(data?.users) ? data.users : []
     hodOptions.value = list.map(u => ({
       value: String(u.id),
@@ -214,11 +200,11 @@ function onKey(e){ if (e.key === 'Escape') onClose() }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
-/* ---- Save pipeline ----
-   1) POST API_BASE2  /managements/add_new_department
+/* ---- Save pipeline (Subject-style BASE usage) ----
+   1) POST  ${BASE}/managements/add_new_department
       { department_name, description }
-   2) POST API_BASE   /managements/assign_head/:deptId   (if hodUserId provided) { user_id }
-   3) POST API_BASE2  /managements/create_sub_department (for each sd) { name, department_id, description }
+   2) POST  ${BASE}/managements/assign_head/:deptId   (if hodUserId provided) { user_id }
+   3) POST  ${BASE}/managements/create_sub_department (for each sd) { name, department_id, description }
 */
 async function save() {
   // Validate
@@ -233,20 +219,19 @@ async function save() {
 
   try {
     // 1) Create department
-    const createUrl = joinUrl(API_BASE2, '/managements/add_new_department')
-    const createPayload = {
+    const { data: createRes } = await axios.post(`${BASE}/managements/add_new_department`, {
       department_name: form.department_name,
       description: form.description || '',
-    }
-    const { data: createRes } = await axios.post(createUrl, createPayload)
+    })
     createdDeptId = createRes?.Department?.id ?? createRes?.department?.id ?? createRes?.id
     if (!createdDeptId) throw new Error('Create department: missing ID in response')
 
     // 2) Assign head (optional)
     if (hodUserId.value) {
-      const assignUrl = joinUrl(API_BASE, `/managements/assign_head/${createdDeptId}`)
       try {
-        await axios.post(assignUrl, { user_id: Number(hodUserId.value) })
+        await axios.post(`${BASE}/managements/assign_head/${createdDeptId}`, {
+          user_id: Number(hodUserId.value)
+        })
       } catch (e) {
         warnings.push(`Assign head: ${e?.response?.data?.message || e?.message || 'failed'}`)
       }
@@ -255,9 +240,8 @@ async function save() {
     // 3) Create sub-departments (optional)
     const validSubs = subDeps.value.filter(sd => sd.name && sd.name.trim())
     if (validSubs.length) {
-      const subUrl = joinUrl(API_BASE2, '/managements/create_sub_department')
       const reqs = validSubs.map(sd =>
-        axios.post(subUrl, {
+        axios.post(`${BASE}/managements/create_sub_department`, {
           name: sd.name.trim(),
           department_id: createdDeptId,
           description: sd.description || '',
@@ -285,6 +269,8 @@ async function save() {
   }
 }
 </script>
+
+
 
 <style scoped>
 .fade-enter-active, .fade-leave-active { transition: opacity .2s; }
