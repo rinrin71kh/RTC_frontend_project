@@ -230,12 +230,12 @@ import { showNotification } from '@/lib/notifications.js'
 import UniversalFilePreview from '@/components/features/UniversalFilePreview.vue'
 
 // ---------- PUBLIC FILE URL BUILDER ----------
-const FILE_ORIGIN = import.meta.env.VITE_FILE_ORIGIN || '' // e.g. https://ccunlms.com/api_smis_hospital
+const FILE_ORIGIN = import.meta.env.VITE_FILE_ORIGIN; // e.g. https://ccunlms.com/api_smis_hospital
 const toPublicUrl = (docPath) => {
   if (!docPath) return null
   if (/^https?:\/\//i.test(docPath)) return docPath // already absolute
   // -> https://ccunlms.com/api_smis_hospital/storage/<docPath>
-  return `${FILE_ORIGIN}/storage/${docPath}`.replace(/([^:]\/)\/+/g, '$1')
+  return `${import.meta.env.VITE_FILE_ORIGIN}/storage/${docPath}`.replace(/([^:]\/)\/+/g, '$1')
 }
 
 // ---------- PROPS / EMITS ----------
@@ -308,9 +308,11 @@ const handleReject = async () => {
 const currentReq = computed(() => props.leaveRequest?.originalData || props.leaveRequest)
 const docPath = computed(() => currentReq.value?.document || null)
 const publicDocUrl = computed(() => (docPath.value ? toPublicUrl(docPath.value) : null))
+// console.log('📄 Document path:', publicDocUrl.value)
 const fileDisplayName = computed(() =>
   docPath.value ? docPath.value.split('/').pop() : 'Document'
 )
+
 const fileName = computed(() => fileDisplayName.value)
 
 const showPreview = ref(false)

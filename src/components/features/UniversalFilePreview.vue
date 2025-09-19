@@ -1,14 +1,29 @@
-<!-- src/components/features/UniversalFilePreview.vue -->
 <template>
   <div class="w-full">
     <!-- IMAGE -->
-    <img v-if="isImage" :src="src" :alt="displayName" class="max-w-full h-auto rounded" />
+    <img
+      v-if="isImage"
+      :src="src"
+      :alt="displayName"
+      class="max-w-full h-auto rounded"
+    />
 
     <!-- VIDEO -->
-    <video v-else-if="isVideo" :src="src" controls class="w-full rounded" :style="{ height }" />
+    <video
+      v-else-if="isVideo"
+      :src="src"
+      controls
+      class="w-full rounded"
+      :style="{ height }"
+    />
 
     <!-- AUDIO -->
-    <audio v-else-if="isAudio" :src="src" controls class="w-full"></audio>
+    <audio
+      v-else-if="isAudio"
+      :src="src"
+      controls
+      class="w-full"
+    ></audio>
 
     <!-- OFFICE (Word/Excel/PPT) via viewer -->
     <iframe
@@ -57,7 +72,9 @@ const extFrom = (s) => {
   } catch { return '' }
 }
 
-const guessExt = computed(() => props.filename ? extFrom(props.filename) : extFrom(props.src))
+const guessExt = computed(() =>
+  props.filename ? extFrom(props.filename) : extFrom(props.src)
+)
 const mime = computed(() => lower(props.mime || ''))
 
 const isPdf   = computed(() => mime.value === 'application/pdf' || guessExt.value === 'pdf')
@@ -80,15 +97,18 @@ const isOffice = computed(() => {
 
 const encodedSrc = computed(() => encodeURIComponent(props.src))
 
+// Office viewer keeps encoded (MS/Google accept encoded)
 const officeViewerUrl = computed(() =>
   props.officeViewer === 'office'
     ? `https://view.officeapps.live.com/op/embed.aspx?src=${encodedSrc.value}`
-    : `https://docs.google.com/gview?url=${encodedSrc.value}&embedded=true`
+    : `https://docs.google.com/gview?url=${props.src}&embedded=true`
 )
 
+// PDF viewer uses raw URL (avoid double-encoding)
 const pdfViewerUrl = computed(() =>
-  `https://docs.google.com/gview?url=${encodedSrc.value}&embedded=true`
+  `https://docs.google.com/gview?url=${props.src}&embedded=true`
 )
+console.log('📄 PDF Viewer URL:', pdfViewerUrl.value)
 
 const displayName = computed(() =>
   props.filename || (props.src.split('/').pop() || 'file')

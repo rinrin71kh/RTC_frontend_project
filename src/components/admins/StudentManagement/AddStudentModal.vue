@@ -467,6 +467,9 @@ const saveStudent = async () => {
     department_id: newStudent.department_id,
     program: newStudent.program,
     section: newStudent.section,
+    academic_year: newStudent.academic_year,
+    profile_picture: newStudent.profile_picture,
+    start_year: newStudent.start_year,
   };
 
   if (!validateStudent(formData)) {
