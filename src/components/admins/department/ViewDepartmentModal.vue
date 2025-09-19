@@ -191,6 +191,7 @@ import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import CreateSubDepartmentModal from './CreateSubDepartmentModal.vue'
 import { Eye, Pencil, Trash2 } from 'lucide-vue-next'
+
 /* Props / Emits */
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -202,20 +203,8 @@ const emit = defineEmits(['update:modelValue', 'saved'])
 const route = useRoute()
 const router = useRouter()
 
-/* Base URL helpers */
-const DEFAULT_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
-function resolveBase(val, fb = DEFAULT_BASE) {
-  if (!val) return fb
-  const s = String(val).trim()
-  if (s.startsWith('{{') && s.endsWith('}}')) return fb
-  return s.replace(/\/+$/,'')
-}
-function joinUrl(base, path) {
-  const b = resolveBase(base)
-  const p = path.startsWith('/') ? path.slice(1) : path
-  return `/${[b.replace(/^\//,''), p].filter(Boolean).join('/')}`.replace(/\/{2,}/g,'/')
-}
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
+/* ===== API base (match Subject component style) ===== */
+const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* Local state */
 const editMode = ref(false)
@@ -341,7 +330,7 @@ async function saveDepartment(){
     if (changedCore.value) {
       try {
         await axios.put(
-          joinUrl(API_BASE, `/managements/update_department/${form.id}`),
+          `${BASE}/managements/update_department/${form.id}`,
           { department_name: form.name, description: form.description || '' }
         )
       } catch (e) {
@@ -359,7 +348,7 @@ async function saveDepartment(){
     // 2) HOD (only if changed & provided) — unassign not supported
     if (changedHod.value && form.hodUserId) {
       try {
-        await axios.post(joinUrl(API_BASE, `/managements/assign_head/${form.id}`), { user_id: Number(form.hodUserId) })
+        await axios.post(`${BASE}/managements/assign_head/${form.id}`, { user_id: Number(form.hodUserId) })
       } catch (e) {
         warnings.push(e?.response?.data?.message || e?.message || 'Failed to assign head')
       }
@@ -384,7 +373,6 @@ async function saveDepartment(){
 /* Build a stable payload for the listing to patch row */
 function buildEmitPayload(d, hodOptions, selectedHodId) {
   if (!d) return null
-  // prefer server-provided head_of_department; if absent but we have a selected id, synthesize label
   const fallbackLabel = (() => {
     const opt = hodOptions.find(h => String(h.value) === String(selectedHodId))
     return opt?.label || (selectedHodId ? `User ${selectedHodId}` : 'Not Assigned')
@@ -426,7 +414,7 @@ function decorateSub(rows){
 async function fetchDepartmentDetail(id){
   if (!id) { detail.value = null; subDepts.value = []; return }
   try {
-    const { data } = await axios.get(joinUrl(API_BASE, `/managements/get_department_detail/${id}`))
+    const { data } = await axios.get(`${BASE}/managements/get_department_detail/${id}`)
     const d = normalizeDetail(data?.department)
     detail.value = d
     subDepts.value = decorateSub(data?.department?.sub_departments || [])
@@ -439,7 +427,7 @@ async function fetchDepartmentDetail(id){
 async function ensureHodsLoaded(){
   if (hods.value.length) return
   try {
-    const { data } = await axios.get(joinUrl(API_BASE, '/users/get_all_head'))
+    const { data } = await axios.get(`${BASE}/users/get_all_head`)
     const users = Array.isArray(data?.users) ? data.users : []
     hods.value = users.map(u => ({ value: String(u.id), label: u.name || `User ${u.id}` }))
   } catch (e) {
@@ -455,7 +443,7 @@ async function doDelete(){
   if (!row?.id) return
   deleting.value = true
   try {
-    await axios.delete(joinUrl(API_BASE, `/managements/delete_sub_department/${row.id}`))
+    await axios.delete(`${BASE}/managements/delete_sub_department/${row.id}`)
     subDepts.value = subDepts.value.filter(r => r.id !== row.id)
     confirming.value = false
   } catch (e) {
@@ -474,6 +462,8 @@ function onKey(e){ if (e.key === 'Escape') (editMode.value ? cancelEdit() : onCl
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
+
+
 
 <style scoped>
 .fade-enter-active, .fade-leave-active { transition: opacity .2s; }
