@@ -42,6 +42,7 @@ export const getAllLeaveRequests = async (params = {}) => {
     };
 
     console.log('📥 Received pagination:', pagination);
+    console.log('📥 Leave requests fetched:', list.length);
 
     return {
       success: true,
