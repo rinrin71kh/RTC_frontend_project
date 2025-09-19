@@ -15,7 +15,7 @@
       </div>
     </div>
 
-    <!-- Student Table Component -->
+    <!-- Student Table Component --> 
     <StudentTable
       :students="filteredStudents"
       :selected-ids="selectedStudents"
