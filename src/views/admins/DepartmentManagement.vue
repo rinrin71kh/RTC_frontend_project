@@ -168,22 +168,8 @@ import AddDepartmentModal from '@/components/admins/department/AddDepartmentModa
 import ViewDepartmentModal from '@/components/admins/department/ViewDepartmentModal.vue'
 import EditDepartmentModal from '@/components/admins/department/EditDepartmentModal.vue'
 
-/* ======================= Base URLs (robust defaults) ======================= */
-const DEFAULT_BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
-function resolveBase(val, fallback = DEFAULT_BASE) {
-  if (!val) return fallback
-  const s = String(val).trim()
-  if (s.startsWith('{{') && s.endsWith('}}')) return fallback
-  return s.replace(/\/+$/,'')
-}
-function joinUrl(base, path) {
-  const b = resolveBase(base)
-  const p = path.startsWith('/') ? path.slice(1) : path
-  return `/${[b.replace(/^\//,''), p].filter(Boolean).join('/')}`.replace(/\/{2,}/g,'/')
-}
-
-const API_BASE  = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '') // search + delete
-const API_BASE2 = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')    // list-all
+/* ===== API base (match Subject script style) ===== */
+const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* ======================= Router ======================= */
 const route = useRoute()
@@ -192,9 +178,9 @@ const router = useRouter()
 /* ======================= State ======================= */
 const loading = ref(false)
 const error = ref(null)
-const raw = ref([])            // array currently displayed (either all or search result)
+const raw = ref([])
 
-const search = ref('')         // server-side search query
+const search = ref('')
 const selectedIds = ref([])
 const page = ref(1)
 const pageSize = ref(25)
@@ -232,7 +218,7 @@ function toRow(it) {
     description: it.description ?? '',
     programId: it.programId ?? null,
     headId: it.department_head_id ?? it.headId ?? null,
-    __program: '—',                                  // no program from these endpoints
+    __program: '—',
     __hod: it.head_of_department ?? 'Not Assigned',
     __status: 'Active',
     active: true,
@@ -244,10 +230,8 @@ function toRow(it) {
 async function loadAll() {
   loading.value = true
   error.value = null
-  const url = joinUrl(API_BASE2, '/managements/get_all_department')
   try {
-    const { data } = await axios.get(url)
-    // expected: { message, all_department: [...] }
+    const { data } = await axios.get(`${BASE}/managements/get_all_department`)
     const arr = Array.isArray(data?.all_department) ? data.all_department : []
     raw.value = arr.map(toRow)
     if (!raw.value.length) error.value = 'No departments found.'
@@ -263,11 +247,8 @@ async function loadAll() {
 async function loadSearch(q) {
   loading.value = true
   error.value = null
-  const url = joinUrl(API_BASE, '/managements/search_department')
   try {
-    const { data } = await axios.get(url, { params: { search: q } })
-    // expected shape from you:
-    // { message, departments: { data: [...], ...paginate } }
+    const { data } = await axios.get(`${BASE}/managements/search_department`, { params: { search: q } })
     const arr = Array.isArray(data?.departments?.data) ? data.departments.data : []
     raw.value = arr.map(toRow)
     if (!raw.value.length) error.value = `No results for "${q}".`
@@ -330,9 +311,8 @@ async function confirmDelete() {
   deletingId.value = d.id
   error.value = null
 
-  const delUrl = joinUrl(API_BASE, `/managements/delete_department/${d.id}`)
   try {
-    await axios.delete(delUrl)
+    await axios.delete(`${BASE}/managements/delete_department/${d.id}`)
     raw.value = raw.value.filter(row => row.id !== d.id)
     selectedIds.value = selectedIds.value.filter(id => id !== d.id)
     closeDeleteDialog()
@@ -394,15 +374,13 @@ function handleViewSaved(payload) {
       name: payload.name ?? curr.name,
       description: payload.description ?? curr.description,
       headId: payload.department_head_id ?? curr.headId,
-      __hod: payload.head_of_department || curr.__hod, // keep as object for {{ d.__hod.name }}
+      __hod: payload.head_of_department || curr.__hod,
       _raw: { ...curr._raw, ...payload },
     }
   } else {
-    // if not found (e.g., came from search), just reload
     load()
   }
 }
-
 
 /* ======================= Misc ======================= */
 const openChip = ref(null)
@@ -413,6 +391,7 @@ function handleClickOutside(e) {
 onMounted(() => document.addEventListener('click', handleClickOutside, true))
 onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside, true))
 </script>
+
 
 <style scoped>
 .no-scrollbar::-webkit-scrollbar { display: none; }

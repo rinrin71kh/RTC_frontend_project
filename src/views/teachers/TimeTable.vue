@@ -89,7 +89,7 @@
     </table>
 
     <!-- Edit Modal -->
-    <div v-if="editing" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+    <div v-if="editing" class="fixed inset-0 bg-black/40 flex items-center justify-center">
       <div class="bg-white p-6 rounded-lg w-96 shadow-lg">
         <h3 class="text-lg font-semibold mb-4">Edit Slot ({{ editing.day }} {{ editing.time }})</h3>
         

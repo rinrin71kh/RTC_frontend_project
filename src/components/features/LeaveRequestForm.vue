@@ -1,7 +1,7 @@
 <template>
   <div class="fixed inset-0 flex items-center justify-center">
     <div
-      class="bg-gray-100 p-6 rounded-[10px] shadow-[0px_4px_4px_#00000040] w-[700px] max-h-[100vh] overflow-y-auto"
+      class="bg-gray-200 p-6 rounded-[10px] shadow-[0px_4px_4px_#00000040] w-[700px] max-h-[100vh] overflow-y-auto"
     >
       <!-- Header -->
       <div class="flex justify-between items-center mb-4">
@@ -22,7 +22,7 @@
             <input
               v-model="form.id"
               type="text"
-              class="border p-2 rounded-[10px] w-full bg-gray-100 cursor-not-allowed"
+              class="border p-2 rounded-[10px] w-full bg-white cursor-not-allowed"
               disabled
             />
           </div>
@@ -31,33 +31,33 @@
             <input
               v-model="form.fullName"
               type="text"
-              class="border p-2 rounded-[10px] w-full bg-gray-100 cursor-not-allowed"
+              class="border p-2 rounded-[10px] w-full bg-white cursor-not-allowed"
               disabled
             />
           </div>
         </div>
         <!-- Leave Type -->
-        <div>
-          <label class="font-semi-bold">
-            Leave Type <span class="text-red-500">*</span>
-          </label>
-          <div class="grid grid-cols-3 gap-4 mt-2">
-            <button
-              type="button"
-              v-for="type in leaveTypes"
-              :key="type"
-              @click="selectLeaveType(type)"
-              :class="[
-                'border p-2 rounded-[10px] text-center transition-colors',
-                form.leaveType === type ? 'bg-blue-600 text-white' : 'bg-white',
-                type === 'Annual' && authStore.userRole === 'student' ? 'bg-gray-200 cursor-not-allowed opacity-50' : 'hover:bg-gray-200'
-              ]"
-              :disabled="type === 'Annual' && authStore.userRole === 'student'"
-            >
-              {{ type }}
-            </button>
-          </div>
-        </div>
+<div>
+  <label class="font-semi-bold">
+    Leave Type <span class="text-red-500">*</span>
+  </label>
+  <div class="grid grid-cols-3 gap-4 mt-2">
+    <button
+      type="button"
+      v-for="type in leaveTypes"
+      :key="type"
+      @click="selectLeaveType(type)"
+      :class="[
+        'border p-2 rounded-[10px] text-center transition-colors',
+        form.leaveType === type ? 'bg-blue-600 text-white' : 'bg-white',
+        isAnnualAndStudent(type) ? 'bg-gray-100 cursor-not-allowed' : 'hover:bg-gray-100'
+      ]"
+      :disabled="isAnnualAndStudent(type)"
+    >
+      {{ type }}
+    </button>
+  </div>
+</div>
         <!-- Dates -->
         <div class="grid grid-cols-3 gap-4">
           <div>
@@ -65,7 +65,7 @@
             <input
               v-model="form.startDate"
               type="date"
-              class="border p-2 rounded-[10px] w-full"
+              class="border p-2 rounded-[10px] w-full bg-white"
               @change="updateTotalDays"
               required
             />
@@ -75,7 +75,7 @@
             <input
               v-model="form.endDate"
               type="date"
-              class="border p-2 rounded-[10px] w-full"
+              class="border p-2 rounded-[10px] w-full bg-white"
               @change="updateTotalDays"
               required
             />
@@ -85,7 +85,7 @@
             <input
               type="text"
               v-model="form.totalDays"
-              class="border p-2 rounded-[10px] w-full"
+              class="border p-2 rounded-[10px] w-full bg-white"
               readonly
             />
           </div>
@@ -97,7 +97,7 @@
         <textarea
           v-model="form.reason"
           placeholder="Please provide detail about your leave request ..."
-          class="border p-2 rounded-[10px] w-full"
+          class="border p-2 rounded-[10px] w-full bg-white resize-none"
           required
         ></textarea>
         <!-- Handover -->
@@ -105,7 +105,7 @@
         <textarea
           v-model="form.handover"
           placeholder="Describe work handover arrangements or coverage plans ..."
-          class="border p-2 rounded-[10px] w-full"
+          class="border p-2 rounded-[10px] w-full bg-white resize-none"
         ></textarea>
         <!-- Emergency -->
         <div>
@@ -116,7 +116,7 @@
             v-model="form.emergencyContact"
             type="text"
             placeholder="Phone number of alternative contact"
-            class="border p-2 rounded-[10px] w-full"
+            class="border p-2 rounded-[10px] w-full bg-white"
             required
             @input="allowOnlyDigits"
           />
@@ -126,7 +126,7 @@
         <div>
           <label class="font-semi-bold">Supporting Documents</label>
           <div
-            class="border-2 border-dashed border-gray-300 rounded-[10px] p-3 text-center cursor-pointer hover:border-blue-500 transition"
+            class="border-2 border-dashed border-gray-300 rounded-[10px] p-3 text-center cursor-pointer hover:border-blue-500 transition bg-white"
             @click="$refs.fileInput.click()"
           >
             <p class="text-gray-500">Drag & Drop your file here</p>
@@ -160,6 +160,7 @@ import { reactive, computed, onMounted, ref } from "vue";
 import { useAuthStore } from "@/stores/Authentication/authStore";
 import { submitLeaveRequestService } from "@/stores/Student/LeaveRequestFrom";
 import { getStudentProfile } from "@/stores/Student/StudentProfile";
+import { showNotification } from "@/lib/notifications";
 
 const emit = defineEmits(["close", "submit"]);
 const authStore = useAuthStore();
@@ -210,9 +211,13 @@ const handleFileUpload = (event) => {
   }
 };
 
+const isAnnualAndStudent = (type) => {
+  return type === 'Annual' && authStore.userRole?.toLowerCase() === 'student';
+};
+
 const selectLeaveType = (type) => {
-  if (type === "Annual" && authStore.userRole === "student") {
-    return; // Prevent selection if disabled
+  if (isAnnualAndStudent(type)) {
+    return; // Prevent selection for student + annual combination
   }
   form.leaveType = type;
 };
@@ -220,7 +225,7 @@ const selectLeaveType = (type) => {
 const updateTotalDays = () => {
   if (!form.startDate || !form.endDate) return;
   if (form.endDate < form.startDate) {
-    alert("End date cannot be before start date.");
+    showNotification("End date cannot be before start date.");
     form.endDate = "";
   } else {
     const start = new Date(form.startDate);
@@ -249,17 +254,18 @@ const submitLeaveRequest = async () => {
       return;
     }
     if (form.startDate < today.value) {
-      alert("Start date must be today or later.");
+      showNotification("Start date must be today or later.");
       return;
     }
     if (form.endDate < form.startDate) {
-      alert("End date cannot be before start date.");
+      showNotification("End date cannot be before start date.");
       return;
     }
     if (form.leaveType === "Annual" && authStore.userRole === "student") {
-      alert("Annual is not available for students.");
+      showNotification("Annual is not available for students.");
       return;
     }
+
     const formData = new FormData();
     formData.append("student_id", form.id);
     formData.append("full_name", form.fullName);
@@ -269,8 +275,19 @@ const submitLeaveRequest = async () => {
     formData.append("reason", form.reason);
     formData.append("handover_detail", form.handover);
     formData.append("emergency_contact", form.emergencyContact);
-    if (form.file) formData.append("document", form.file);
+    
+    if (form.file) {
+      formData.append("document", form.file);
+      // ✅ Debug logs for file
+      console.log("📂 File ready for upload:");
+      console.log("Name:", form.file.name);
+      console.log("Type:", form.file.type);
+      console.log("Size:", form.file.size, "bytes");
+    } else {
+      console.log("⚠️ No file selected");
+    }
     const data = await submitLeaveRequestService(formData);
+
     const formattedData = {
       id: data.id,
       type: data.type || form.leaveType,
@@ -284,8 +301,10 @@ const submitLeaveRequest = async () => {
       emergency_contact: data.emergency_contact,
       document: data.document,
     };
+
     emit("submit", formattedData);
     emit("close");
+
     // Reset form
     form.leaveType = "";
     form.startDate = "";
@@ -297,20 +316,21 @@ const submitLeaveRequest = async () => {
     form.file = null;
     form.fileName = "";
     errorEmergency.value = "";
-    alert("Leave request submitted successfully!"); 
+
+    showNotification("Leave request submitted successfully!");
   } catch (error) {
     console.error("API error:", error.response?.status, error.response?.data);
-    alert(error.response?.data?.message || "Failed to submit leave request.");
+    showNotification(error.response?.data?.message || "Failed to submit leave request.");
   }
 };
+
 </script>
 
 <style scoped>
-button:disabled.cursor-not-allowed {
+button:disabled {
+  background-color: #f3f4f6 !important; /* matches input bg-gray-100 */
+  border-color: #e5e7eb !important;
+  color: #9ca3af !important;
   cursor: not-allowed !important;
-  pointer-events: none !important;
-  background-color: #e5e7eb !important; /* Tailwind bg-gray-200 */
-  color: #6b7280 !important; /* Tailwind text-gray-500 */
-  opacity: 0.5;
 }
 </style>

@@ -31,7 +31,7 @@
   <table class="border min-w-full">
     <thead>
       <tr class="bg-gray-300 border">
-        <th class="p-3 text-center">Fullname</th>
+        <th class="p-3 text-center">Fullname</th> 
         <th class="p-3 text-center">Section</th>
         <th class="p-3 text-center">Grade</th>
         <th class="p-3 text-center">Subject</th>
