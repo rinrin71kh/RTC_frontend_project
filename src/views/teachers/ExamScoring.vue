@@ -16,7 +16,7 @@
     <div v-if="selectedGroup">
       <table class="w-full text-left border-collapse">
         <thead>
-          <tr class="bg-gray-200">
+          <tr class="bg-gray-200 text-center border">
             <th class="p-2 border">ID</th>
             <th class="p-2 border">Latin Fullname</th>
             <th class="p-2 border">Gender</th>
@@ -25,13 +25,29 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="student in students" :key="student.id" class="border-t">
+          <tr v-for="student in students" :key="student.id" class="text-center border"> 
             <td class="p-2 border">{{ student.id }}</td>
             <td class="p-2 border">{{ student.name }}</td>
             <td class="p-2 border">{{ student.gender }}</td>
             <td class="p-2 border">{{ student.score }}</td>
             <td class="p-2 border">
-              <button @click="showScoreInput(student)" class="text-blue-500 hover:text-blue-700">✏️</button>
+              <button @click="showScoreInput(student)" class="text-blue-500 hover:text-blue-700">
+              <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width="24" 
+                height="24" 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                stroke-width="2" 
+                stroke-linecap="round" 
+                stroke-linejoin="round" 
+                class="lucide size-4"
+              >
+                <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path>
+                <path d="m15 5 4 4"></path>
+              </svg>
+            </button>
             </td>
           </tr>
         </tbody>
