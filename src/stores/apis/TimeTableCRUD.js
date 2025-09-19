@@ -1,123 +1,164 @@
 // @/stores/apis/TimeTableCRUD.js
-import axios from 'axios';
+import api from './axios.js'// ← your axios instance from the sample you posted
 
-/**
- * Hybrid TimeTable CRUD
- * - Reads once from API (http://localhost:3000/events) to seed localStorage
- * - Afterwards, all writes happen ONLY in localStorage to avoid Vite reloads
- *
- * Options:
- *  - baseURL: API base (default 'http://localhost:3000')
- *  - storageKey: localStorage key (default 'timetable_events_v1')
- *  - seedOnFirstLoad: if true, pulls from API once when no local data
- */
-class TimeTableCRUD {
-  constructor(options = {}) {
-    this.baseURL = options.baseURL || 'http://localhost:3000';
-    this.storageKey = options.storageKey || 'timetable_events_v1';
-    this.seedOnFirstLoad = options.seedOnFirstLoad !== false; // default true
+// Small helpers to normalize results like your StudentCRUD
+const ok   = (data) => ({ success: true, data })
+const fail = (error) => ({ success: false, error })
 
-    this.http = axios.create({
-      baseURL: this.baseURL,
-      headers: { 'Content-Type': 'application/json' },
-      timeout: 15000,
-    });
-  }
+// --- Slots (events) ---
+async function getAllTimeSlotsPage(page = 1) {
+  return api.get(`/time_table/get_all_time_slots`, { params: { page } })
+}
 
-  // ---------- Local helpers ----------
-  _lsRead() {
-    try {
-      const raw = localStorage.getItem(this.storageKey);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
+export async function getAllTimeSlots() {
+  try {
+    const first = await getAllTimeSlotsPage(1)
+    const p = first.data?.time_slots || {}
+    const rows = Array.isArray(p.data) ? p.data : []
+    const last = Number(p.last_page || p.lastPage || 1)
+    const all = [...rows]
+
+    for (let i = 2; i <= Math.min(last, 50); i++) {
+      const res = await getAllTimeSlotsPage(i)
+      const seg = res.data?.time_slots?.data || []
+      all.push(...seg)
     }
-  }
-  _lsWrite(list) {
-    localStorage.setItem(this.storageKey, JSON.stringify(list));
-    return list;
-  }
-  _upsertLocal(event) {
-    const list = this._lsRead();
-    const i = list.findIndex(x => String(x.id) === String(event.id));
-    if (i === -1) list.push(event);
-    else list[i] = event;
-    this._lsWrite(list);
-    return event;
-  }
-  _deleteLocal(id) {
-    const list = this._lsRead().filter(x => String(x.id) !== String(id));
-    this._lsWrite(list);
-    return { ok: true };
-  }
-
-  // ---------- Public API ----------
-  /**
-   * list()
-   * - If local is empty and seeding enabled, pull from server ONCE, then cache locally.
-   * - Return local list afterward (no further network reads required).
-   */
-  async list() {
-    const local = this._lsRead();
-    if (this.seedOnFirstLoad && (!Array.isArray(local) || local.length === 0)) {
-      try {
-        const { data } = await this.http.get('/events');
-        if (Array.isArray(data)) this._lsWrite(data);
-        return Array.isArray(data) ? data : [];
-      } catch {
-        // if API fails, return local (empty)
-        return local;
-      }
-    }
-    return local;
-  }
-
-  /** create(): local only (no server write) */
-  async create(event) {
-    // ensure id exists
-    if (!event.id) {
-      event.id = Math.random().toString(36).slice(2);
-    }
-    return this._upsertLocal(event);
-  }
-
-  /** update(): local only */
-  async update(event) {
-    return this._upsertLocal(event);
-  }
-
-  /** remove(): local only */
-  async remove(id) {
-    return this._deleteLocal(id);
-  }
-
-  /** reset(): clear local cache and re-seed from API on next list() */
-  async reset() {
-    localStorage.removeItem(this.storageKey);
-    return { ok: true };
-  }
-
-  /**
-   * (Optional) syncToServer(): push local data to API.
-   * NOTE: Calling this will write the json file and likely trigger Vite reload.
-   * Use only when you’re okay with that reload.
-   */
-  async syncToServer() {
-    const list = this._lsRead();
-    // naive sync: delete all on server then re-create
-    const { data: server } = await this.http.get('/events');
-    if (Array.isArray(server)) {
-      // delete existing
-      await Promise.all(
-        server.map(ev => this.http.delete(`/events/${ev.id}`).catch(() => null))
-      );
-    }
-    // create all
-    await Promise.all(
-      list.map(ev => this.http.post('/events', ev).catch(() => null))
-    );
-    return { ok: true };
+    return ok(all)
+  } catch (error) {
+    return fail(error)
   }
 }
 
-export default TimeTableCRUD;
+export async function createSlot(timeTableId, slotPayload) {
+  try {
+    const body = { slots: [slotPayload] }
+    const { data } = await api.post(`/time_table/create_new_time_slot/${timeTableId}`, body)
+    return ok(data)
+  } catch (error) { return fail(error) }
+}
+
+export async function updateSlot(slotId, slotPayload) {
+  try {
+    const { data } = await api.put(`/time_table/update_time_slot/${slotId}`, slotPayload)
+    return ok(data)
+  } catch (error) { return fail(error) }
+}
+
+export async function removeSlots(timeTableId, slotIds) {
+  try {
+    const { data } = await api.post(`/time_table/remove_time_slots`, {
+      time_table_id: timeTableId,
+      slot_ids: slotIds
+    })
+    return ok(data)
+  } catch (error) { return fail(error) }
+}
+
+// --- Time-table list (dropdown) ---
+export async function listTimeTablesFiltered({ group_id = null, semester_id = null } = {}) {
+  try {
+    const params = {}
+    if (group_id != null) params.group_id = group_id
+    if (semester_id != null) params.semester_id = semester_id
+
+    const items = []
+    let url = `/time_table/get_all_time_table`
+    let guard = 0
+
+    // First request
+    let res = await api.get(url, { params })
+    let j = res.data
+    items.push(...((j?.time_tables?.data || []).map(t => ({ id: t.id, name: t.name }))))
+    let next = j?.time_tables?.next_page_url || null
+
+    // Pagination loop (if backend ever paginates)
+    while (next && guard < 50) {
+      // next_page_url is absolute; axios instance supports absolute too
+      res = await api.get(next)
+      j = res.data
+      items.push(...((j?.time_tables?.data || []).map(t => ({ id: t.id, name: t.name }))))
+      next = j?.time_tables?.next_page_url || null
+      guard++
+    }
+
+    return ok(items)
+  } catch (error) { return fail(error) }
+}
+
+export async function createTimeTable({ name, description, group_id }) {
+  try {
+    const { data } = await api.post(`/time_table/create_new_time_table`, { name, description, group_id })
+    return ok(data)
+  } catch (error) { return fail(error) }
+}
+
+export async function deleteTimeTable(tableId) {
+  try {
+    const { data } = await api.delete(`/time_table/remove_time_table/${tableId}`)
+    return ok(data)
+  } catch (error) { return fail(error) }
+}
+
+// --- Reference lists (filters & editor) ---
+export async function listGroups() {
+  try {
+    const { data } = await api.get(`/groups/get_all_groups`)
+    const list = Array.isArray(data?.groups?.data) ? data.groups.data : []
+    return ok(list.map(g => ({ id: g.id, name: g.name })))
+  } catch (error) { return fail(error) }
+}
+
+export async function listSemesters() {
+  try {
+    const { data } = await api.get(`/managements/get_all_semesters`)
+    const list = Array.isArray(data?.semesters?.data) ? data.semesters.data : []
+    return ok(list.map(s => ({ id: s.id, name: s.semester_key || `Semester ${s.semester_number}` })))
+  } catch (error) { return fail(error) }
+}
+
+export async function listStaff() {
+  try {
+    const { data } = await api.get(`/users/get_all_users`, { params: { role: 'Staff' } })
+    const list = Array.isArray(data?.users?.data) ? data.users.data : []
+    const staff = list
+      .filter(u => (u.roles || []).some(r => r.role_key === 'Staff'))
+      .map(u => ({ id: u.id, name: u.name }))
+      .sort((a,b)=> a.name.localeCompare(b.name))
+    return ok(staff)
+  } catch (error) { return fail(error) }
+}
+
+export async function listRooms() {
+  try {
+    const { data } = await api.get(`/locations/get_all_locations`)
+    const list = Array.isArray(data?.locations?.data) ? data.locations.data : []
+    return ok(list.map(l => ({ id: l.id, name: l.name })).sort((a,b)=> a.name.localeCompare(b.name)))
+  } catch (error) { return fail(error) }
+}
+
+// --- Utilities to build payloads like your component did ---
+export function eventToSlot(ev, subjectId = 1) {
+  const sH = String(ev.start.getHours()).padStart(2,'0')
+  const sM = String(ev.start.getMinutes()).padStart(2,'0')
+  const eH = String(ev.end.getHours()).padStart(2,'0')
+  const eM = String(ev.end.getMinutes()).padStart(2,'0')
+
+  const dayName = (date) => ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][date.getDay()]
+
+  const toYMD = (date) => {
+    const y = date.getFullYear()
+    const m = String(date.getMonth()+1).padStart(2,'0')
+    const d = String(date.getDate()).padStart(2,'0')
+    return `${y}-${m}-${d}`
+  }
+
+  return {
+    day_of_week   : dayName(ev.start),
+    teacher_id    : ev.teacherId ?? 0,
+    subject_id    : subjectId,
+    location_id   : ev.roomId ?? 1,
+    remark        : ev.title || 'Untitled',
+    time_slot_date: toYMD(ev.start),
+    time_slot     : { start_time: `${sH}:${sM}:00`, end_time: `${eH}:${eM}:00` }
+  }
+}

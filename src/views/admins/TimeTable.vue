@@ -1,97 +1,63 @@
-<script setup lang="ts">
+<script setup>
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import VueCal from 'vue-cal'
 import 'vue-cal/dist/vuecal.css'
 import { showNotification } from '@/lib/notifications'
+import {
+  getAllTimeSlots,
+  createSlot, updateSlot, removeSlots,
+  listGroups, listSemesters,
+  listTimeTablesFiltered, createTimeTable as apiCreateTimeTable, deleteTimeTable as apiDeleteTimeTable,
+  listStaff, listRooms,
+  eventToSlot
+} from '@/stores/apis/TimeTableCRUD'
 
-/* ---------- Config ---------- */
-const API_BASE = '/api'            // {{base_url}}  (slots, groups, semesters)
-const API_BASE_TABLES = '/api'     // {{base_url2}} (time-table list)
-const snapTo = 15
-const MIN_MIN = 50
-const EXTRA_HOURS_AFTER_LAST = 2   // extend grid after last event by 2h
-
-/* ---------- Types ---------- */
-type CalEvent = {
-  id: string | number
-  title: string
-  start: Date
-  end: Date
-  class?: string
-  teacherId?: number
-  teacherName?: string
-  roomId?: number
-  roomName?: string
-  timeTableId?: number
-  timeTableName?: string
-}
-type APISlot = {
-  id: number
-  teacher_id: number
-  time_table_id: number
-  subject_id: number | null
-  remark: string | null
-  day_of_week: string
-  time_slot: string
-  location_id: number | null
-  time_slot_date: string
-  time_table?: { id:number; name:string }
-  teacher?: { id:number; name:string }
-  location?: { id:number; name:string }
-}
-type TimeSlotListResponse = { time_slots: { data: APISlot[]; current_page: number; last_page: number } }
-type StaffListResponse = { users: { data: Array<{ id:number; name:string; roles?: Array<{role_key:string}> }> } }
-type LocationsResponse = { locations: { data: Array<{ id:number; name:string }> } }
-type TimeTablesResponse = {
-  time_tables: {
-    data: Array<{ id:number; name:string; group_id?:number }>
-    current_page: number; last_page: number; next_page_url?: string | null
-  }
-}
-
-/* ---------- State ---------- */
-const allEvents = ref<CalEvent[]>([])
+// ----- state -----
+const allEvents = ref([])
 const loading = ref(false)
-const error = ref<string | null>(null)
+const error = ref(null)
 
-const initialDate = ref<Date>(new Date())
-const timeFromM = ref(7*60)
-const timeToM   = ref(18*60)
+const initialDate = ref(new Date())
+const timeFromM = ref(7 * 60)
+const timeToM   = ref(18 * 60)
+const snapTo    = 15 // <<< needed by vue-cal for drag/resize snapping
 
-/** Time table list (for dropdown) */
-const timeTableOptions = ref<Array<{ id:number; name:string }>>([])
-const selectedTimeTableId = ref<number | null>(null)
+const timeTableOptions = ref([])
+const selectedTimeTableId = ref(null)
 
-/** Filters (pill UI) */
-const groupOptions    = ref<Array<{ id:number; name:string }>>([])
-const semesterOptions = ref<Array<{ id:number; name:string }>>([])
-const filterGroupId    = ref<number | null>(null)
-const filterSemesterId = ref<number | null>(null)
+const groupOptions    = ref([])
+const semesterOptions = ref([])
+const filterGroupId    = ref(null)
+const filterSemesterId = ref(null)
 
-/** Editor lists */
-const staffOptions = ref<Array<{ id:number; name:string }>>([])
-const roomOptions  = ref<Array<{ id:number; name:string }>>([])
+const staffOptions = ref([])
+const roomOptions  = ref([])
 
-/* ---------- Helpers ---------- */
+const MIN_MIN = 50
+const EXTRA_HOURS_AFTER_LAST = 2
 const subjectId = 1
-function minutesOf(d: Date){ return d.getHours()*60 + d.getMinutes() }
-function ensureMinDuration(start: Date, end: Date){
-  if ((+end - +start)/60000 < MIN_MIN){ const e = new Date(start); e.setMinutes(e.getMinutes()+MIN_MIN); return e }
+
+// ----- helpers -----
+function minutesOf(d){ return d.getHours() * 60 + d.getMinutes() }
+function ensureMinDuration(start, end){
+  if ((+end - +start)/60000 < MIN_MIN){
+    const e = new Date(start); e.setMinutes(e.getMinutes() + MIN_MIN); return e
+  }
   return end
 }
-function parseHHMMSS(t: string){ const [hh,mm]=(t||'').split(':').map(x=>parseInt(x||'0',10)); return { h:hh||0, m:mm||0 } }
-function parseAPIDate(d: string){
+function parseHHMMSS(t){ const [hh,mm]=(t||'').split(':').map(x=>parseInt(x||'0',10)); return { h:hh||0, m:mm||0 } }
+function parseAPIDate(d){
   const [a,b,c] = (d||'').split('-').map(x=>parseInt(x||'0',10))
   if ((d||'').length>=10 && String(a).length===4) return { y:a||1970, m:b||1, d:c||1 }
   return { y:c||1970, m:b||1, d:a||1 }
 }
-function slotToDates(dateStr: string, startTime: string, endTime: string){
+function slotToDates(dateStr, startTime, endTime){
   const { y, m, d } = parseAPIDate(dateStr)
   const { h:sh, m:sm } = parseHHMMSS(startTime)
   const { h:eh, m:em } = parseHHMMSS(endTime)
   return { start:new Date(y, m-1, d, sh, sm, 0, 0), end:new Date(y, m-1, d, eh, em, 0, 0) }
 }
-function widenCalendarWindow(evts: CalEvent[]){
+function widenCalendarWindow(evts){
   if (!evts.length){ timeFromM.value=7*60; timeToM.value=18*60; return }
   let minM=24*60, maxM=0
   for (const e of evts){ minM=Math.min(minM, minutesOf(e.start)); maxM=Math.max(maxM, minutesOf(e.end)) }
@@ -100,94 +66,15 @@ function widenCalendarWindow(evts: CalEvent[]){
 }
 async function forceLayout(){ await nextTick(); window.dispatchEvent(new Event('resize')) }
 
-/* ---------- API: slots ---------- */
-async function fetchAllTimeSlotsPage(page=1){
-  const res = await fetch(`${API_BASE}/time_table/get_all_time_slots?page=${page}`, { headers:{Accept:'application/json'} })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  return await res.json() as TimeSlotListResponse
-}
-async function fetchAllTimeSlots(): Promise<APISlot[]>{
-  const first = await fetchAllTimeSlotsPage(1)
-  const all: APISlot[] = [...(first.time_slots?.data || [])]
-  const last = first.time_slots?.last_page || 1
-  for (let p=2; p<=last; p++){
-    const page = await fetchAllTimeSlotsPage(p)
-    all.push(...(page.time_slots?.data || []))
-  }
-  return all
-}
-
-/* ---------- API: lists for dropdowns ---------- */
-async function fetchGroups(){
-  const res = await fetch(`${API_BASE}/groups/get_all_groups`, { headers:{Accept:'application/json'} })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const json:any = await res.json()
-  const list = Array.isArray(json?.groups?.data) ? json.groups.data : []
-  groupOptions.value = list.map((g:any)=>({ id:g.id, name:g.name })).sort((a,b)=>a.name.localeCompare(b.name))
-}
-async function fetchSemesters(){
-  const res = await fetch(`${API_BASE}/managements/get_all_semesters`, { headers:{Accept:'application/json'} })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const json:any = await res.json()
-  const list = Array.isArray(json?.semesters?.data) ? json.semesters.data : []
-  semesterOptions.value = list
-    .map((s:any)=>({ id:s.id, name:s.semester_key || `Semester ${s.semester_number}` }))
-    .sort((a,b)=>a.name.localeCompare(b.name))
-}
-
-/* ---------- API: time tables (filtered list for dropdown) ---------- */
-async function fetchTimeTablesFiltered(groupId:number|null, semesterId:number|null){
-  const params = new URLSearchParams()
-  if (groupId != null)    params.append('group_id', String(groupId))
-  if (semesterId != null) params.append('semester_id', String(semesterId))
-  let url = `${API_BASE_TABLES}/time_table/get_all_time_table${params.toString() ? `?${params.toString()}` : ''}`
-
-  const items: Array<{ id:number; name:string }> = []
-  let guard = 0
-  while (url && guard < 50){
-    const res = await fetch(url, { headers:{Accept:'application/json'} })
-    if (!res.ok) throw new Error(`TTABLES ${res.status}`)
-    const json = await res.json() as TimeTablesResponse
-    items.push(...((json?.time_tables?.data || []).map(t => ({ id:t.id, name:t.name }))))
-    // future-proof if pagination appears:
-    // @ts-ignore
-    url = (json?.time_tables?.next_page_url || null)
-    guard++
-  }
-  return items
-}
-
-async function refreshTimeTables(){
-  try{
-    const filtered = await fetchTimeTablesFiltered(filterGroupId.value, filterSemesterId.value)
-    if (!filtered.length && (filterGroupId.value != null || filterSemesterId.value != null)){
-      showNotification('No time tables match these filters.', 'error')
-    }
-    timeTableOptions.value = filtered.sort((a,b)=>a.name.localeCompare(b.name))
-  }catch{
-    const fallback = await fetchTimeTablesFiltered(null, null)
-    timeTableOptions.value = fallback.sort((a,b)=>a.name.localeCompare(b.name))
-    showNotification('Could not fetch filtered time tables. Showing all.', 'error')
-  }
-
-  // Maintain/choose a selection:
-  if (!timeTableOptions.value.length){
-    selectedTimeTableId.value = null
-  }else{
-    // If BOTH filters are set, auto-select the first returned table id.
-    if (filterGroupId.value != null && filterSemesterId.value != null){
-      selectedTimeTableId.value = timeTableOptions.value[0].id
-    }else if (!timeTableOptions.value.some(t => t.id === selectedTimeTableId.value)){
-      selectedTimeTableId.value = timeTableOptions.value[0].id
-    }
-  }
-}
-
-/* ---------- Build events from API ---------- */
-function buildEventsFromSlots(slots: APISlot[]){
+// ----- map API slots -> vue-cal events -----
+function buildEventsFromSlots(slots){
   return slots.map(s=>{
     let start_time = '08:00:00', end_time = '09:00:00'
-    try{ const j = JSON.parse(s.time_slot||'{}'); start_time = j.start_time || start_time; end_time = j.end_time || end_time }catch{}
+    try{
+      const j = JSON.parse(s.time_slot||'{}')
+      start_time = j.start_time || start_time
+      end_time   = j.end_time   || end_time
+    }catch{}
     const { start, end } = slotToDates(s.time_slot_date, start_time, end_time)
     return {
       id: s.id,
@@ -199,61 +86,53 @@ function buildEventsFromSlots(slots: APISlot[]){
       roomName: s.location?.name ?? '',
       timeTableId: s.time_table_id,
       timeTableName: s.time_table?.name
-    } as CalEvent
+    }
   })
 }
 
-/* ---------- CRUD helpers for slots ---------- */
-function toYMD(date: Date){
-  const y=date.getFullYear(), m=String(date.getMonth()+1).padStart(2,'0'), d=String(date.getDate()).padStart(2,'0')
-  return `${y}-${m}-${d}`
+// ----- data loaders -----
+async function loadRefLists() {
+  const [staffRes, roomRes, groupRes, semRes] = await Promise.all([
+    listStaff(), listRooms(), listGroups(), listSemesters()
+  ])
+  staffOptions.value    = staffRes.success ? staffRes.data : []
+  roomOptions.value     = roomRes.success  ? roomRes.data  : []
+  groupOptions.value    = groupRes.success ? groupRes.data : []
+  semesterOptions.value = semRes.success   ? semRes.data   : []
 }
-function dayName(date: Date){ return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][date.getDay()] }
-function eventToSlot(ev: CalEvent){
-  const sH = String(ev.start.getHours()).padStart(2,'0')
-  const sM = String(ev.start.getMinutes()).padStart(2,'0')
-  const eH = String(ev.end.getHours()).padStart(2,'0')
-  const eM = String(ev.end.getMinutes()).padStart(2,'0')
-  return {
-    day_of_week   : dayName(ev.start),
-    teacher_id    : ev.teacherId ?? 0,
-    subject_id    : subjectId,
-    location_id   : ev.roomId ?? 1,
-    remark        : ev.title || 'Untitled',
-    time_slot_date: toYMD(ev.start),
-    time_slot     : { start_time: `${sH}:${sM}:00`, end_time: `${eH}:${eM}:00` }
+
+async function refreshTimeTables(){
+  const res = await listTimeTablesFiltered({
+    group_id: filterGroupId.value,
+    semester_id: filterSemesterId.value
+  })
+
+  if (!res.success) {
+    const allRes = await listTimeTablesFiltered()
+    timeTableOptions.value = (allRes.success ? allRes.data : []).sort((a,b)=>a.name.localeCompare(b.name))
+    showNotification('Could not fetch filtered time tables. Showing all.', 'error')
+  } else {
+    if (!res.data.length && (filterGroupId.value != null || filterSemesterId.value != null)){
+      showNotification('No time tables match these filters.', 'error')
+    }
+    timeTableOptions.value = res.data.sort((a,b)=>a.name.localeCompare(b.name))
+  }
+
+  if (!timeTableOptions.value.length){
+    selectedTimeTableId.value = null
+  }else{
+    if (filterGroupId.value != null && filterSemesterId.value != null){
+      selectedTimeTableId.value = timeTableOptions.value[0].id
+    }else if (!timeTableOptions.value.some(t => t.id === selectedTimeTableId.value)){
+      selectedTimeTableId.value = timeTableOptions.value[0].id
+    }
   }
 }
-async function createSlotOnServer(tableId:number, ev:CalEvent){
-  const res = await fetch(`${API_BASE}/time_table/create_new_time_slot/${tableId}`, {
-    method:'POST', headers:{ 'Content-Type':'application/json', Accept:'application/json' },
-    body: JSON.stringify({ slots: [eventToSlot(ev)] })
-  })
-  const txt = await res.text(); let json:any = {}; try{ json = JSON.parse(txt) }catch{}
-  if (!res.ok) throw new Error(json?.message || `HTTP ${res.status}`)
-  if (json?.message && /conflict/i.test(json.message)) throw new Error(json.message)
-}
-async function updateSlotOnServer(slotId:number, ev:CalEvent){
-  const res = await fetch(`${API_BASE}/time_table/update_time_slot/${slotId}`, {
-    method:'PUT', headers:{ 'Content-Type':'application/json', Accept:'application/json' },
-    body: JSON.stringify(eventToSlot(ev))
-  })
-  const txt = await res.text(); let json:any = {}; try{ json = JSON.parse(txt) }catch{}
-  if (!res.ok) throw new Error(json?.message || `HTTP ${res.status}`)
-  if (json?.message && /conflict/i.test(json.message)) throw new Error(json.message)
-}
-async function deleteSlotOnServer(tableId:number, slotId:number){
-  const res = await fetch(`${API_BASE}/time_table/remove_time_slots`,{
-    method:'POST', headers:{ 'Content-Type':'application/json', Accept:'application/json' },
-    body: JSON.stringify({ time_table_id: tableId, slot_ids: [slotId] })
-  })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-}
 
-/* ---------- Filtering + window ---------- */
 const filteredEvents = computed(() =>
   allEvents.value.filter(e => e.timeTableId === selectedTimeTableId.value)
 )
+
 watch([filteredEvents], async () => {
   const evts = filteredEvents.value
   const first = evts.slice().sort((a,b)=>+a.start - +b.start)[0]
@@ -262,15 +141,36 @@ watch([filteredEvents], async () => {
   await forceLayout()
 })
 
-/* ---------- UI handlers ---------- */
-function eventTooltip(ev: CalEvent){
+watch([() => filterGroupId.value, () => filterSemesterId.value], async () => {
+  loading.value = true
+  await refreshTimeTables()
+  loading.value = false
+})
+
+// ----- CRUD glue -----
+async function createSlotOnServer(tableId, ev){
+  const payload = eventToSlot(ev, subjectId)
+  return await createSlot(tableId, payload)
+}
+async function updateSlotOnServer(slotId, ev){
+  const payload = eventToSlot(ev, subjectId)
+  return await updateSlot(slotId, payload)
+}
+async function deleteSlotOnServer(tableId, slotId){
+  return await removeSlots(tableId, [slotId])
+}
+
+// ----- UI actions -----
+function eventTooltip(ev){
   const date = ev.start.toLocaleDateString(undefined, { weekday:'long', month:'short', day:'numeric', year:'numeric' })
   const t1 = ev.start.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })
   const t2 = ev.end.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })
   return `${ev.title}\n${date} • ${t1} – ${t2}\nTeacher: ${ev.teacherName||'—'} • Room: ${ev.roomName||'—'}\n#${ev.id}`
 }
-function onCellDbl(payload:any){
-  let when: Date | null = null
+
+// Create on empty-cell double click (this was missing)
+function onCellDbl(payload){
+  let when = null
   if (payload instanceof Date) when = payload
   else if (payload?.date instanceof Date) when = payload.date
   else if (payload?.startDate instanceof Date) when = payload.startDate
@@ -278,36 +178,40 @@ function onCellDbl(payload:any){
   return false
 }
 
-/* ---------- Create/Edit dialog ---------- */
 const showEditor = ref(false)
 const isEditing = ref(false)
-const editingSlotId = ref<number|null>(null)
+const editingSlotId = ref(null)
 
-const draft = ref<CalEvent | null>(null)
-const draftTeacherId = ref<number|''>(''); const draftRoomId = ref<number|''>(''); const draftRemark = ref<string>('New event')
-const draftStart = ref('08:00'); const draftEnd = ref('09:00')
-const formError = ref<string|null>(null)
+const draft = ref(null)
+const draftTeacherId = ref('')
+const draftRoomId = ref('')
+const draftRemark = ref('New event')
+const draftStart = ref('08:00')
+const draftEnd   = ref('09:00')
+const formError  = ref(null)
 
 const draftDayLabel = computed(() =>
   draft.value ? draft.value.start.toLocaleDateString(undefined, { weekday:'long', month:'short', day:'numeric' }) : '—'
 )
 
-function openCreateDialog(startApprox: Date){
-  if (!selectedTimeTableId.value){ showNotification('Choose a time table first.', 'error'); return }
+function openCreateDialog(startApprox){
+  if (!selectedTimeTableId.value){
+    showNotification('Choose a time table first.', 'error'); return
+  }
   formError.value = null; isEditing.value = false; editingSlotId.value = null
   const s = new Date(startApprox); const e = new Date(startApprox); e.setMinutes(e.getMinutes()+MIN_MIN)
   draft.value = {
     id:`local-${Math.random().toString(36).slice(2)}`, title:'New event',
     start:s, end:e, class:'event-blue',
     timeTableId: selectedTimeTableId.value,
-    timeTableName: timeTableOptions.value.find(t => t.id === selectedTimeTableId.value)?.name
+    timeTableName: (timeTableOptions.value.find(t => t.id === selectedTimeTableId.value) || {}).name
   }
   draftStart.value = `${String(s.getHours()).padStart(2,'0')}:${String(s.getMinutes()).padStart(2,'0')}`
   draftEnd.value   = `${String(e.getHours()).padStart(2,'0')}:${String(e.getMinutes()).padStart(2,'0')}`
   draftTeacherId.value = ''; draftRoomId.value = ''; draftRemark.value = 'New event'
   showEditor.value = true
 }
-function openEditFromEvent(ev: CalEvent){
+function openEditFromEvent(ev){
   formError.value = null; isEditing.value = true; editingSlotId.value = Number(ev.id)
   const s = new Date(ev.start); const e = new Date(ev.end)
   draft.value = { ...ev, start:s, end:e }
@@ -329,44 +233,48 @@ function applyDraftToEvent(){
   draft.value.title = (draftRemark.value?.trim()) || 'Untitled'
   if (draftTeacherId.value !== '') draft.value.teacherId = Number(draftTeacherId.value)
   if (draftRoomId.value !== '')    draft.value.roomId    = Number(draftRoomId.value)
-  draft.value.teacherName = staffOptions.value.find(t => t.id === draft.value!.teacherId)?.name || draft.value.teacherName
-  draft.value.roomName    = roomOptions.value.find(r => r.id === draft.value!.roomId)?.name || draft.value.roomName
+  draft.value.teacherName = (staffOptions.value.find(t => t.id === draft.value.teacherId) || {}).name || draft.value.teacherName
+  draft.value.roomName    = (roomOptions.value.find(r => r.id === draft.value.roomId) || {}).name    || draft.value.roomName
 }
 async function saveEditor(){
-  if (!draft.value || !selectedTimeTableId.value){ showNotification('No time table selected.', 'error'); return }
+  if (!draft.value || !selectedTimeTableId.value){
+    showNotification('No time table selected.', 'error'); return
+  }
   applyDraftToEvent()
   if (!draft.value.roomId){ formError.value = 'Please choose a room.'; return }
   if (draft.value.end <= draft.value.start){ formError.value = 'End time must be after start time.'; return }
 
-  const sameDay = (a:Date,b:Date)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()
-  const overlaps = (as:Date,ae:Date,bs:Date,be:Date)=> as<be && bs<ae
+  const sameDay = (a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()
+  const overlaps = (as,ae,bs,be)=> as<be && bs<ae
   const hit = filteredEvents.value.find(ev =>
     ev.id !== (isEditing.value ? editingSlotId.value : undefined) &&
-    ev.roomId === draft.value!.roomId &&
-    sameDay(ev.start, draft.value!.start) &&
-    overlaps(ev.start, ev.end, draft.value!.start, draft.value!.end)
+    ev.roomId === draft.value.roomId &&
+    sameDay(ev.start, draft.value.start) &&
+    overlaps(ev.start, ev.end, draft.value.start, draft.value.end)
   )
   if (hit){ formError.value = `Conflicts with "${hit.title}" in ${hit.roomName}.`; return }
 
   try{
     if (isEditing.value && editingSlotId.value!=null){
-      await updateSlotOnServer(editingSlotId.value, draft.value)
+      const res = await updateSlotOnServer(editingSlotId.value, draft.value)
+      if (!res.success) throw res.error
       showNotification('Time slot updated.', 'success')
     }else{
-      await createSlotOnServer(selectedTimeTableId.value, draft.value)
+      const res = await createSlotOnServer(selectedTimeTableId.value, draft.value)
+      if (!res.success) throw res.error
       showNotification('Time slot created.', 'success')
     }
     showEditor.value = false; draft.value = null
     await load()
-  }catch(e:any){
+  }catch(e){
     const msg = e?.message || (isEditing.value ? 'Failed to update time slot' : 'Failed to create time slot')
     formError.value = msg; showNotification(msg, 'error')
   }
 }
 function cancelEditor(){ showEditor.value = false; draft.value = null; formError.value = null }
 
-/** Drag/resize update */
-async function onEventChange(payload:any){
+async function onEventChange(payload){
+  // Fired after drag/resize
   const ev = payload?.event ?? payload
   const slotId = Number(ev?.id)
   if (!slotId || Number.isNaN(slotId)){
@@ -374,127 +282,83 @@ async function onEventChange(payload:any){
     await load(); return false
   }
   const stored = allEvents.value.find(e => String(e.id) === String(slotId))
-  const updated: CalEvent = { ...(stored || ev), id: slotId, start:new Date(ev.start), end:ensureMinDuration(new Date(ev.start), new Date(ev.end)) }
+  const updated = { ...(stored || ev), id: slotId, start:new Date(ev.start), end:ensureMinDuration(new Date(ev.start), new Date(ev.end)) }
   try{
-    await updateSlotOnServer(slotId, updated)
+    const res = await updateSlotOnServer(slotId, updated)
+    if (!res.success) throw res.error
     showNotification('Time slot updated.', 'success')
     await load(); return true
-  }catch(e:any){
+  }catch(e){
     showNotification(e?.message || 'Failed to update time slot', 'error')
     await load(); return false
   }
 }
-async function onEventDelete(ev: CalEvent){
+async function onEventDelete(ev){
   if (!selectedTimeTableId.value) return false
   try{
-    await deleteSlotOnServer(selectedTimeTableId.value, Number(ev.id))
+    const res = await deleteSlotOnServer(selectedTimeTableId.value, Number(ev.id))
+    if (!res.success) throw res.error
     showNotification('Time slot deleted.', 'success')
     await load(); return true
-  }catch(e:any){
+  }catch(e){
     showNotification(e?.message || 'Failed to delete time slot', 'error')
     return false
   }
 }
 
-/* ---------- Loaders ---------- */
-async function fetchStaff(){
-  const res = await fetch(`${API_BASE}/users/get_all_users?role=Staff`, { headers:{Accept:'application/json'} })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const json = await res.json() as StaffListResponse
-  const list = Array.isArray(json?.users?.data) ? json.users.data : []
-  staffOptions.value = list
-    .filter(u => (u.roles || []).some(r => r.role_key === 'Staff'))
-    .map(u => ({ id: u.id, name: u.name }))
-    .sort((a,b)=>a.name.localeCompare(b.name))
-}
-async function fetchRooms(){
-  const res = await fetch(`${API_BASE}/locations/get_all_locations`, { headers:{Accept:'application/json'} })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const json = await res.json() as LocationsResponse
-  const list = Array.isArray(json?.locations?.data) ? json.locations.data : []
-  roomOptions.value = list.map(l=>({ id:l.id, name:l.name })).sort((a,b)=>a.name.localeCompare(b.name))
-}
-
-/* ---------- React to filter changes ---------- */
-watch([filterGroupId, filterSemesterId], async () => {
-  loading.value = true
-  await refreshTimeTables()
-  loading.value = false
-})
-
-/* ---------- Time table create/delete ---------- */
+// ----- time table create/delete -----
 const showCreateTable = ref(false)
 const newTableName = ref('Time Slot for GIC Internship')
 const newTableDesc = ref('Time table for group Internship.')
-const newTableGroupId = ref<number | null>(null)
+const newTableGroupId = ref(null)
 
-async function createTimeTable(name:string, description:string, groupId:number){
-  const res = await fetch(`${API_BASE_TABLES}/time_table/create_new_time_table`, {
-    method:'POST', headers:{ 'Content-Type':'application/json', Accept:'application/json' },
-    body: JSON.stringify({ name, description, group_id: groupId })
-  })
-  const txt = await res.text(); let json:any = {}; try{ json = JSON.parse(txt) }catch{}
-  if (!res.ok) throw new Error(json?.message || `HTTP ${res.status}`)
-  const newId = json?.time_table?.id ?? json?.data?.id ?? json?.id
-  const newName = json?.time_table?.name ?? json?.data?.name ?? name
-  if (typeof newId === 'number'){
-    const exists = timeTableOptions.value.some(t => t.id === newId)
-    if (!exists) timeTableOptions.value.push({ id:newId, name:newName })
-    selectedTimeTableId.value = newId
-  }
-  showNotification('Time table created.', 'success')
+async function createTimeTableUI(name, description, groupId){
+  return await apiCreateTimeTable({ name, description, group_id: groupId })
 }
-async function deleteTimeTable(tableId:number){
-  const res = await fetch(`${API_BASE_TABLES}/time_table/remove_time_table/${tableId}`, {
-    method:'DELETE', headers:{ Accept:'application/json' }
-  })
-  const txt = await res.text(); let json:any = {}; try{ json = JSON.parse(txt) }catch{}
-  if (!res.ok) throw new Error(json?.message || `HTTP ${res.status}`)
-  showNotification('Time table deleted.', 'success')
-  timeTableOptions.value = timeTableOptions.value.filter(t => t.id !== tableId)
-  if (selectedTimeTableId.value === tableId) selectedTimeTableId.value = timeTableOptions.value[0]?.id ?? null
+async function deleteTimeTableUI(tableId){
+  return await apiDeleteTimeTable(tableId)
 }
 async function doCreateTable(){
   if (!newTableName.value.trim() || newTableGroupId.value == null){
     showNotification('Name and Group are required.', 'error'); return
   }
-  try{
-    await createTimeTable(newTableName.value.trim(), newTableDesc.value.trim(), Number(newTableGroupId.value))
-    showCreateTable.value = false
-    await refreshTimeTables()
-  }catch(e:any){
-    showNotification(e?.message || 'Failed to create time table', 'error')
-  }
+  const res = await createTimeTableUI(newTableName.value.trim(), newTableDesc.value.trim(), Number(newTableGroupId.value))
+  if (!res.success){ showNotification(res.error?.message || 'Failed to create time table', 'error'); return }
+  showCreateTable.value = false
+  await refreshTimeTables()
+  showNotification('Time table created.', 'success')
 }
 async function doDeleteTable(){
   const id = selectedTimeTableId.value
   if (!id){ showNotification('No time table selected.', 'error'); return }
-  try{
-    await deleteTimeTable(id)
-    await refreshTimeTables()
-  }catch(e:any){
-    showNotification(e?.message || 'Failed to delete time table', 'error')
-  }
+  const res = await deleteTimeTableUI(id)
+  if (!res.success){ showNotification(res.error?.message || 'Failed to delete time table', 'error'); return }
+  await refreshTimeTables()
+  showNotification('Time table deleted.', 'success')
 }
 
-/* ---------- Boot ---------- */
+// ----- boot -----
 async function load(){
   loading.value = true; error.value = null
   try{
-    await Promise.all([fetchStaff(), fetchRooms(), fetchGroups(), fetchSemesters()])
+    await loadRefLists()
     await refreshTimeTables()
-    const slots = await fetchAllTimeSlots()
+
+    const slotRes = await getAllTimeSlots()
+    const slots = slotRes.success ? slotRes.data : []
     allEvents.value = buildEventsFromSlots(slots)
+
     const evts = filteredEvents.value
     const first = evts.slice().sort((a,b)=>+a.start - +b.start)[0]
     initialDate.value = first ? new Date(first.start) : new Date()
     widenCalendarWindow(evts)
     await forceLayout()
-  }catch(e:any){
+  }catch(e){
     error.value = e?.message || 'Failed to load'
     allEvents.value = []
   }finally{ loading.value = false }
 }
+
 onMounted(load)
 </script>
 
@@ -504,29 +368,17 @@ onMounted(load)
 
     <!-- Pill-style filters -->
     <div class="flex flex-wrap gap-3 items-center">
-      <select
-        v-model="filterGroupId"
-        class="pill-select"
-        :disabled="loading"
-      >
-        <option :value="null">(all groups)</option> <!-- selectable to undo -->
+      <select v-model="filterGroupId" class="pill-select" :disabled="loading">
+        <option :value="null">(all groups)</option>
         <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.name }}</option>
       </select>
 
-      <select
-        v-model="filterSemesterId"
-        class="pill-select"
-        :disabled="loading"
-      >
-        <option :value="null">(all semesters)</option> <!-- selectable to undo -->
+      <select v-model="filterSemesterId" class="pill-select" :disabled="loading">
+        <option :value="null">(all semesters)</option>
         <option v-for="s in semesterOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
       </select>
 
-      <select
-        v-model.number="selectedTimeTableId"
-        class="pill-select"
-        :disabled="loading || !timeTableOptions.length"
-      >
+      <select v-model.number="selectedTimeTableId" class="pill-select" :disabled="loading || !timeTableOptions.length">
         <option v-if="!timeTableOptions.length" :value="null" disabled>Time table</option>
         <option v-for="t in timeTableOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
       </select>
@@ -534,8 +386,7 @@ onMounted(load)
       <div class="ml-auto flex gap-2">
         <button class="px-3 py-2 rounded border" @click="showCreateTable = true" :disabled="loading">New time table</button>
         <button class="px-3 py-2 rounded border text-red-600" @click="doDeleteTable" :disabled="loading || !selectedTimeTableId">Delete current</button>
-        <button class="px-3 py-2 rounded border" :disabled="loading"
-                @click="filterGroupId=null; filterSemesterId=null">Clear</button>
+        <button class="px-3 py-2 rounded border" :disabled="loading" @click="filterGroupId=null; filterSemesterId=null">Clear</button>
       </div>
     </div>
 
@@ -617,7 +468,6 @@ onMounted(load)
     <div v-if="showEditor" class="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
       <div class="bg-white rounded-lg shadow-lg p-5 w-full max-w-xl space-y-4">
         <div class="text-xl font-semibold">{{ isEditing ? 'Edit' : 'Create' }} Time Slot</div>
-
         <div class="text-gray-700">Day: <b>{{ draftDayLabel }}</b></div>
 
         <div class="grid grid-cols-2 gap-4">
@@ -704,7 +554,7 @@ onMounted(load)
 .event-meta{ opacity:.95; display:flex; gap:8px; align-items:baseline; font-size:12.5px; }
 .event-meta .label{ opacity:.7; letter-spacing:.04em; font-weight:700; font-size:11.5px; }
 
-/* Pill selects (like your screenshot) */
+/* Pill selects */
 .pill-select{
   border-radius: 9999px;
   border: 1px solid #D1D5DB;
