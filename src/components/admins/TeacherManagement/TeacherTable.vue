@@ -27,7 +27,7 @@
   >
     <!-- ID Column Slot -->
     <template #column-id_card="{ value }">
-      <span class="font-medium text-gray-700">#{{ value }}</span>
+      <span class="font-medium text-gray-700">{{ value }}</span>
     </template>
 
     <!-- Khmer Name Column Slot -->
@@ -53,19 +53,19 @@
       </span>
     </template>
 
-    <!-- Program Column Slot -->
-    <template #column-program="{ value }">
-      <span
-        class="inline-flex items-center px-2 py-1 rounded-md bg-orange-50 text-orange-700 text-xs font-medium"
-      >
-        {{ value }}
+    <!-- Phone Column Slot -->
+    <template #column-phone_number="{ value }">
+      <span class="text-sm text-gray-600">
+        {{ formatPhone(value) }}
       </span>
     </template>
 
-    <!-- Phone Column Slot -->
-    <template #column-phone="{ value }">
-      <span class="text-sm text-gray-600">
-        {{ formatPhone(value) }}
+    <!-- Section Column Slot -->
+    <template #column-section="{ value }">
+      <span
+        class="inline-flex items-center px-2 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium"
+      >
+        {{ value || 'N/A' }}
       </span>
     </template>
 
@@ -128,9 +128,9 @@ const props = defineProps({
         sortable: true,
       },
       { key: "email", label: "Email", visible: true, sortable: true },
-      { key: "phone", label: "Phone", visible: true, sortable: false },
+      { key: "phone_number", label: "Phone", visible: true, sortable: false },
       { key: "department", label: "Department", visible: true, sortable: true },
-      { key: "program", label: "Program", visible: true, sortable: true },
+      { key: "section", label: "Section", visible: true, sortable: true },
     ],
   },
 

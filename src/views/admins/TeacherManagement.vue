@@ -271,13 +271,13 @@ const selectedIds = ref([]);
 
 // Table configuration
 const tableColumns = ref([
-  { key: "id", label: "ID", visible: true, sortable: true },
-  { key: "name", label: "Full Name", visible: true, sortable: true },  
+  { key: "id_card", label: "ID", visible: true, sortable: true },
+  { key: "khmer_name", label: "Khmer Name", visible: true, sortable: true },  
   { key: "latin_name", label: "Latin Name", visible: true, sortable: true },
   { key: "email", label: "Email", visible: true, sortable: true },
-  { key: "phone", label: "Phone", visible: true, sortable: false },
+  { key: "phone_number", label: "Phone", visible: true, sortable: false },
   { key: "department", label: "Department", visible: true, sortable: true },
-  { key: "position", label: "Position", visible: true, sortable: true },
+  { key: "section", label: "Section", visible: true, sortable: true },
 ]);
 
 // Sorting state
@@ -330,14 +330,14 @@ const filteredRows = computed(() => {
     list = list.filter((r) => {
       // Safe property access with fallback to empty string
       const searchFields = [
-        r.id || '',
+        r.id_card || r.id || '',
         r.name || '',          // Main name field
-        r.full_name || '',     // Full name  
+        r.khmer_name || '',     // Khmer name
         r.latin_name || '',    // Latin name
-        r.khmer_name || '',    // Khmer name
         r.email || '',         // Email
-        r.department || '',    // Department from role
-        r.position || ''       // Position from role
+        r.phone_number || '',  // Phone number
+        r.department || '',    // Department 
+        r.section || ''        // Section
       ];
       
       return searchFields.some(field => 
@@ -407,23 +407,23 @@ const remove = async (row) => {
 
 function exportCsv() {
   const header = [
-    "ID",
-    "Full Name",
+    "ID Card",
+    "Khmer Name",
     "Latin Name", 
     "Email",
     "Phone",
     "Department",
-    "Position",
+    "Section",
     "Status"
   ];
   const body = filteredRows.value.map((r) => [
-    r.id,
-    r.name || r.full_name,
-    r.latin_name,
+    r.id_card || r.id,
+    r.khmer_name || '',
+    r.latin_name || '',
     r.email,
-    r.phone || 'N/A',
+    r.phone_number || 'N/A',
     r.department,
-    r.position,
+    r.section || '',
     r.status || 'Active'
   ]);
   const csv = [header, ...body]

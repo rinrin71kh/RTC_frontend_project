@@ -118,90 +118,101 @@ export const TeacherCRUD = {
       const usersData = response.data.users || {};
       const teachers = usersData.data || [];
       
-      console.log('🎯 Backend response structure:', {
+      console.log('🎯 Backend response structure (teachers):', {
         hasUsers: !!response.data.users,
         hasData: !!usersData.data,
         teachersCount: teachers.length,
         firstTeacher: teachers[0]
       });
       
-      // Transform the data to match expected teacher structure
-      const transformedTeachers = teachers.map(teacher => {
+      // Transform the data to a rich "teacher" shape, staying resilient if backend lacks details
+      const transformedTeachers = teachers.map((teacher) => {
+        // Nested detail
+        const userDetail = teacher.user_detail || {};
+        
         // Extract role information for better display
         const teacherRole = teacher.roles?.find(role => role.role_key === 'Staff') || teacher.roles?.[0];
         
         return {
-          // Core user fields from actual backend response
-          user_id: teacher.id, // Backend uses 'id' as the user identifier
+          // Core user fields
+          user_id: teacher.user_id ?? teacher.id ?? userDetail.user_id ?? null,
           id: teacher.id,
-          name: teacher.name,
-          email: teacher.email,
-          created_at: teacher.created_at,
-          updated_at: teacher.updated_at,
+          name: teacher.name || userDetail.name || "",
+          email: teacher.email || "",
+          created_at: teacher.created_at || userDetail.created_at || null,
+          updated_at: teacher.updated_at || userDetail.updated_at || null,
           roles: teacher.roles || [],
+          groups: teacher.groups || [],
           
-          // Teacher specific fields - use name for both latin and khmer until backend provides separate fields
-          latin_name: teacher.name, // Use name as fallback
-          khmer_name: teacher.name, // Use same name for khmer until backend provides it
-          full_name: teacher.name,  // Use name for full_name display
+          // Teacher identification
+          id_card: userDetail.id_card || teacher.id_card || "",
+          latin_name: userDetail.latin_name || teacher.latin_name || teacher.name || "",
+          khmer_name: userDetail.khmer_name || teacher.khmer_name || `${userDetail.khmer_first_name || ""} ${userDetail.khmer_last_name || ""}`.trim(),
+          khmer_first_name: userDetail.khmer_first_name || null,
+          khmer_last_name: userDetail.khmer_last_name || null,
+          full_name: userDetail.full_name || teacher.full_name || userDetail.khmer_name || userDetail.latin_name || teacher.name || "",
           
-          // Default values for missing fields - these should come from backend eventually
-          gender: 'N/A',
-          date_of_birth: null,
-          phone_number: '',
-          phone: '',  // Will show empty in table until backend provides it
+          // Personal info
+          gender: userDetail.gender || teacher.gender || null,
+          date_of_birth: userDetail.date_of_birth || teacher.date_of_birth || null,
+          phone_number: userDetail.phone_number || teacher.phone_number || "",
+          phone: userDetail.phone || teacher.phone || userDetail.phone_number || teacher.phone_number || "",
           
-          // Professional info - extract from roles or use defaults
-          department_id: null,
-          department: teacherRole?.name || 'Staff', // Use role name as department fallback
-          position: teacherRole?.description || 'Teacher',
-          degree: '',
-          graduate_from: '',
-          join_rtc: null,
-          start_year: null,
-          end_year: null,
-          experience_years: 0,
-          academic_year: '2024-2025', // Current academic year default
+          // Professional info
+          department_id: userDetail.department_id ?? teacher.department_id ?? null,
+          sub_department_id: userDetail.sub_department_id ?? teacher.sub_department_id ?? null,
+          department: userDetail.department || teacher.department || teacherRole?.name || 'Staff',
+          section: userDetail.section || teacher.section || "",
+          position: userDetail.position || teacher.position || teacherRole?.description || 'Teacher',
+          degree: userDetail.degree || teacher.degree || "",
+          graduate_from: userDetail.graduate_from || teacher.graduate_from || "",
+          join_rtc: userDetail.join_rtc || teacher.join_rtc || userDetail.hire_date || teacher.hire_date || null,
+          start_year: userDetail.start_year || teacher.start_year || null,
+          end_year: userDetail.end_year || teacher.end_year || null,
+          experience_years: userDetail.experience_years || teacher.experience_years || 0,
+          academic_year: userDetail.academic_year || teacher.academic_year || "2024-2025",
           
-          // Contact info - defaults
-          current_address: '',
-          permanent_address: '',
-          address: '',
-          origin: '',
-          place_of_birth: '',
+          // Contact info
+          address: userDetail.address || teacher.address || userDetail.current_address || teacher.current_address || "",
+          current_address: userDetail.current_address || teacher.current_address || userDetail.address || teacher.address || "",
+          permanent_address: userDetail.permanent_address || teacher.permanent_address || "",
+          origin: userDetail.origin || teacher.origin || "",
+          place_of_birth: userDetail.place_of_birth || teacher.place_of_birth || "",
           
-          // Additional info - defaults
-          bio: '',
+          // Additional info
+          bio: userDetail.bio || teacher.bio || "",
           
-          // Status fields - defaults to active
-          is_radie: false,
-          radie: false,
-          is_active: true,
-          active: true,
-          status: 'Active',
+          // Status fields
+          is_radie: userDetail.is_radie ?? teacher.is_radie ?? teacher.radie ?? false,
+          radie: userDetail.is_radie ?? teacher.is_radie ?? teacher.radie ?? false,
+          is_active: userDetail.is_active !== undefined ? userDetail.is_active
+                  : (teacher.is_active !== undefined ? teacher.is_active : teacher.active !== undefined ? teacher.active : true),
+          active: userDetail.is_active !== undefined ? userDetail.is_active
+               : (teacher.is_active !== undefined ? teacher.is_active : teacher.active !== undefined ? teacher.active : true),
+          status: teacher.status || (teacher.is_active || teacher.active ? 'Active' : 'Inactive'),
           
-          // Media - defaults
-          profile_picture: '',
-          photo_url: '',
-          file: '',
+          // Media
+          profile_picture: userDetail.profile_picture || teacher.profile_picture || teacher.photo_url || "",
+          photo_url: userDetail.profile_picture || teacher.profile_picture || teacher.photo_url || "",
+          file: userDetail.file || teacher.file || "",
           
-          // Keep empty user_detail for compatibility but add role info
-          user_detail: {
-            role_info: teacherRole
-          }
+          // Keep original nested structure for compatibility
+          user_detail: userDetail,
         };
       });
 
       return {
         success: true,
         data: transformedTeachers,
-        total: teachers.length,
+        total: transformedTeachers.length,
         pagination: {
           current_page: usersData.current_page || 1,
-          total: teachers.length
+          total: usersData.total ?? transformedTeachers.length,
+          per_page: usersData.per_page ?? transformedTeachers.length,
+          last_page: usersData.last_page ?? 1,
         },
-        message: response.data.message || 'Teachers fetched successfully'
-      }
+        message: response.data.message || 'Teachers fetched successfully',
+      };
     } catch (error) {
       console.error('❌ Get all teachers error:', error.response?.data || error.message);
       return {
@@ -221,53 +232,62 @@ export const TeacherCRUD = {
    */
   async getTeacherById(teacherId) {
     try {
-      const response = await api.get(`/teachers/user/${teacherId}`)
-      const teacher = response.data.data || response.data;
-      
-      // Handle nested structure if present
+      const response = await api.get(`/users/get_user_by_id/${teacherId}`)
+
+      // The API returns { user: { ... } }
+      const teacher = response.data.user || response.data.data || response.data;
+
+      // Nested detail
       const userDetail = teacher.user_detail || {};
-      
+
       const transformedTeacher = {
         // Core user fields
-        user_id: teacher.user_id,
+        user_id: teacher.user_id ?? teacher.id ?? userDetail.user_id ?? null,
         id: teacher.id,
-        name: teacher.name || userDetail.name,
-        email: teacher.email,
-        created_at: teacher.created_at,
-        updated_at: teacher.updated_at,
+        name: teacher.name || userDetail.name || "",
+        email: teacher.email || "",
+        created_at: teacher.created_at || userDetail.created_at || null,
+        updated_at: teacher.updated_at || userDetail.updated_at || null,
         roles: teacher.roles || [],
+        groups: teacher.groups || [],
         
-        // Teacher specific fields from user_detail
-        id_card: userDetail.id_card || teacher.id_card,
-        latin_name: userDetail.latin_name || teacher.latin_name || teacher.name,
-        khmer_name: userDetail.khmer_name || teacher.khmer_name,
-        full_name: userDetail.full_name || teacher.full_name || userDetail.khmer_name || userDetail.latin_name,
-        gender: userDetail.gender || teacher.gender,
-        date_of_birth: userDetail.date_of_birth || teacher.date_of_birth,
-        phone_number: userDetail.phone_number || teacher.phone_number || userDetail.phone,
-        phone: userDetail.phone || teacher.phone || userDetail.phone_number,
+        // Teacher identification
+        id_card: userDetail.id_card || teacher.id_card || "",
+        latin_name: userDetail.latin_name || teacher.latin_name || teacher.name || "",
+        khmer_name: userDetail.khmer_name || teacher.khmer_name || `${userDetail.khmer_first_name || ""} ${userDetail.khmer_last_name || ""}`.trim(),
+        khmer_first_name: userDetail.khmer_first_name || null,
+        khmer_last_name: userDetail.khmer_last_name || null,
+        full_name: userDetail.full_name || teacher.full_name || userDetail.khmer_name || userDetail.latin_name || teacher.name || "",
+        
+        // Personal info
+        gender: userDetail.gender || teacher.gender || null,
+        date_of_birth: userDetail.date_of_birth || teacher.date_of_birth || null,
+        phone_number: userDetail.phone_number || teacher.phone_number || "",
+        phone: userDetail.phone || teacher.phone || userDetail.phone_number || teacher.phone_number || "",
         
         // Professional info
-        department_id: userDetail.department_id || teacher.department_id,
-        department: userDetail.department || teacher.department,
-        position: userDetail.position || teacher.position,
-        degree: userDetail.degree || teacher.degree,
-        graduate_from: userDetail.graduate_from || teacher.graduate_from,
-        join_rtc: userDetail.join_rtc || teacher.join_rtc || userDetail.hire_date || teacher.hire_date,
-        start_year: userDetail.start_year || teacher.start_year,
-        end_year: userDetail.end_year || teacher.end_year,
+        department_id: userDetail.department_id ?? teacher.department_id ?? null,
+        sub_department_id: userDetail.sub_department_id ?? teacher.sub_department_id ?? null,
+        department: userDetail.department || teacher.department || "",
+        section: userDetail.section || teacher.section || "",
+        position: userDetail.position || teacher.position || "",
+        degree: userDetail.degree || teacher.degree || "",
+        graduate_from: userDetail.graduate_from || teacher.graduate_from || "",
+        join_rtc: userDetail.join_rtc || teacher.join_rtc || userDetail.hire_date || teacher.hire_date || null,
+        start_year: userDetail.start_year || teacher.start_year || null,
+        end_year: userDetail.end_year || teacher.end_year || null,
         experience_years: userDetail.experience_years || teacher.experience_years || 0,
-        academic_year: userDetail.academic_year || teacher.academic_year,
+        academic_year: userDetail.academic_year || teacher.academic_year || "2024-2025",
         
         // Contact info
-        current_address: userDetail.current_address || teacher.current_address || userDetail.address || teacher.address,
-        permanent_address: userDetail.permanent_address || teacher.permanent_address,
-        address: userDetail.address || teacher.address || userDetail.current_address || teacher.current_address,
-        origin: userDetail.origin || teacher.origin,
-        place_of_birth: userDetail.place_of_birth || teacher.place_of_birth,
+        address: userDetail.address || teacher.address || userDetail.current_address || teacher.current_address || "",
+        current_address: userDetail.current_address || teacher.current_address || userDetail.address || teacher.address || "",
+        permanent_address: userDetail.permanent_address || teacher.permanent_address || "",
+        origin: userDetail.origin || teacher.origin || "",
+        place_of_birth: userDetail.place_of_birth || teacher.place_of_birth || "",
         
         // Additional info
-        bio: userDetail.bio || teacher.bio,
+        bio: userDetail.bio || teacher.bio || "",
         
         // Status fields
         is_radie: userDetail.is_radie ?? teacher.is_radie ?? teacher.radie ?? false,
@@ -279,14 +299,14 @@ export const TeacherCRUD = {
         status: teacher.status || (teacher.is_active || teacher.active ? 'Active' : 'Inactive'),
         
         // Media
-        profile_picture: userDetail.profile_picture || teacher.profile_picture || teacher.photo_url || '',
-        photo_url: userDetail.profile_picture || teacher.profile_picture || teacher.photo_url || '',
-        file: userDetail.file || teacher.file || '',
+        profile_picture: userDetail.profile_picture || teacher.profile_picture || teacher.photo_url || "",
+        photo_url: userDetail.profile_picture || teacher.profile_picture || teacher.photo_url || "",
+        file: userDetail.file || teacher.file || "",
         
         // Keep original nested structure for compatibility
-        user_detail: userDetail
+        user_detail: userDetail,
       };
-      
+
       return {
         success: true,
         data: transformedTeacher,
