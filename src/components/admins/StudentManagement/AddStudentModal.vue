@@ -203,12 +203,10 @@
                           :class="{ 'border-red-500 focus:ring-red-500': errors.department_id }"
                           :disabled="departmentsLoading"
                         >
-                          <option value="">{{ departmentsLoading ? 'Loading departments...' : $t('select_department') }}</option>
-                          <option
-                            v-for="d in departmentOptions"
-                            :key="d.id"
-                            :value="d.id"
-                          >
+                          <option :value="null">
+                            {{ departmentsLoading ? 'Loading departments...' : $t('select_department') }}
+                          </option>
+                          <option v-for="d in departmentOptions" :key="d.id" :value="d.id">
                             {{ d.name }}
                           </option>
                         </select>
@@ -226,30 +224,36 @@
                       </label>
                       <div class="relative">
                         <select
-                          v-model="newStudent.program"
+                          v-model.number="newStudent.program_id"
                           class="w-full rounded-lg border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-                          :class="{ 'border-red-500 focus:ring-red-500': errors.program }"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.program_id }"
                           :disabled="programsLoading || !newStudent.department_id"
                         >
-                          <option value="">{{ 
-                            programsLoading ? 'Loading programs...' : 
-                            !newStudent.department_id ? 'Please select a department first' : 
-                            $t('select_program') 
-                          }}</option>
-                          <option
-                            v-for="p in programOptions"
-                            :key="p"
-                            :value="p"
-                          >
-                            {{ p }}
+                          <!-- force select the placeholder -->
+                          <option :value="null" :selected="newStudent.program_id == null">
+                            {{
+                              !newStudent.department_id
+                                ? 'Please select a department first'
+                                : programsLoading
+                                  ? 'Loading programs...'
+                                  : $t('select_program')
+                            }}
+                          </option>
+
+                          <option v-for="p in filteredPrograms" :key="p.id" :value="p.id">
+                            {{ p.program_name }}
                           </option>
                         </select>
+
                         <ChevronDown
                           class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
                         />
                       </div>
-                      <p v-if="errors.program" class="text-red-500 text-xs mt-1">{{ errors.program }}</p>
+                      <p v-if="errors.program_id" class="text-red-500 text-xs mt-1">
+                        {{ errors.program_id }}
+                      </p>
                     </div>
+
 
                     <!-- Section -->
                     <div>
@@ -258,30 +262,36 @@
                       </label>
                       <div class="relative">
                         <select
-                          v-model="newStudent.section"
+                          v-model.number="newStudent.sub_department_id"
                           class="w-full rounded-lg border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-                          :class="{ 'border-red-500 focus:ring-red-500': errors.section }"
+                          :class="{ 'border-red-500 focus:ring-red-500': errors.sub_department_id }"
                           :disabled="sectionsLoading || !newStudent.department_id"
                         >
-                          <option value="">{{ 
-                            sectionsLoading ? 'Loading sections...' : 
-                            !newStudent.department_id ? 'Please select a department first' : 
-                            $t('select_section') 
-                          }}</option>
-                          <option
-                            v-for="s in sectionOptions"
-                            :key="s"
-                            :value="s"
-                          >
-                            {{ s }}
+                          <!-- force select the placeholder -->
+                          <option :value="null" :selected="newStudent.sub_department_id == null">
+                            {{
+                              !newStudent.department_id
+                                ? 'Please select a department first'
+                                : sectionsLoading
+                                  ? 'Loading sections...'
+                                  : $t('select_section')
+                            }}
+                          </option>
+
+                          <option v-for="s in filteredSections" :key="s.id" :value="s.id">
+                            {{ s.name }}
                           </option>
                         </select>
+
                         <ChevronDown
                           class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
                         />
                       </div>
-                      <p v-if="errors.section" class="text-red-500 text-xs mt-1">{{ errors.section }}</p>
+                      <p v-if="errors.sub_department_id" class="text-red-500 text-xs mt-1">
+                        {{ errors.sub_department_id }}
+                      </p>
                     </div>
+
                   </div>
                 </div>
               </div>
@@ -414,19 +424,13 @@ const getSectionId = (sectionName) => {
 // Watch for department changes to reset dependent fields and update filters
 watch(() => newStudent.department_id, (newDeptId, oldDeptId) => {
   if (newDeptId !== oldDeptId) {
-    newStudent.program = "";
-    newStudent.section = "";
-    
-    // Update the filters based on selected department
-    if (newDeptId) {
-      setProgramsDepartment(newDeptId);
-      setSectionsDepartment(newDeptId);
-    } else {
-      setProgramsDepartment(''); // Reset to show all
-      setSectionsDepartment(''); // Reset to show all
-    }
+    newStudent.program_id = null;
+    newStudent.sub_department_id = null;
+    if (newDeptId) { setProgramsDepartment(newDeptId); setSectionsDepartment(newDeptId); }
+    else { setProgramsDepartment(''); setSectionsDepartment(''); }
   }
 });
+
 
 // Close modal and reset
 const closeAdd = () => {
@@ -436,16 +440,16 @@ const closeAdd = () => {
 
   setTimeout(() => {
     newStudent.academic_year = getCurrentAcademicYear();
-    newStudent.program = "";
-    newStudent.department_id = "";
-    newStudent.section = "";
-    newStudent.gender = "";
-    newStudent.latin_name = "";
-    newStudent.khmer_name = "";
-    newStudent.date_of_birth = "";
-    newStudent.phone_number = "";
-    newStudent.email = "";
-    newStudent.profile_picture = "";
+    newStudent.program_id = null;
+    newStudent.department_id = null;
+    newStudent.sub_department_id = null;
+    newStudent.gender = null;
+    newStudent.latin_name = null;
+    newStudent.khmer_name = null;
+    newStudent.date_of_birth = null;
+    newStudent.phone_number = null;
+    newStudent.email = null;
+    newStudent.profile_picture = null;
     newStudent.file = null;
 
     // Reset file inputs
@@ -467,23 +471,24 @@ const saveStudent = async () => {
     gender: newStudent.gender,
     date_of_birth: newStudent.date_of_birth,
     department_id: newStudent.department_id,
-    program: newStudent.program,
-    section: newStudent.section,
+    program: newStudent.program_id,
+    section: newStudent.sub_department_id,
     academic_year: newStudent.academic_year,
     profile_picture: newStudent.profile_picture,
     start_year: newStudent.start_year,
   };
 
-  // if (!validateStudent(formData)) {
-  //   console.log("❌ Validation failed:", { ...errors });
-  //   return;
-  // }
+  // ✅ ENABLE VALIDATION - This was commented out causing validation to be skipped!
+  if (!validateStudent(formData)) {
+    console.log("❌ Validation failed:", { ...errors });
+    return;
+  }
 
   // Map section/program (if labels) to IDs
-  const sectionId = getSectionId(newStudent.section);
-  const programId = getProgramId(newStudent.program);
-  if (sectionId !== undefined && sectionId !== null) newStudent.sub_department_id = Number(sectionId);
-  if (programId !== undefined && programId !== null) newStudent.program_id = Number(programId);
+  // const sectionId = getSectionId(newStudent.section);
+  // const programId = getProgramId(newStudent.program);
+  // if (sectionId !== undefined && sectionId !== null) newStudent.sub_department_id = Number(sectionId);
+  // if (programId !== undefined && programId !== null) newStudent.program_id = Number(programId);
 
   // Ensure numeric department_id
   if (newStudent.department_id !== undefined && newStudent.department_id !== null && newStudent.department_id !== "") {
@@ -520,35 +525,8 @@ const saveStudent = async () => {
     return;
   }
 
-  // Map server errors → field errors
+  // ✅ FIXED: Map server errors → field errors
   mapServerErrors(result);
-  if (msgs.length) {
-    for (const e of msgs) {
-      if (typeof e === "string") {
-        const idx = e.indexOf(":");
-        if (idx > -1) {
-          const field = e.slice(0, idx).trim();
-          const message = e.slice(idx + 1).trim();
-          if (field) errors[field] = message || "Invalid value";
-        } else {
-          errors.global = e; // non-field message
-        }
-      }
-    }
-  } else {
-    // Fallback if backend didn’t provide array
-    const fallbackMsg =
-      (typeof result.message === "string" && result.message.trim())
-        ? result.message
-        : (typeof result.error === "string" ? result.error : "Create failed");
-
-    if (/email/i.test(fallbackMsg)) {
-      errors.email = fallbackMsg;
-    } else {
-      errors.global = fallbackMsg;
-    }
-  }
-
   console.log("❌ Server validation errors mapped:", { ...errors });
 };
 
@@ -582,10 +560,11 @@ onMounted(async () => {
   // No need to manually call getAllDepartments, getAllPrograms, getAllSections
   
   newStudent.academic_year = getCurrentAcademicYear();
-  if (!newStudent.program) newStudent.program = "";
-  if (!newStudent.department_id) newStudent.department_id = "";
-  if (!newStudent.section) newStudent.section = "";
+  newStudent.department_id = null;
+  newStudent.program_id = null;
+  newStudent.sub_department_id = null;
   if (!newStudent.gender) newStudent.gender = "";
+
 
   console.log("Modal mounted - Initial state:", {
     latin_name: newStudent.latin_name,
