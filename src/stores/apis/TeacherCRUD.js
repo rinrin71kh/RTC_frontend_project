@@ -24,77 +24,126 @@ const normBool = (v) => v === true || v === 1 || v === '1' || v === 'true';
  * Anything your UI doesn't collect is set to null / sensible defaults.
  */
 function buildTeacherRegisterPayload(t) {
+  console.log('🔍 Input teacher data:', t);
+  
+  // Helper to safely convert to string and handle null/undefined
+  const safeString = (value) => {
+    if (value === null || value === undefined) return null;
+    if (typeof value === 'object') {
+      console.warn('⚠️ Received object when expecting string:', value);
+      return null;
+    }
+    const trimmed = String(value).trim();
+    return trimmed === '' ? null : trimmed;
+  };
+
+  // Helper to safely convert to number
+  const safeNumber = (value) => {
+    if (value === null || value === undefined) return null;
+    const num = Number(value);
+    return isNaN(num) ? null : num;
+  };
+
   // Ensure required fields have proper defaults
   const payload = {
-    // collected by UI - ensure non-null strings
-    name: String(t?.latin_name || t?.name || '').trim() || null,
-    latin_name: String(t?.latin_name || '').trim() || null,
-    khmer_name: String(t?.khmer_name || '').trim() || null,
-    full_name: String(t?.full_name || t?.khmer_name || t?.latin_name || '').trim() || null,
-    gender: String(t?.gender || '').trim() || null,
-    date_of_birth: t?.date_of_birth || null,
-    email: String(t?.email || '').trim() || null,
-    phone_number: String(t?.phone || t?.phone_number || '').trim() || null,
-    
-    // IDs as numbers or null
-    department_id: t?.department_id ? Number(t.department_id) : null,
-    
-    // media (handle file separately in createTeacher)
-    file: t?.file || null,
-    profile_picture: t?.photo_url || t?.profile_picture || null,
+    // make sure "name" is always present (backend requires it)
+    name: safeString(t?.latin_name) 
+          || safeString(t?.khmer_name) 
+          || safeString(t?.full_name) 
+          || safeString(t?.name),
 
-    // professional/academic info
-    degree: String(t?.degree || '').trim() || null,
-    graduate_from: String(t?.graduate_from || '').trim() || null,
+    latin_name: safeString(t?.latin_name),
+    khmer_name: safeString(t?.khmer_name),
+    full_name: safeString(t?.full_name) 
+            || safeString(t?.khmer_name) 
+            || safeString(t?.latin_name),
+
+    gender: safeString(t?.gender),
+    date_of_birth: t?.date_of_birth || null,
+
+    // backend autogenerates email
+    email: null,
+
+    // accept either `phone` or `phone_number`
+    phone_number: safeString(t?.phone) ?? safeString(t?.phone_number),
+
+    // accept id or nested {id}, coerce to number
+    department_id: safeNumber(t?.department_id ?? t?.department?.id),
+
+    file: t?.file || null,
+    profile_picture: safeString(t?.photo_url || t?.profile_picture),
+
+    degree: safeString(t?.degree),
+    graduate_from: safeString(t?.graduate_from),
     join_rtc: t?.join_rtc || null,
     start_year: t?.start_year || null,
     end_year: t?.end_year || null,
-    experience_years: t?.experience_years ? Number(t.experience_years) : 0,
-    position: String(t?.position || '').trim() || null,
-    department: String(t?.department || '').trim() || null,
-    academic_year: String(t?.academic_year || '2024-2025').trim(),
+    experience_years: safeNumber(t?.experience_years) || 0,
+    position: safeString(t?.position),
+    department: safeString(t?.department),
+    academic_year: safeString(t?.academic_year) || '2024-2025',
 
-    // required by backend but not always in UI → safe defaults with proper types
     password: randomTempPassword(),
-    address: String(t?.current_address || t?.address || '').trim() || null,
-    current_address: String(t?.current_address || t?.address || '').trim() || null,
-    permanent_address: String(t?.permanent_address || '').trim() || null,
-    origin: String(t?.origin || '').trim() || null,
-    bio: String(t?.bio || '').trim() || null,
-    place_of_birth: String(t?.place_of_birth || '').trim() || null,
-    
-    // teacher specific fields
+    address: safeString(t?.current_address || t?.address),
+    current_address: safeString(t?.current_address || t?.address),
+    permanent_address: safeString(t?.permanent_address),
+    origin: safeString(t?.origin),
+    bio: safeString(t?.bio),
+    place_of_birth: safeString(t?.place_of_birth),
+
     hire_date: t?.join_rtc || new Date().toISOString().split('T')[0],
     status: 'Active',
-
-    // booleans
+    special: Boolean(t?.special || false),
     is_radie: Boolean(t?.radie || t?.is_radie || false),
     is_active: t?.active === undefined ? true : Boolean(t.active),
 
-    // fixed keys expected by backend
-    id_prefix: 't', // teacher prefix
-    role_key: 'Teacher',
-  }
+    id_prefix: 't',
+    role_key: 'Staff',
+  };
+
+  Object.keys(payload).forEach(k => {
+    const v = payload[k];
+    if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) {
+      delete payload[k];
+    }
+  });
   
-  // Validate required fields for teachers
+  console.log('📋 Built payload:', payload);
+  
+  // Log warnings for missing required fields with actual values
   if (!payload.name) {
-    throw new Error('Name (latin_name) is required')
+    console.warn('⚠️ Warning: Name (latin_name) is missing:', {
+      provided: t?.latin_name,
+      processed: payload.name
+    })
   }
-  if (!payload.email) {
-    throw new Error('Email is required')
-  }
+  // Email is auto-generated by backend, so not required in validation
   if (!payload.phone_number) {
-    throw new Error('Phone number is required')
+    console.warn('⚠️ Warning: Phone number is missing:', {
+      provided_phone: t?.phone,
+      provided_phone_number: t?.phone_number,
+      processed: payload.phone_number
+    })
   }
   if (!payload.gender) {
-    throw new Error('Gender is required')
+    console.warn('⚠️ Warning: Gender is missing:', {
+      provided: t?.gender,
+      processed: payload.gender
+    })
   }
-  // if (!payload.join_rtc) {
-  //   throw new Error('Join RTC date is required')
-  // }
-  // if (!payload.graduate_from) {
-  //   throw new Error('Graduate from is required')
-  // }
+  if (!payload.department_id) {
+    console.warn('⚠️ Warning: Department is missing:', {
+      provided: t?.department_id,
+      processed: payload.department_id,
+      type: typeof t?.department_id
+    })
+  }
+  if (!payload.academic_year) {
+    console.warn('⚠️ Warning: Academic year is missing:', {
+      provided: t?.academic_year,
+      processed: payload.academic_year
+    })
+  }
   
   return payload
 }
@@ -161,7 +210,7 @@ export const TeacherCRUD = {
           // Professional info
           department_id: userDetail.department_id ?? teacher.department_id ?? null,
           sub_department_id: userDetail.sub_department_id ?? teacher.sub_department_id ?? null,
-          department: userDetail.department || teacher.department || teacherRole?.name || 'Staff',
+          department: userDetail.department || teacher.department || 'Staff',
           section: userDetail.section || teacher.section || "",
           position: userDetail.position || teacher.position || teacherRole?.description || 'Teacher',
           degree: userDetail.degree || teacher.degree || "",
@@ -336,7 +385,7 @@ export const TeacherCRUD = {
       
       console.log('🚀 Sending teacher payload to backend:', payload)
       console.log('  - name:', payload.name)
-      console.log('  - email:', payload.email)
+      console.log('  - email: auto-generated by backend')
       console.log('  - phone_number:', payload.phone_number)
       console.log('  - gender:', payload.gender)
       console.log('  - department_id:', payload.department_id, typeof payload.department_id)
@@ -347,26 +396,40 @@ export const TeacherCRUD = {
       
       // If there's a file, use FormData for multipart upload
       if (payload.file && payload.file instanceof File) {
-        console.log('📎 Creating FormData with file for teacher');
+        console.log('� Creating FormData for file upload...');
         const formData = new FormData();
         
-        // Add all payload fields to FormData
-        Object.keys(payload).forEach(key => {
+        // Add all fields to FormData (except file which gets special handling)
+        Object.keys(payload).forEach((key) => {
           if (key === 'file') {
-            formData.append('file', payload.file);
-          } else if (payload[key] !== null && payload[key] !== undefined) {
-            // Convert arrays and objects to JSON strings
-            if (typeof payload[key] === 'object' && !Array.isArray(payload[key])) {
-              formData.append(key, JSON.stringify(payload[key]));
-            } else if (Array.isArray(payload[key])) {
-              formData.append(key, JSON.stringify(payload[key]));
+            // Add file as profile_picture (backend expects this field name)
+            console.log('Adding file as profile_picture:', payload.file.name);
+            formData.append('profile_picture', payload.file);
+          } else if (
+            payload[key] !== null &&
+            payload[key] !== undefined &&
+            key !== 'profile_picture'
+          ) {
+            // Convert values to strings for FormData, but preserve type info
+            const value = payload[key];
+            if (typeof value === 'boolean') {
+              formData.append(key, value ? '1' : '0'); // Convert boolean to 1/0 for FormData
             } else {
-              formData.append(key, String(payload[key]));
+              formData.append(key, String(value));
             }
           }
         });
 
-        console.log('📎 FormData entries for teacher:', [...formData.entries()]);
+        // Log FormData contents for debugging
+        console.log('� FormData entries:');
+        for (let pair of formData.entries()) {
+          console.log(
+            `  ${pair[0]}:`,
+            pair[1] instanceof File
+              ? `File(${pair[1].name}, ${pair[1].size} bytes)`
+              : pair[1]
+          );
+        }
 
         const response = await api.post(`${AUTH_ENDPOINT}/register`, formData, {
           headers: {
@@ -376,17 +439,31 @@ export const TeacherCRUD = {
 
         return {
           success: true,
-          data: response.data.user || response.data,
-          message: response.data.message || 'Teacher created successfully',
+          data: response.data,
+          message: 'Teacher created successfully with photo',
         };
       } else {
-        console.log('📄 Creating teacher without file (JSON payload)');
-        const response = await api.post(`${AUTH_ENDPOINT}/register`, payload);
+        // No file, send JSON (remove file, profile_picture, and omit email if backend generates it)
+        const { file, profile_picture, email, ...jsonPayload } = payload;
+        
+        // 🧹 prune null/undefined/empty-string to reduce backend validation noise
+        Object.keys(jsonPayload).forEach(k => {
+          const v = jsonPayload[k];
+          if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) {
+            delete jsonPayload[k];
+          }
+        });
+
+        // payload is already pruned; just send it
+        console.log('📝 Sending JSON payload (no file):', jsonPayload);
+        const response = await api.post(`${AUTH_ENDPOINT}/register`, jsonPayload, {
+          headers: { 'Content-Type': 'application/json' },
+        });
 
         return {
           success: true,
-          data: response.data.user || response.data,
-          message: response.data.message || 'Teacher created successfully',
+          data: response.data,
+          message: 'Teacher created successfully',
         };
       }
     } catch (error) {

@@ -478,10 +478,11 @@ const saveStudent = async () => {
     start_year: newStudent.start_year,
   };
 
-  // if (!validateStudent(formData)) {
-  //   console.log("❌ Validation failed:", { ...errors });
-  //   return;
-  // }
+  // ✅ ENABLE VALIDATION - This was commented out causing validation to be skipped!
+  if (!validateStudent(formData)) {
+    console.log("❌ Validation failed:", { ...errors });
+    return;
+  }
 
   // Map section/program (if labels) to IDs
   // const sectionId = getSectionId(newStudent.section);
@@ -524,35 +525,8 @@ const saveStudent = async () => {
     return;
   }
 
-  // Map server errors → field errors
+  // ✅ FIXED: Map server errors → field errors
   mapServerErrors(result);
-  if (msgs.length) {
-    for (const e of msgs) {
-      if (typeof e === "string") {
-        const idx = e.indexOf(":");
-        if (idx > -1) {
-          const field = e.slice(0, idx).trim();
-          const message = e.slice(idx + 1).trim();
-          if (field) errors[field] = message || "Invalid value";
-        } else {
-          errors.global = e; // non-field message
-        }
-      }
-    }
-  } else {
-    // Fallback if backend didn’t provide array
-    const fallbackMsg =
-      (typeof result.message === "string" && result.message.trim())
-        ? result.message
-        : (typeof result.error === "string" ? result.error : "Create failed");
-
-    if (/email/i.test(fallbackMsg)) {
-      errors.email = fallbackMsg;
-    } else {
-      errors.global = fallbackMsg;
-    }
-  }
-
   console.log("❌ Server validation errors mapped:", { ...errors });
 };
 

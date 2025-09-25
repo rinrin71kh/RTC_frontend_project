@@ -49,7 +49,34 @@
       <span
         class="inline-flex items-center px-2 py-1 rounded-md bg-purple-50 text-purple-700 text-xs font-medium"
       >
-        {{ value }}
+        {{ value || 'N/A' }}
+      </span>
+    </template>
+
+    <!-- Department Name Column Slot -->
+    <template #column-department_name="{ value }">
+      <span
+        class="inline-flex items-center px-2 py-1 rounded-md bg-purple-50 text-purple-700 text-xs font-medium"
+      >
+        {{ value || 'N/A' }}
+      </span>
+    </template>
+
+    <!-- Position Column Slot -->
+    <template #column-position="{ value }">
+      <span
+        class="inline-flex items-center px-2 py-1 rounded-md bg-green-50 text-green-700 text-xs font-medium"
+      >
+        {{ value || 'N/A' }}
+      </span>
+    </template>
+
+    <!-- Program Column Slot -->
+    <template #column-program="{ value }">
+      <span
+        class="inline-flex items-center px-2 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium"
+      >
+        {{ value || 'N/A' }}
       </span>
     </template>
 

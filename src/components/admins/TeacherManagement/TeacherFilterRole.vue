@@ -1,5 +1,6 @@
 <template>
   <Filter
+    :key="filterKey"
     :filter-definitions="teacherFilterDefinitions"
     :initial-filters="initialTeacherFilters"
     clear-button-text="Clear"
@@ -11,9 +12,10 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import Filter from "@/components/features/Filter.vue";
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
+import { useFilteredByDepartment, useProgramsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
 
 /** Props */
 const props = defineProps({
@@ -26,6 +28,40 @@ const props = defineProps({
 /** Emits */
 const emit = defineEmits(["update:filters", "clear-filters", "filter-change"]);
 
+/** 🎯 USE THE FilterByDepartment COMPOSABLES */
+// Get departments for the dropdown
+const { 
+  departments, 
+  departmentOptions,
+  loading: departmentsLoading 
+} = useFilteredByDepartment({ immediate: true });
+
+// Get programs filtered by department
+const { 
+  selectedDepartmentId: selectedDepartmentIdForPrograms,
+  filtered: programsFiltered,
+  rawList: allPrograms,
+  loading: programsLoading,
+  setDepartment: setProgramsDepartment
+} = useProgramsFilteredByDepartment({ immediate: true });
+
+/** Reactive Data */
+// Current filter values to track department changes
+const currentFilters = ref({
+  department: "All",
+  program: "All"
+});
+
+// Loading state for all API data
+const loadingData = computed(() => 
+  departmentsLoading.value || programsLoading.value
+);
+
+// Filter key to force re-render when data loads
+const filterKey = computed(() => {
+  return `filter-${loadingData.value ? 'loading' : 'loaded'}-${departments.value.length}-${allPrograms.value.length}-${departmentFilterOptions.value.length}`;
+});
+
 /** Computed Properties */
 
 // Generate origin options from provinces data
@@ -34,15 +70,27 @@ const originOptions = computed(() => [
   ...provincesData.map((province) => province.name).sort(),
 ]);
 
+// Generate dynamic options from API data using composables
+const departmentFilterOptions = computed(() => {
+  if (loadingData.value) return ["All", "Loading..."];
+  // Ensure stable array reference by using a consistent mapping
+  const deptNames = departmentOptions.value.map(d => d.department_name || d.name);
+  return ["All", ...deptNames];
+});
+
+const programOptions = computed(() => {
+  if (loadingData.value) return ["All", "Loading..."];
+  const programsToShow = currentFilters.value.department !== "All" ? programsFiltered.value : allPrograms.value;
+  return ["All", ...programsToShow.map(p => p.program_name)];
+});
+
 // Get current academic year as default
 const getCurrentAcademicYear = () => {
-  // Return the actual current academic year that exists in the data
   return "2024-2025";
 };
 
-// Teacher-specific filter definitions matching the image
+// Teacher-specific filter definitions using dynamic data
 const teacherFilterDefinitions = computed(() => {
-  // Use provided filter definitions or default teacher filters
   if (props.filterDefs.length > 0) {
     return props.filterDefs;
   }
@@ -54,21 +102,14 @@ const teacherFilterDefinitions = computed(() => {
       options: ["All", "2022-2023", "2023-2024", "2024-2025"],
     },
     {
-      key: "program",
-      label: "Program",
-      options: ["All", "Bachelor", "Associate", "Master", "PhD"],
-    },
-    {
       key: "department",
       label: "Department",
-      options: [
-        "All",
-        "ITC",
-        "Business",
-        "Arts",
-        "Engineering",
-        "Health Sciences",
-      ],
+      options: departmentFilterOptions.value,
+    },
+    {
+      key: "program",
+      label: "Program",
+      options: programOptions.value,
     },
     { 
       key: "origin", 
@@ -78,12 +119,7 @@ const teacherFilterDefinitions = computed(() => {
     { 
       key: "gender", 
       label: "Gender", 
-      options: ["All", "M", "F"] 
-    },
-    {
-      key: "grade",
-      label: "Grade",
-      options: ["All", "A", "B", "C", "D", "F"],
+      options: ["All", "Male", "Female"] 
     },
   ];
 });
@@ -95,15 +131,24 @@ const initialTeacherFilters = computed(() => ({
   department: "All",
   origin: "All",
   gender: "All",
-  grade: "All",
 }));
 
 /** Event Handlers */
 const handleFiltersUpdate = (filters) => {
+  // Update current filters to trigger reactive updates
+  currentFilters.value = { ...filters };
   emit("update:filters", filters);
 };
 
 const handleClearFilters = () => {
+  // Reset current filters to match initial filters
+  currentFilters.value = {
+    academic_year: getCurrentAcademicYear(),
+    department: "All",
+    program: "All",
+    origin: "All",
+    gender: "All",
+  };
   emit("clear-filters");
 };
 
@@ -111,9 +156,32 @@ const handleFilterChange = (changeInfo) => {
   emit("filter-change", changeInfo);
 };
 
+// Force a re-render when department options change
+watch(departmentFilterOptions, () => {
+  console.log('Department options changed, forcing re-render');
+}, { deep: true });
+
+// Watch for department changes to update the filtered lists
+watch(() => currentFilters.value.department, (newDept, oldDept) => {
+  if (newDept !== oldDept) {
+    // Update the filters based on selected department
+    const selectedDept = departments.value.find(d => 
+      (d.department_name || d.name) === newDept
+    );
+    if (selectedDept && newDept !== "All") {
+      setProgramsDepartment(selectedDept.id);
+    } else {
+      setProgramsDepartment(''); // Reset to show all
+    }
+  }
+});
+
 // Expose computed properties for parent component access if needed
 defineExpose({
   teacherFilterDefinitions,
   initialTeacherFilters,
+  departments,
+  programs: allPrograms,
+  loadingData,
 });
 </script>

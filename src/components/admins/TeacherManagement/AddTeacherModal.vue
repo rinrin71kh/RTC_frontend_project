@@ -23,6 +23,11 @@
           <!-- body -->
           <div class="px-6 py-5 max-h-[70vh] overflow-y-auto">
             <div class="flex flex-col items-center gap-4">
+              <!-- Global error display -->
+              <div v-if="errors.global" class="w-full p-3 bg-red-50 border border-red-200 rounded-lg">
+                <p class="text-sm text-red-600">{{ errors.global }}</p>
+              </div>
+
               <!-- photo -->
               <div class="flex flex-col items-center">
                 <label
@@ -48,6 +53,9 @@
                     class="w-full h-full object-cover"
                   />
                 </label>
+                <p v-if="errors.photo" class="text-xs text-red-500 mt-2 text-center">
+                  {{ errors.photo }}
+                </p>
               </div>
 
               <!-- form fields -->
@@ -66,10 +74,16 @@
                       <input
                         v-model="newTeacher.latin_name"
                         type="text"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="[
+                          'w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500',
+                          errors.latin_name ? 'border-red-500 focus:ring-red-500' : ''
+                        ]"
                         placeholder="Enter name in Latin"
                         required
                       />
+                      <p v-if="errors.latin_name" class="text-xs text-red-500 mt-1">
+                        {{ errors.latin_name }}
+                      </p>
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
@@ -78,10 +92,16 @@
                       <input
                         v-model="newTeacher.khmer_name"
                         type="text"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="[
+                          'w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500',
+                          errors.khmer_name ? 'border-red-500 focus:ring-red-500' : ''
+                        ]"
                         placeholder="Enter name in Khmer"
                         required
                       />
+                      <p v-if="errors.khmer_name" class="text-xs text-red-500 mt-1">
+                        {{ errors.khmer_name }}
+                      </p>
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
@@ -90,17 +110,28 @@
                       <div class="relative">
                         <select
                           v-model="newTeacher.gender"
-                          class="w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          :class="[
+                            'w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none',
+                            errors.gender ? 'border-red-500 focus:ring-red-500' : ''
+                          ]"
                           required
                         >
                           <option value="" disabled>Select Gender</option>
-                          <option value="M">Male</option>
-                          <option value="F">Female</option>
+                          <option
+                            v-for="g in genderOptions"
+                            :key="g"
+                            :value="g"
+                          >
+                            {{ g }}
+                          </option>
                         </select>
                         <ChevronDown
                           class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
                         />
                       </div>
+                      <p v-if="errors.gender" class="text-xs text-red-500 mt-1">
+                        {{ errors.gender }}
+                      </p>
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
@@ -110,9 +141,15 @@
                       <input
                         v-model="newTeacher.date_of_birth"
                         type="date"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="[
+                          'w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500',
+                          errors.date_of_birth ? 'border-red-500 focus:ring-red-500' : ''
+                        ]"
                         required
                       />
+                      <p v-if="errors.date_of_birth" class="text-xs text-red-500 mt-1">
+                        {{ errors.date_of_birth }}
+                      </p>
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
@@ -130,14 +167,20 @@
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
-                        >Phone Number</label
+                        >Phone Number <span class="text-red-500">*</span></label
                       >
                       <input
                         v-model="newTeacher.phone"
                         type="tel"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="[
+                          'w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500',
+                          errors.phone_number ? 'border-red-500 focus:ring-red-500' : ''
+                        ]"
                         placeholder="Enter phone number"
                       />
+                      <p v-if="errors.phone_number" class="text-xs text-red-500 mt-1">
+                        {{ errors.phone_number }}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -170,8 +213,11 @@
                       >
                       <div class="relative">
                         <select
-                          v-model="newTeacher.department_id"
-                          class="w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                          v-model.number="newTeacher.department_id"
+                          :class="[
+                            'w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none',
+                            errors.department_id ? 'border-red-500 focus:ring-red-500' : ''
+                          ]"
                           :disabled="departmentsLoading"
                           required
                         >
@@ -192,6 +238,9 @@
                           class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
                         />
                       </div>
+                      <p v-if="errors.department_id" class="text-xs text-red-500 mt-1">
+                        {{ errors.department_id }}
+                      </p>
                       <p v-if="departmentOptions.length === 0 && !departmentsLoading" class="text-xs text-red-500 mt-1">
                         No departments found. Please check your connection.
                       </p>
@@ -231,41 +280,6 @@
                         />
                       </div>
                     </div>
-
-                    <!-- Section -->
-                    <div>
-                      <label class="block text-sm text-gray-600 mb-1"
-                        >Section <span class="text-red-500">*</span></label
-                      >
-                      <div class="relative">
-                        <select
-                          v-model.number="newTeacher.sub_department_id"
-                          class="w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-                          :disabled="sectionsLoading || !newTeacher.department_id"
-                          required
-                        >
-                          <option :value="null">
-                            {{
-                              sectionsLoading
-                                ? "Loading..."
-                                : !newTeacher.department_id
-                                ? "Select Department First"
-                                : filteredSections.length === 0
-                                ? "No Sections Available"
-                                : "Select Section"
-                            }}
-                          </option>
-
-                          <option v-for="s in filteredSections" :key="s.id" :value="s.id">
-                            {{ s.name }}
-                          </option>
-                        </select>
-
-                        <ChevronDown
-                          class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
-                        />
-                      </div>
-                    </div>
                   </div>
                 </div>
               </div>
@@ -297,7 +311,10 @@
 import { ChevronDown, Info, Plus, X } from "lucide-vue-next";
 import { onMounted, onBeforeUnmount, reactive, computed, watch } from "vue";
 import { TeacherCRUD } from "@/stores/apis/TeacherCRUD.js";
-import { useFilteredByDepartment, useProgramsFilteredByDepartment, useSectionsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
+import { useAddTeacher } from "@/stores/Teacher/useAddTeacher.js";
+import { useFilteredByDepartment, useProgramsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
+import { useTeacherFormValidate } from "@/stores/global/useFormValidate.js";
+import { showNotification } from "@/lib/notifications.js";
 
 // Props
 const props = defineProps({
@@ -306,6 +323,15 @@ const props = defineProps({
 
 // Emits
 const emit = defineEmits(["close", "save"]);
+
+// ✅ Use reusable form validation composable
+const { 
+  errors, 
+  validateTeacher, 
+  clearErrors, 
+  mapServerErrors,
+  setError
+} = useTeacherFormValidate();
 
 // Teacher form data
 const newTeacher = reactive({
@@ -318,7 +344,6 @@ const newTeacher = reactive({
   phone: "",
   // email removed - will be auto-generated by backend
   department_id: null,
-  sub_department_id: null,
   program_id: null,
   academic_year: "",
   status: "Active",
@@ -348,15 +373,6 @@ const {
   setDepartment: setProgramsDepartment
 } = useProgramsFilteredByDepartment({ immediate: true });
 
-// Get sections filtered by department  
-const { 
-  selectedDepartmentId: selectedDepartmentIdForSections,
-  filtered: sectionsFiltered, 
-  rawList: allSections,
-  loading: sectionsLoading,
-  setDepartment: setSectionsDepartment
-} = useSectionsFilteredByDepartment({ immediate: true });
-
 // Options for selects
 const genderOptions = ["Male", "Female"];
 
@@ -366,23 +382,15 @@ const filteredPrograms = computed(() => {
   return programsFiltered.value;
 });
 
-const filteredSections = computed(() => {
-  if (!newTeacher.department_id) return allSections.value;
-  return sectionsFiltered.value;
-});
-
 // Watch for department changes to reset dependent fields and update filters
 watch(() => newTeacher.department_id, (newDeptId, oldDeptId) => {
   if (newDeptId !== oldDeptId) {
     newTeacher.program_id = null;
-    newTeacher.sub_department_id = null;
     if (newDeptId) { 
       setProgramsDepartment(newDeptId); 
-      setSectionsDepartment(newDeptId); 
     }
     else { 
       setProgramsDepartment(''); 
-      setSectionsDepartment(''); 
     }
   }
 });
@@ -399,6 +407,7 @@ watch(departmentOptions, (newOptions) => {
 const closeAdd = () => {
   emit("close");
   resetForm();
+  clearErrors();
 };
 
 const resetForm = () => {
@@ -412,80 +421,193 @@ const resetForm = () => {
     phone: "",
     // email removed - will be auto-generated
     department_id: null,
-    sub_department_id: null,
     program_id: null,
     academic_year: getCurrentAcademicYear(),
     status: "Active",
     active: true,
   });
+  
+  console.log("🔄 Form reset to:", {
+    latin_name: `"${newTeacher.latin_name}"`,
+    khmer_name: `"${newTeacher.khmer_name}"`,
+    phone: `"${newTeacher.phone}"`,
+    gender: `"${newTeacher.gender}"`,
+    department_id: newTeacher.department_id,
+    academic_year: `"${newTeacher.academic_year}"`
+  });
 };
 
 // Save teacher function
 const saveTeacher = async () => {
-  // Basic validation
-  if (!newTeacher.latin_name.trim()) {
-    alert("Please enter the Latin name");
+  // Clear previous errors
+  clearErrors();
+  
+  console.log("🔍 Current form state before validation:", {
+    latin_name: `"${newTeacher.latin_name}"`,
+    khmer_name: `"${newTeacher.khmer_name}"`,
+    phone: `"${newTeacher.phone}"`,
+    gender: `"${newTeacher.gender}"`,
+    department_id: newTeacher.department_id,
+    department_id_type: typeof newTeacher.department_id,
+    date_of_birth: `"${newTeacher.date_of_birth}"`,
+    academic_year: `"${newTeacher.academic_year}"`
+  });
+  
+  // Ensure academic year is set
+  if (!newTeacher.academic_year) {
+    newTeacher.academic_year = getCurrentAcademicYear();
+  }
+
+  // ✅ Use the reusable validation composable (excluding email since it's auto-generated)
+  const formData = {
+    latin_name: newTeacher.latin_name?.trim(),
+    khmer_name: newTeacher.khmer_name?.trim(),
+    gender: newTeacher.gender,
+    date_of_birth: newTeacher.date_of_birth,
+    phone_number: newTeacher.phone?.trim(), // Map phone to phone_number for validation
+    department_id: newTeacher.department_id,
+    position: "Teacher" // Default position for teachers
+    // ❌ NO EMAIL - it's auto-generated by backend
+  };
+
+  console.log("🔍 Validation data:", formData);
+
+  // Additional manual checks for empty strings
+  if (!formData.latin_name || formData.latin_name === '') {
+    setError('latin_name', 'Latin Name is required');
+  }
+  if (!formData.khmer_name || formData.khmer_name === '') {
+    setError('khmer_name', 'Khmer Name is required'); 
+  }
+  if (!formData.phone_number || formData.phone_number === '') {
+    setError('phone_number', 'Phone Number is required');
+  }
+  if (!formData.gender || formData.gender === '') {
+    setError('gender', 'Gender is required');
+  }
+  if (!formData.department_id || formData.department_id === null) {
+    setError('department_id', 'Department is required');
+  }
+  if (!formData.date_of_birth || formData.date_of_birth === '') {
+    setError('date_of_birth', 'Date of Birth is required');
+  }
+
+  // Check if we have any manual errors
+  if (Object.keys(errors).length > 0) {
+    console.log("❌ Manual validation failed:", { ...errors });
+    showNotification("Please fix the errors below", "error");
     return;
   }
-  if (!newTeacher.khmer_name.trim()) {
-    alert("Please enter the Khmer name");
-    return;
-  }
-  if (!newTeacher.gender) {
-    alert("Please select gender");
-    return;
-  }
-  if (!newTeacher.date_of_birth) {
-    alert("Please enter date of birth");
-    return;
-  }
-  if (!newTeacher.department_id) {
-    alert("Please select department");
-    return;
-  }
-  if (!newTeacher.sub_department_id) {
-    alert("Please select section");
+
+  // Validate using the teacher validation schema (no email validation needed)
+  if (!validateTeacher(formData)) {
+    console.log("❌ Schema validation failed:", { ...errors });
+    showNotification("Please fix the errors below", "error");
     return;
   }
 
   // Create teacher object
   const teacherData = {
-    latin_name: newTeacher.latin_name,
-    khmer_name: newTeacher.khmer_name,
-    name: newTeacher.latin_name,
-    full_name: newTeacher.khmer_name,
+    // Primary identifiers - make sure name is set properly
+    latin_name: newTeacher.latin_name?.trim(),
+    khmer_name: newTeacher.khmer_name?.trim(),
+    name: (newTeacher.latin_name || newTeacher.khmer_name || newTeacher.full_name || '').trim(),
+    full_name: newTeacher.khmer_name?.trim(),
+
+    // Contact information
+    phone: newTeacher.phone?.trim(),
+    phone_number: newTeacher.phone?.trim(), // Ensure both phone fields are set
+
+    // Personal information
     gender: newTeacher.gender,
     date_of_birth: newTeacher.date_of_birth,
-    phone: newTeacher.phone,
-    phone_number: newTeacher.phone,
-    // email will be auto-generated by the backend
-    department_id: newTeacher.department_id,
-    sub_department_id: newTeacher.sub_department_id,
-    program_id: newTeacher.program_id,
+    
+    // Academic/Professional information
+    department_id: Number(newTeacher.department_id), // Ensure it's a number
+    program_id: newTeacher.program_id ? Number(newTeacher.program_id) : null,
     academic_year: newTeacher.academic_year,
+    position: "Teacher", // Default position for teachers
+    
+    // Status and activity
     status: newTeacher.status,
     active: newTeacher.active,
     is_active: newTeacher.active,
+    
+    // Media/Profile
     photo_url: newTeacher.photo_url,
     profile_picture: newTeacher.photo_url,
     file: newTeacher.file,
+    
+    // Additional fields backend might expect
     hire_date: new Date().toISOString().split("T")[0],
     join_rtc: new Date().toISOString().split("T")[0],
     experience_years: 0,
   };
 
+    // 🔒 Final hard guards before API
+  if (!teacherData.name) {
+    setError('latin_name', 'Latin Name is required');
+    showNotification('Please fix the errors below', 'error');
+    return;
+  }
+  if (!Number.isFinite(teacherData.department_id)) {
+    setError('department_id', 'Department is required');
+    showNotification('Please fix the errors below', 'error');
+    return;
+  }
+
+
+  console.log("📤 SUBMITTING TEACHER DATA:", teacherData);
+  console.log("🔍 Form validation data:", {
+    latin_name: newTeacher.latin_name,
+    khmer_name: newTeacher.khmer_name,
+    phone: newTeacher.phone,
+    gender: newTeacher.gender,
+    department_id: newTeacher.department_id,
+    department_id_type: typeof newTeacher.department_id
+  });
+
   try {
     const result = await TeacherCRUD.createTeacher(teacherData);
+    console.log("📥 SUBMISSION RESULT:", result);
+    
     if (result.success) {
+      // Show success notification
+      showNotification("Teacher created successfully!", "success");
       // Emit to parent component
       emit("save", result.data);
       closeAdd();
     } else {
-      alert(result.message || "Failed to create teacher");
+      // Log error details for debugging
+      console.log("❌ Server returned error:", {
+        success: result.success,
+        message: result.message,
+        error: result.error,
+        errors: result.errors,
+        validation: result.validation
+      });
+      
+      // Only map server errors if we have specific field errors
+      if (result.errors && Array.isArray(result.errors) && result.errors.length > 0) {
+        mapServerErrors(result);
+        showNotification("Please fix the errors below", "error");
+      } else if (result.errors && typeof result.errors === 'object') {
+        // Handle object-style errors
+        Object.entries(result.errors).forEach(([field, message]) => {
+          if (typeof message === 'string' && field && message) {
+            setError(field, message);
+          }
+        });
+        showNotification("Please fix the errors below", "error");
+      } else {
+        // Show general error message
+        const errorMsg = result.message || result.error || "Failed to create teacher";
+        showNotification(errorMsg, "error");
+      }
     }
   } catch (error) {
-    console.error("Error creating teacher:", error);
-    alert("Failed to create teacher. Please try again.");
+    console.error("💥 Unexpected error creating teacher:", error);
+    showNotification("Failed to create teacher. Please try again.", "error");
   }
 };
 
@@ -493,10 +615,36 @@ const saveTeacher = async () => {
 const onPhotoChange = (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
+
+  // Clear any previous photo-related errors
+  if (errors.photo) {
+    delete errors.photo;
+  }
+  
+  // Validate file type
+  const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+  if (!allowedTypes.includes(file.type)) {
+    errors.photo = "Please select a valid image file (JPEG, PNG, GIF, or WebP)";
+    showNotification("Please select a valid image file", "error");
+    return;
+  }
+  
+  // Validate file size (2MB limit)
+  if (file.size > 2 * 1024 * 1024) {
+    errors.photo = "Image size should be less than 2MB";
+    showNotification("Image size should be less than 2MB", "error");
+    return;
+  }
+
+  // Set the file
   newTeacher.file = file;
+  
+  // Create preview URL
   const reader = new FileReader();
   reader.onload = () => (newTeacher.photo_url = reader.result);
   reader.readAsDataURL(file);
+  
+  console.log("📸 Photo selected:", { name: file.name, size: file.size, type: file.type });
 };
 
 // ESC key handling
@@ -506,6 +654,9 @@ const onEsc = (e) => {
 
 onMounted(async () => {
   window.addEventListener("keydown", onEsc);
+  
+  // Clear any existing errors
+  clearErrors();
   
   // Explicitly load departments to ensure they're available
   try {
@@ -522,7 +673,6 @@ onMounted(async () => {
   newTeacher.academic_year = getCurrentAcademicYear();
   newTeacher.department_id = null;
   newTeacher.program_id = null;
-  newTeacher.sub_department_id = null;
   if (!newTeacher.gender) newTeacher.gender = "";
   
   // Debug current state
@@ -531,7 +681,6 @@ onMounted(async () => {
     console.log("  - Departments:", departments.value?.length || 0);
     console.log("  - Department options:", departmentOptions.value?.length || 0);
     console.log("  - Programs:", allPrograms.value?.length || 0);
-    console.log("  - Sections:", allSections.value?.length || 0);
   }, 1000);
 });
 onBeforeUnmount(() => window.removeEventListener("keydown", onEsc));

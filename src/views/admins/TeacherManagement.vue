@@ -91,13 +91,7 @@
     <EditTeacherModal
       v-model="showEditModal"
       :teacher="selectedTeacher"
-      :departments="[
-        'ITC',
-        'Business',
-        'Arts',
-        'Engineering',
-        'Health Sciences',
-      ]"
+      :departments="departmentOptions.map(d => d.department_name || d.name)"
       :positions="[
         'Lecturer',
         'Assistant Professor',
@@ -123,10 +117,40 @@ import TeacherFilterRole from "@/components/admins/TeacherManagement/TeacherFilt
 import TeacherTable from "@/components/admins/TeacherManagement/TeacherTable.vue";
 import Pagination from "@/components/features/Pagination.vue";
 import { TeacherCRUD } from "@/stores/apis/TeacherCRUD.js";
+import { useFilteredByDepartment, useProgramsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
 
 /** ------- Load teacher data from API ------- */
 const rows = ref([]);
 const loading = ref(false);
+
+// 🎯 USE DYNAMIC DEPARTMENT AND PROGRAM DATA
+const { 
+  departments, 
+  departmentOptions,
+  loading: departmentsLoading 
+} = useFilteredByDepartment({ immediate: true });
+
+const { 
+  rawList: allPrograms,
+  loading: programsLoading
+} = useProgramsFilteredByDepartment({ immediate: true });
+
+// Create lookup maps for efficient department/program name resolution
+const departmentLookup = computed(() => {
+  const lookup = {};
+  departments.value.forEach(dept => {
+    lookup[dept.id] = dept.department_name || dept.name;
+  });
+  return lookup;
+});
+
+const programLookup = computed(() => {
+  const lookup = {};
+  allPrograms.value.forEach(program => {
+    lookup[program.id] = program.program_name;
+  });
+  return lookup;
+});
 
 // Clear any potential localStorage issues
 if (typeof window !== 'undefined') {
@@ -139,6 +163,19 @@ if (typeof window !== 'undefined') {
 }
 
 onMounted(async () => {
+  // Wait for department and program data to load first
+  await Promise.all([
+    new Promise(resolve => {
+      const unwatch = watch([departmentsLoading, programsLoading], ([deptLoading, progLoading]) => {
+        if (!deptLoading && !progLoading) {
+          unwatch();
+          resolve();
+        }
+      }, { immediate: true });
+    })
+  ]);
+  
+  // Then load teachers with proper department/program mapping
   await loadTeachers();
 });
 
@@ -149,8 +186,31 @@ const loadTeachers = async () => {
     const result = await TeacherCRUD.getAllTeachers();
     console.log("📊 Teacher API result:", result);
     if (result.success) {
-      rows.value = result.data;
-      console.log("✅ Teachers loaded successfully:", result.data.length, "teachers");
+      // Transform the data to include department/program names
+      const transformedTeachers = result.data.map(teacher => {
+        // Map department_id to department name
+        const departmentName = departmentLookup.value[teacher.department_id] || teacher.department || 'N/A';
+        
+        // Map program_id to program name (if available)
+        const programName = programLookup.value[teacher.program_id] || teacher.program || 'N/A';
+        
+        return {
+          ...teacher,
+          department: departmentName,
+          department_name: departmentName, // Also add as department_name for table slots
+          program: programName,
+          program_name: programName // Also add as program_name for table slots
+        };
+      });
+      
+      rows.value = transformedTeachers;
+      console.log("✅ Teachers loaded successfully:", transformedTeachers.length, "teachers");
+      
+      // Debug: Log the first teacher to see what fields are available
+      if (transformedTeachers.length > 0) {
+        console.log("🔍 Sample transformed teacher data:", transformedTeachers[0]);
+        console.log("🔍 Available fields:", Object.keys(transformedTeachers[0]));
+      }
     } else {
       console.error("❌ Failed to load teachers:", result.error);
     }
@@ -277,7 +337,7 @@ const tableColumns = ref([
   { key: "email", label: "Email", visible: true, sortable: true },
   { key: "phone_number", label: "Phone", visible: true, sortable: false },
   { key: "department", label: "Department", visible: true, sortable: true },
-  { key: "section", label: "Section", visible: true, sortable: true },
+  { key: "program", label: "Program", visible: true, sortable: true },
 ]);
 
 // Sorting state
@@ -330,14 +390,14 @@ const filteredRows = computed(() => {
     list = list.filter((r) => {
       // Safe property access with fallback to empty string
       const searchFields = [
-        r.id_card || r.id || '',
-        r.name || '',          // Main name field
-        r.khmer_name || '',     // Khmer name
-        r.latin_name || '',    // Latin name
-        r.email || '',         // Email
-        r.phone_number || '',  // Phone number
-        r.department || '',    // Department 
-        r.section || ''        // Section
+        r.id_card || r.id || '',       // ID field
+        r.khmer_name || '',            // Khmer name
+        r.latin_name || '',            // Latin name
+        r.email || '',                 // Email
+        r.phone_number || '',          // Phone number
+        r.department || '',            // Department
+        r.program || '',               // Program
+        r.section || ''                // Section
       ];
       
       return searchFields.some(field => 
@@ -351,9 +411,11 @@ const filteredRows = computed(() => {
     list = list.filter((r) => r.academic_year === filters.value.academic_year);
   if (filters.value.department !== "All")
     list = list.filter((r) => r.department === filters.value.department);
+  if (filters.value.program !== "All")
+    list = list.filter((r) => r.program === filters.value.program);
   if (filters.value.gender !== "All")
     list = list.filter((r) => r.gender === filters.value.gender);
-  // Note: program, origin, grade filters disabled until backend provides these fields
+  // Note: origin filter can be added when backend provides this field
 
   return list;
 });
@@ -381,6 +443,17 @@ const handlePageChange = (paginationData) => {
 const handlePageSizeChange = (paginationData) => {
   console.log("Page size changed:", paginationData);
 };
+
+// Watch for department/program data changes and reload teachers
+watch([departmentLookup, programLookup], () => {
+  // Only reload if we have teacher data and the lookups have content
+  if (rows.value.length > 0 && 
+      Object.keys(departmentLookup.value).length > 0 && 
+      Object.keys(programLookup.value).length > 0) {
+    console.log("📊 Department/Program data updated, reloading teachers for proper mapping");
+    loadTeachers();
+  }
+}, { deep: true });
 
 /** ------- Actions ------- */
 function view(row) {
@@ -413,7 +486,7 @@ function exportCsv() {
     "Email",
     "Phone",
     "Department",
-    "Section",
+    "Program",
     "Status"
   ];
   const body = filteredRows.value.map((r) => [
@@ -422,8 +495,8 @@ function exportCsv() {
     r.latin_name || '',
     r.email,
     r.phone_number || 'N/A',
-    r.department,
-    r.section || '',
+    r.department || 'N/A',
+    r.program || 'N/A',
     r.status || 'Active'
   ]);
   const csv = [header, ...body]
