@@ -264,7 +264,7 @@ const tableColumns = ref([
   { key: "khmer_name", label: "Khmer Name", visible: true, sortable: true },
   { key: "latin_name", label: "Latin Name", visible: true, sortable: true },
   { key: "email", label: "Email", visible: true, sortable: true },
-  { key: "phone", label: "Phone", visible: true, sortable: false },
+  { key: "phone_number", label: "Phone", visible: true, sortable: false },
   { key: "department", label: "Department", visible: true, sortable: true },
 ]);
 

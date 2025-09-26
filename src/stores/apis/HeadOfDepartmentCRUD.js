@@ -47,6 +47,7 @@ function buildHODRegisterPayload(h) {
     degree: String(h?.degree || '').trim() || null,
     graduate_from: String(h?.graduate_from || '').trim() || null,
     join_rtc: h?.join_rtc || null,
+    join_at: h?.join_rtc || null,
     start_year: h?.start_year || null,
     end_year: h?.end_year || null,
     experience_years: h?.experience_years ? Number(h.experience_years) : 0,
@@ -62,6 +63,9 @@ function buildHODRegisterPayload(h) {
     origin: String(h?.origin || '').trim() || null,
     bio: String(h?.bio || '').trim() || null,
     place_of_birth: String(h?.place_of_birth || '').trim() || null,
+    // always send a boolean (false if UI doesn’t collect it)
+    special: h?.special === undefined ? false : Boolean(h.special),
+
     
     // HOD specific fields
     hire_date: h?.join_rtc || new Date().toISOString().split('T')[0],
@@ -72,13 +76,16 @@ function buildHODRegisterPayload(h) {
     is_active: h?.active === undefined ? true : Boolean(h.active),
 
     // fixed keys expected by backend
-    id_prefix: 'hod', // HOD prefix
-    role_key: 'Staff',
+    id_prefix: 't', // HOD prefix
+    role_key: 'head department',
   }
   
   // Validate required fields for HODs
-  if (!payload.name) {
+  if (!payload.latin_name) {
     throw new Error('Name (latin_name) is required')
+  }
+  if (!payload.khmer_name) {
+    throw new Error('Name (khmer_name) is required')
   }
   if (!payload.email) {
     throw new Error('Email is required')
@@ -88,12 +95,6 @@ function buildHODRegisterPayload(h) {
   }
   if (!payload.gender) {
     throw new Error('Gender is required')
-  }
-  if (!payload.join_rtc) {
-    throw new Error('Join RTC date is required')
-  }
-  if (!payload.graduate_from) {
-    throw new Error('Graduate from is required')
   }
   
   return payload
@@ -141,69 +142,135 @@ export const HODCRUD = {
       });
       
       // Transform the data to match expected HOD structure
-      const transformedHODs = hods.map(hod => {
-        // Extract role information for better display
-        const hodRole = hod.roles?.find(role => role.role_key === 'HeadOfDepartment' || role.role_key === 'Staff') || hod.roles?.[0];
-        
+      const transformedHODs = hods.map((hod) => {
+        // Prefer rich nested detail when present (same idea as TeacherCRUD)
+        const userDetail = hod.user_detail || {};
+        const hodRole =
+          hod.roles?.find((r) => r.role_key === "head department") ||
+          hod.roles?.[0];
+
         return {
-          // Core fields
-          user_id: hod.id,
+          // Core user fields
+          user_id: hod.user_id ?? hod.id ?? userDetail.user_id ?? null,
           id: hod.id,
-          name: hod.name,
-          email: hod.email,
-          created_at: hod.created_at,
-          updated_at: hod.updated_at,
+          name: hod.name || userDetail.name || "",
+          email: hod.email || userDetail.email || "",
+          created_at: hod.created_at || userDetail.created_at || null,
+          updated_at: hod.updated_at || userDetail.updated_at || null,
           roles: hod.roles || [],
-          
-          // HOD specific fields (with fallbacks)
-          latin_name: hod.name,
-          khmer_name: hod.name,
-          full_name: hod.name,
-          gender: 'N/A',
-          date_of_birth: null,
-          phone_number: '',
-          phone: '',
-          
-          // Professional info
-          department_id: null,
-          department: hodRole?.name || 'Head of Department',
-          position: hodRole?.description || 'Head of Department',
-          degree: '',
-          graduate_from: '',
-          join_rtc: null,
-          start_year: null,
-          end_year: null,
-          experience_years: 0,
-          academic_year: '2024-2025',
-          
-          // Contact info
-          current_address: '',
-          permanent_address: '',
-          address: '',
-          origin: '',
-          place_of_birth: '',
-          
-          // Additional info
-          bio: '',
-          
-          // Status fields
-          is_radie: false,
-          radie: false,
-          is_active: true,
-          active: true,
-          status: 'Active',
-          
+
+          // Identification (what your table needs)
+          id_card: userDetail.id_card || hod.id_card || null,
+          latin_name: userDetail.latin_name || hod.latin_name || hod.name || "",
+          khmer_name:
+            userDetail.khmer_name ||
+            hod.khmer_name ||
+            `${userDetail.khmer_first_name || ""} ${userDetail.khmer_last_name || ""}`.trim(),
+          khmer_first_name: userDetail.khmer_first_name || null,
+          khmer_last_name: userDetail.khmer_last_name || null,
+          full_name:
+            userDetail.full_name ||
+            hod.full_name ||
+            userDetail.khmer_name ||
+            userDetail.latin_name ||
+            hod.name ||
+            "",
+
+          // Personal / contact
+          gender: userDetail.gender || hod.gender || null,
+          date_of_birth: userDetail.date_of_birth || hod.date_of_birth || null,
+          phone_number: userDetail.phone_number || hod.phone_number || "",
+          phone:
+            userDetail.phone ||
+            hod.phone ||
+            userDetail.phone_number ||
+            hod.phone_number ||
+            "",
+
+          // Professional
+          department_id:
+            userDetail.department_id ?? hod.department_id ?? hod.department?.id ?? null,
+          sub_department_id:
+            userDetail.sub_department_id ?? hod.sub_department_id ?? null,
+          department:
+            userDetail.department?.department_name ||
+            hod.department?.department_name ||
+            userDetail.department ||
+            hod.department ||
+            "Head Department",
+          section: userDetail.section || hod.section || "",
+          position:
+            userDetail.position || hod.position || hodRole?.description || "Head of Department",
+          degree: userDetail.degree || hod.degree || "",
+          graduate_from: userDetail.graduate_from || hod.graduate_from || "",
+          join_rtc:
+            userDetail.join_rtc ||
+            hod.join_rtc ||
+            userDetail.hire_date ||
+            hod.hire_date ||
+            null,
+          start_year: userDetail.start_year || hod.start_year || null,
+          end_year: userDetail.end_year || hod.end_year || null,
+          experience_years:
+            userDetail.experience_years || hod.experience_years || 0,
+          academic_year:
+            userDetail.academic_year || hod.academic_year || "2024-2025",
+
+          // Addresses
+          address:
+            userDetail.address ||
+            hod.address ||
+            userDetail.current_address ||
+            hod.current_address ||
+            "",
+          current_address:
+            userDetail.current_address ||
+            hod.current_address ||
+            userDetail.address ||
+            hod.address ||
+            "",
+          permanent_address:
+            userDetail.permanent_address || hod.permanent_address || "",
+          origin: userDetail.origin || hod.origin || "",
+          place_of_birth: userDetail.place_of_birth || hod.place_of_birth || "",
+
+          // Extra
+          bio: userDetail.bio || hod.bio || "",
+
+          // Status
+          is_radie: userDetail.is_radie ?? hod.is_radie ?? hod.radie ?? false,
+          radie: userDetail.is_radie ?? hod.is_radie ?? hod.radie ?? false,
+          is_active:
+            userDetail.is_active !== undefined
+              ? userDetail.is_active
+              : hod.is_active !== undefined
+              ? hod.is_active
+              : hod.active !== undefined
+              ? hod.active
+              : true,
+          active:
+            userDetail.is_active !== undefined
+              ? userDetail.is_active
+              : hod.is_active !== undefined
+              ? hod.is_active
+              : hod.active !== undefined
+              ? hod.active
+              : true,
+          status: hod.status || ((hod.is_active || hod.active) ? "Active" : "Inactive"),
+
           // Media
-          profile_picture: '',
-          photo_url: '',
-          file: '',
-          
-          // Keep original nested structure for compatibility
-          user_detail: {
-            role_info: hodRole
-          }
+          profile_picture:
+            userDetail.profile_picture || hod.profile_picture || hod.photo_url || "",
+          photo_url:
+            userDetail.profile_picture || hod.profile_picture || hod.photo_url || "",
+          file: userDetail.file || hod.file || "",
+
+          // Keep the original nested detail for consumers
+          user_detail: userDetail,
         };
       });
+
+
 
       return {
         success: true,
@@ -344,14 +411,24 @@ export const HODCRUD = {
         const formData = new FormData();
         
         // Add all payload fields to FormData
-        Object.keys(payload).forEach(key => {
-          if (payload[key] !== null && payload[key] !== undefined) {
-            if (key === 'file' && payload[key] instanceof File) {
-              formData.append('file', payload[key]);
-            } else {
-              formData.append(key, String(payload[key]));
+        Object.keys(payload).forEach((key) => {
+          const val = payload[key];
+          if (val === null || val === undefined) return;
+
+          // send the binary under the name the backend expects
+          if (key === 'file') {
+            if (val instanceof File) {
+              formData.append('profile_picture', val);
             }
+            return;
           }
+
+          // don't also send a stray string field named profile_picture
+          if (key === 'profile_picture') return;
+
+          // keep other fields; coerce booleans to strings if needed
+          if (typeof val === 'boolean') formData.append(key, val ? '1' : '0');
+          else formData.append(key, String(val));
         });
 
         console.log('📎 FormData entries for HOD:', [...formData.entries()]);
@@ -369,7 +446,24 @@ export const HODCRUD = {
         };
       } else {
         console.log('📄 Creating HOD without file (JSON payload)');
-        const response = await api.post(`${AUTH_ENDPOINT}/register`, payload);
+        // strip image keys and clean null/empty values
+        const { file, profile_picture, ...jsonPayload } = payload;
+        Object.keys(jsonPayload).forEach((k) => {
+          const v = jsonPayload[k];
+          if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) {
+            delete jsonPayload[k];
+          }
+        });
+        // make sure department_id is a number if present
+        if (jsonPayload.department_id !== undefined) {
+          jsonPayload.department_id = Number(jsonPayload.department_id);
+        }
+
+        const response = await api.post(
+          `${AUTH_ENDPOINT}/register`,
+          jsonPayload,
+          { headers: { 'Content-Type': 'application/json' } }
+        );
 
         return {
           success: true,
@@ -504,9 +598,9 @@ export const HODCRUD = {
 
         // Add file
         if (isFileLike(updateData?.file)) {
-          formData.append('file', updateData.file);
+          formData.append('profile_picture', updateData.file);
         } else if (isFileLike(updateData?.profile_picture)) {
-          formData.append('file', updateData.profile_picture);
+          formData.append('profile_picture', updateData.profile_picture);
         }
 
         const response = await api.put(`/hods/user/${hodId}`, formData, {

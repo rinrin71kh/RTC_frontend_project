@@ -118,7 +118,7 @@ const props = defineProps({
   columns: {
     type: Array,
     default: () => [
-      { key: "id", label: "ID", visible: true, sortable: true },
+      { key: "id_card", label: "ID", visible: true, sortable: true },
       {
         key: "khmer_name",
         label: "Khmer Name",
@@ -132,7 +132,7 @@ const props = defineProps({
         sortable: true,
       },
       { key: "email", label: "Email", visible: true, sortable: true },
-      { key: "phone", label: "Phone", visible: true, sortable: false },
+      { key: "phone_number", label: "Phone", visible: true, sortable: false },
       { key: "department", label: "Department", visible: true, sortable: true },
     ],
   },

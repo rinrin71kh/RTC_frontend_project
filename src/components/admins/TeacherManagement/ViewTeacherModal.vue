@@ -76,7 +76,7 @@
                       Teacher ID
                     </label>
                     <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
-                      {{ teacher.id }}
+                      {{ teacher.id_card }}
                     </div>
                   </div>
 
