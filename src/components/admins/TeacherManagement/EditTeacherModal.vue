@@ -83,26 +83,28 @@
                     <div class="flex flex-col items-center">
                       <div class="w-32 h-40 bg-gray-100 border rounded-lg overflow-hidden mb-2">
                         <img
-                          v-if="form.photo_url"
-                          :src="form.photo_url"
-                          alt="Teacher Photo"
+                          v-if="currentImageSrc"
+                          :src="currentImageSrc"
+                          :alt="teacher.full_name || teacher.latin_name || 'Preview'"
                           class="w-full h-full object-cover"
                         />
                         <div v-else class="w-full h-full flex items-center justify-center text-gray-400">
                           <User class="w-12 h-12" />
                         </div>
                       </div>
+
                       <input
+                        :key="fileInputKey"
                         type="file"
                         accept="image/*"
-                        @change="onPhotoChange"
                         class="hidden"
-                        id="photo-upload"
-                        ref="fileInput"
+                        ref="fileEl"
+                        @change="onPhotoChange"
                       />
+
                       <button
                         type="button"
-                        @click="$refs.fileInput.click()"
+                        @click="fileEl?.click()"
                         class="px-3 py-1.5 text-xs bg-gray-200 rounded-md transition-colors"
                       >
                         Choose a file
@@ -141,8 +143,8 @@
                             class="w-full rounded-md border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                           >
                             <option value="">Select Gender</option>
-                            <option value="M">Male</option>
-                            <option value="F">Female</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
                           </select>
                           <ChevronDown class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                         </div>
@@ -267,6 +269,46 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label class="block text-sm text-gray-600 mb-1"
+                      >Department <span class="text-red-500">*</span></label
+                    >
+                    <div class="relative">
+                      <select
+                        v-model="form.department_id"
+                        @change="setDepartment(form.department_id)"
+                        class="w-full rounded-md border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                        :disabled="deptLoading"
+                      >
+                        <option value="">Select Department</option>
+                        <option v-for="dept in departmentOptions" :key="dept.id" :value="dept.id">
+                          {{ dept.label }}
+                        </option>
+                      </select>
+                      <ChevronDown class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-sm text-gray-600 mb-1"
+                      >Program</label
+                    >
+                    <div class="relative">
+                      <select
+                        v-model.number="form.program_id"
+                        class="w-full rounded-md border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                        :disabled="programLoading || !form.department_id"
+                      >
+                        <option value="">Select Program</option>
+                        <option v-for="program in filteredPrograms" :key="program.id" :value="program.id">
+                          {{ program.program_name || program.name }}
+                        </option>
+                      </select>
+                      <ChevronDown class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                      <div v-if="!form.department_id" class="text-xs text-gray-400 mt-1">
+                        Please select a department first
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-sm text-gray-600 mb-1"
                       >Join RTC <span class="text-red-500">*</span></label
                     >
                     <input
@@ -341,6 +383,17 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { X, ChevronDown, Info, User } from "lucide-vue-next";
 // Import provinces data
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
+import { normalizeDateToYMD } from "@/stores/apis/TeacherCRUD";
+import { useFilteredByDepartment, useProgramsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
+
+// turn any date-ish value into input-friendly "YYYY-MM-DD" (or '')
+const toDateInputValue = (v) => normalizeDateToYMD(v) || "";
+
+// turn the current input value into API-friendly "YYYY-MM-DD" (or null)
+const toApiDate = (v) => {
+  const n = normalizeDateToYMD(v);
+  return n && n.length ? n : null;
+};
 
 // Props
 const props = defineProps({
@@ -352,6 +405,26 @@ const props = defineProps({
 
 // Emits
 const emit = defineEmits(["update:modelValue", "save", "promote"]);
+
+// Use dynamic department and program composables
+const { 
+  departmentOptions, 
+  selectedDepartmentId, 
+  setDepartment,
+  loading: deptLoading 
+} = useFilteredByDepartment({ immediate: true });
+
+const { 
+  filtered: filteredPrograms, 
+  selectedDepartmentId: programDeptId,
+  setDepartment: setProgramDepartment,
+  loading: programLoading 
+} = useProgramsFilteredByDepartment({ immediate: true });
+
+// Watch for department changes to filter programs
+watch(selectedDepartmentId, (newDeptId) => {
+  setProgramDepartment(newDeptId);
+});
 
 // Reactive state
 const topTab = ref("general"); // 'general' | 'academic'
@@ -395,7 +468,8 @@ const blank = () => ({
   join_rtc: "",
   start_year: "",
   end_year: "",
-  department: "",
+  department_id: "",
+  program_id: "",
   position: "",
   experience_years: 0,
   academic_year: "2024-2025",
@@ -405,18 +479,82 @@ const blank = () => ({
 
 const form = ref(blank());
 
+const STORAGE_BASE = "https://ccunlms.com/api_smis_hospital/storage/";
+
+const fileEl = ref(null);       // <input type="file"> reference
+const fileInputKey = ref(0);    // to clear file input between opens
+const previewUrl = ref(null);   // blob URL for new selection
+
+// What the <img> should display: prefer new preview; else server image
+const currentImageSrc = computed(() => {
+  if (previewUrl.value) return previewUrl.value;
+
+  const v =
+    form.value.photo_url ||
+    form.value.profile_picture ||
+    form.value.user_detail?.profile_picture ||
+    "";
+
+  if (!v) return "";
+  if (v.startsWith("http") || v.startsWith("data:")) return v; // absolute or data URL
+  return STORAGE_BASE + v; // backend returns just a path
+});
+
 // Watch for prop changes and hydrate form
 watch(
   () => [props.modelValue, props.teacher],
   () => {
     if (!props.modelValue) return;
-    // Deep clone props.teacher into form, with defaults
+
     const base = blank();
     const data = JSON.parse(JSON.stringify(props.teacher || {}));
-    form.value = { ...base, ...data };
+
+    // hydrate and normalize
+    form.value = {
+      ...base,
+      ...data,
+
+      // dates shown in <input type="date"> MUST be yyyy-mm-dd
+      date_of_birth: toDateInputValue(
+        data.user_detail?.date_of_birth ?? data.date_of_birth ?? ""
+      ),
+      join_rtc: toDateInputValue(
+        data.join_rtc ?? data.hire_date ?? ""
+      ),
+
+      // common field name mismatches
+      phone: data.phone ?? data.phone_number ?? "",
+      full_name:
+        data.full_name || data.khmer_name || data.latin_name || "",
+
+      // file preview url
+      photo_url: data.photo_url || data.profile_picture_url || "",
+    };
+
+    // ensure selects hold numbers (not strings/objects)
+    form.value.department_id = Number(
+      data.department_id ?? data.department?.id ?? ""
+    ) || "";
+    form.value.program_id = Number(
+      data.program_id ?? data.program?.id ?? ""
+    ) || "";
+
+    // Set department selection for filtering programs
+    if (data.department_id) {
+      setDepartment(data.department_id);
+    }
   },
   { immediate: true, deep: true }
 );
+
+watch(() => props.modelValue, (open) => {
+  if (open) {
+    fileInputKey.value++; // clears the <input type="file">
+  } else if (previewUrl.value) {
+    URL.revokeObjectURL(previewUrl.value);
+    previewUrl.value = null;
+  }
+});
 
 // Methods
 const closeModal = () => {
@@ -424,15 +562,31 @@ const closeModal = () => {
 };
 
 const saveChanges = () => {
-  // Ensure all name fields are properly synchronized
   const formData = { ...form.value };
 
-  // Update full_name to match khmer_name if available
-  if (formData.khmer_name) {
-    formData.full_name = formData.khmer_name;
-  } else if (formData.latin_name) {
-    formData.full_name = formData.latin_name;
+  // keep full_name in sync
+  if (formData.khmer_name) formData.full_name = formData.khmer_name;
+  else if (formData.latin_name) formData.full_name = formData.latin_name;
+
+  // date normalization
+  formData.date_of_birth = toApiDate(formData.date_of_birth);
+  formData.join_rtc      = toApiDate(formData.join_rtc);
+
+  // phone alias
+  if (!formData.phone_number && formData.phone) {
+    formData.phone_number = formData.phone;
   }
+
+  // if uploading a file, don't send a data URL in photo_url
+  if (formData.file instanceof File && typeof formData.photo_url === "string" && formData.photo_url.startsWith("data:")) {
+    delete formData.photo_url;
+  }
+
+  console.log("EditTeacherModal submitting:", {
+    department_id: formData.department_id,
+    program_id: formData.program_id,
+    sub_department_id: formData.sub_department_id,
+  });
 
   emit("save", formData);
   closeModal();
@@ -441,7 +595,7 @@ const saveChanges = () => {
 const promoteTeacher = () => {
   emit("promote", {
     id_card: form.value.id_card,
-    department: form.value.department,
+    department_id: form.value.department_id,
     position: form.value.position,
   });
 };
@@ -450,11 +604,14 @@ const promoteTeacher = () => {
 const onPhotoChange = (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
-  form.value.file = file;
-  const reader = new FileReader();
-  reader.onload = () => (form.value.photo_url = reader.result);
-  reader.readAsDataURL(file);
+
+  form.value.file = file; // this is what you upload
+
+  // live preview
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+  previewUrl.value = URL.createObjectURL(file);
 };
+
 
 // ESC key handler
 const onEsc = (ev) => {
