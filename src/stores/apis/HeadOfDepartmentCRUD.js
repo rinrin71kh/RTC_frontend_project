@@ -112,7 +112,7 @@ export const HODCRUD = {
    */
   async getAllHODs(params = {}) {
     try {
-      const response = await api.get('/users/get_all_users?role=staff', { params })
+      const response = await api.get('/users/get_all_users?role=headdepartment', { params })
       
       // Extract users from the actual backend structure
       const usersData = response.data.users || {};

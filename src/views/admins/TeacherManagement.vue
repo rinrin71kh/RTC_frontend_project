@@ -271,22 +271,58 @@ const closeEditModal = () => {
 
 const handleEditSave = async (updatedTeacher) => {
   try {
-    const result = await TeacherCRUD.updateTeacher(
-      updatedTeacher.id,
-      updatedTeacher
-    );
+    // --- normalize IDs (accept number, string, or nested { id }) ---
+    updatedTeacher.department_id = Number(
+      updatedTeacher.department_id ??
+      updatedTeacher.department?.id ??
+      ""
+    ) || null;
+
+    updatedTeacher.program_id = Number(
+      updatedTeacher.program_id ??
+      updatedTeacher.program?.id ??
+      updatedTeacher.programId ?? // in case your form used programId
+      ""
+    ) || null;
+
+    updatedTeacher.sub_department_id = Number(
+      updatedTeacher.sub_department_id ??
+      updatedTeacher.sub_department?.id ??
+      updatedTeacher.section?.id ??
+      ""
+    ) || null;
+
+    // (optional) trim email/phone, etc.
+    if (typeof updatedTeacher.email === "string") {
+      updatedTeacher.email = updatedTeacher.email.trim() || null;
+    }
+    if (typeof updatedTeacher.phone_number === "string") {
+      updatedTeacher.phone_number = updatedTeacher.phone_number.trim() || null;
+    }
+
+    console.log("➡️ normalized updateTeacher payload:", {
+      id: updatedTeacher.id,
+      department_id: updatedTeacher.department_id,
+      program_id: updatedTeacher.program_id,
+      sub_department_id: updatedTeacher.sub_department_id,
+      // include anything else you care about
+    });
+
+    const result = await TeacherCRUD.updateTeacher(updatedTeacher.id, updatedTeacher);
+
     if (result.success) {
       console.log("Teacher updated successfully");
-      // Reload teachers from server
       await loadTeachers();
     } else {
       console.error("Failed to update teacher:", result.error);
     }
   } catch (error) {
     console.error("Error updating teacher:", error);
+  } finally {
+    closeEditModal();
   }
-  closeEditModal();
 };
+
 
 const openView = (teacher) => {
   // Create teacher data for the view modal
