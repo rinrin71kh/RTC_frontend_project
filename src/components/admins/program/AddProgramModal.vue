@@ -2,9 +2,6 @@
   <div class="p-6 space-y-5">
     <!-- Program inputs -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-      <!-- Program Code (kept for UI) -->
-    
-
       <!-- Program Name -->
       <div class="flex flex-col gap-y-2 w-full min-w-0">
         <label class="text-[12px] pr-2">Program Name</label>
@@ -60,7 +57,7 @@
         <p v-if="deptError" class="text-xs text-red-600 mt-1">{{ deptError }}</p>
       </div>
 
-      <!-- Move Add Semester button UNDER department -->
+      <!-- Add Semester under department -->
       <div class="flex">
         <button
           type="button"
@@ -80,7 +77,7 @@
         :key="sem._key"
         class="rounded-xl bg-white shadow border border-gray-200"
       >
-        <!-- Header (remove duplicate 'Semester 1') -->
+        <!-- Header -->
         <div class="flex items-center justify-between px-4 py-3">
           <div class="flex items-center gap-3">
             <div class="text-sm text-gray-700 font-medium">Semester {{ sem.semester_number }}</div>
@@ -108,7 +105,6 @@
         <!-- Body -->
         <div v-show="sem.expanded" class="px-5 pb-5 pt-0 space-y-6">
           <!-- Semester meta -->
-          <!-- Semester meta -->
           <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
             <!-- Semester Number (auto-generated, read-only) -->
             <div class="flex flex-col">
@@ -121,7 +117,7 @@
               />
             </div>
 
-            <!-- Semester Key (span more space on desktop) -->
+            <!-- Semester Key -->
             <div class="flex flex-col md:col-span-3">
               <label class="text-xs text-gray-700 mb-1">Semester Key</label>
               <input
@@ -152,7 +148,6 @@
               />
             </div>
           </div>
-
 
           <!-- Subjects -->
           <div>
@@ -199,9 +194,9 @@
 
 <script setup>
 import { ref, reactive, onMounted, h, defineComponent, watch } from 'vue'
-import api from '@/stores/apis/axios' // ✅ token-aware axios instance (adds Authorization)
+import api from '@/stores/apis/axios' // token-aware axios instance (adds Authorization)
 import { Input } from '@/components/ui/input'
-import { Plus, X, ChevronRight, Trash2 } from 'lucide-vue-next'
+import { Plus, ChevronRight, Trash2 } from 'lucide-vue-next'
 
 const DEGREE_OPTIONS = ['Bachelor', 'High Bachelor', 'Master', 'PhD']
 
@@ -210,7 +205,7 @@ const PickerTable = defineComponent({
   name: 'PickerTable',
   props: {
     rows: { type: Array, required: true },              // [{ subjectId, name, credit, hour }]
-    subjects: { type: Array, required: true },          // [{ id, name, credit, hour }]
+    subjects: { type: Array, required: true },          // [{ id, name, nameWithCode, credit, hour }]
   },
   emits: ['remove', 'subject-change'],
   setup(props, { emit }) {
@@ -220,9 +215,9 @@ const PickerTable = defineComponent({
           h('thead', null, [
             h('tr', { class: 'text-left bg-gray-100' }, [
               h('th', { class: 'px-3 py-2 font-semibold w-72' }, 'Subject'),
-              h('th', { class: 'px-3 py-2 font-semibold w-24' }, 'Credit'),
+              h('th', { class: 'px-3 py-2 font-semibold w-20' }, 'Credit'),
               h('th', { class: 'px-3 py-2 font-semibold w-24' }, 'Hour'),
-              h('th', { class: 'px-3 py-2 font-semibold w-16' }, 'Action'),
+              h('th', { class: 'px-3 py-2 font-semibold w-20' }, 'Action'),
             ]),
           ]),
           h('tbody', null, [
@@ -243,7 +238,7 @@ const PickerTable = defineComponent({
                     // Credit + Hour (readonly)
                     h('td', { class: 'px-3 py-2' }, r.credit ?? ''),
                     h('td', { class: 'px-3 py-2' }, r.hour ?? ''),
-                    // Action
+                    // Action (left-aligned by default)
                     h('td', { class: 'px-3 py-2' }, [
                       h(
                         'button',
@@ -285,7 +280,7 @@ const semesters = ref([])           // [{ _key, expanded, semester_number, semes
 const subjectOptions = ref([])
 const loadingSubjects = ref(false)
 
-/* ---------- program code suggestion ---------- */
+/* ---------- (optional) code suggestion seed ---------- */
 const suggestedCode = ref('')
 function acronymFromName(name = '') {
   if (!name.trim()) return 'PRG'
@@ -309,7 +304,7 @@ function addSemester() {
   semesters.value.push({
     _key: uid(),
     expanded: true,
-    semester_number: semesters.value.length + 1,
+    semester_number: semesters.value.length + 1,        // auto number
     semester_key: `Semester ${semesters.value.length + 1}`,
     start_date: '',
     end_date: '',
@@ -346,11 +341,11 @@ function onSubjectPicked(sem, { index, value }) {
   }
 }
 
-/* ---------- fetchers (use token-aware `api`) ---------- */
+/* ---------- fetchers (token-aware `api`) ---------- */
 async function fetchDepartments() {
   loadingDepartments.value = true
   try {
-    const { data } = await api.get('/managements/get_all_department')
+    const { data } = await api.get('/managements/get_all_department') // {{base_url2}}
     departments.value = Array.isArray(data?.all_department) ? data.all_department : []
   } catch (e) {
     departments.value = []
@@ -363,7 +358,7 @@ async function fetchDepartments() {
 async function fetchSubjects() {
   loadingSubjects.value = true
   try {
-    const { data } = await api.get('/managements/get_all_subjects')
+    const { data } = await api.get('/managements/get_all_subjects') // {{base_url}}
     const arr = Array.isArray(data?.subjects?.data) ? data.subjects.data : []
     subjectOptions.value = arr.map(s => ({
       id: s.id,
@@ -380,7 +375,28 @@ async function fetchSubjects() {
   }
 }
 
-/* ---------- submit flow (use token-aware `api`) ---------- */
+/* ---------- semester subject bulk helpers ---------- */
+// base_url2: add subjects to semester (bulk)
+async function bulkAddSubjectsToSemester(semesterId, subjectIds) {
+  if (!semesterId || !Array.isArray(subjectIds) || subjectIds.length === 0) return
+  await api.post('/managements/add_subject_to_semester', {
+    semester_id: Number(semesterId),
+    subject_ids: subjectIds.map(Number)
+  })
+}
+
+// base_url: remove subjects from semester (bulk). Not used on create, but ready to call if needed.
+async function bulkRemoveSubjectsFromSemester(semesterId, subjectIds) {
+  if (!semesterId || !Array.isArray(subjectIds) || subjectIds.length === 0) return
+  await api.delete('/managements/remove_subject_from_semester', {
+    data: {
+      semester_id: Number(semesterId),
+      subject_ids: subjectIds.map(Number)
+    }
+  })
+}
+
+/* ---------- submit flow (token-aware `api`) ---------- */
 async function createProgram() {
   deptError.value = ''
   degreeError.value = ''
@@ -390,7 +406,7 @@ async function createProgram() {
 
   saving.value = true
   try {
-    // 1) Create Program
+    // 1) Create Program ({{base_url2}})
     const payloadProgram = {
       program_name: program.name?.trim() || null,
       degree_level: degreeLevel.value,
@@ -403,9 +419,10 @@ async function createProgram() {
     const programId = Number(createdProgram?.id)
     if (!programId) throw new Error('Program was not created.')
 
-    // 2) Create Semesters
+    // 2) Create each semester ({{base_url}})
     for (const sem of semesters.value) {
       if (!sem.start_date || !sem.end_date) continue
+
       const semPayload = {
         program_id: programId,
         semester_number: Number(sem.semester_number),
@@ -413,28 +430,33 @@ async function createProgram() {
         start_date: sem.start_date,
         end_date: sem.end_date
       }
+
+      let createdSemId = null
       try {
-        await api.post('/managements/create_new_semester_program', semPayload)
+        const r = await api.post('/managements/create_new_semester_program', semPayload)
+        createdSemId = r?.data?.semester?.id ?? null
       } catch (e) {
         console.error('❌ Create semester failed:', e?.response?.data || e)
       }
-    }
 
-    // 3) Attach subjects to the program
-    const uniqueSubjectIds = Array.from(
-      new Set(
-        semesters.value.flatMap(s => s.rows.map(r => Number(r.subjectId)))
+      // 3) Bulk-assign subjects to the semester ({{base_url2}})
+      if (createdSemId) {
+        const subjectIds = sem.rows
+          .map(row => Number(row.subjectId))
           .filter(n => Number.isFinite(n) && n > 0)
-      )
-    )
-    for (const sid of uniqueSubjectIds) {
-      try {
-        await api.put(`/managements/add_subject_to_program/${programId}`, { subject_id: sid })
-      } catch (e) {
-        console.error(`⚠️ Attach subject ${sid} failed:`, e?.response?.data || e)
+
+        try {
+          await bulkAddSubjectsToSemester(createdSemId, subjectIds)
+        } catch (e) {
+          console.error('⚠️ Bulk add subjects to semester failed:', e?.response?.data || e)
+        }
+
+        // If you ever need to remove selected rows before submit, call:
+        // await bulkRemoveSubjectsFromSemester(createdSemId, [/* ids */])
       }
     }
 
+    // ✅ Done
     emit('success', createdProgram)
 
     // reset
@@ -462,4 +484,3 @@ function uid() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 </script>
-
