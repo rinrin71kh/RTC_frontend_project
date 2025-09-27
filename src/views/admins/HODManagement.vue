@@ -102,21 +102,24 @@ import HODTable from "@/components/admins/HeadOfDepartmentManagement/HODTable.vu
 import Pagination from "@/components/features/Pagination.vue";
 import HODCRUD from "@/stores/apis/HeadOfDepartmentCRUD.js";
 import { showNotification } from '@/lib/notifications.js';
+import { useFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
 
-/** ------- Load HOD data from API ------- */
-const rows = ref([]);
+/** ------- Data ------- */
+const rows = ref([]);        // raw from API
 const loading = ref(false);
 
-// Clear any potential localStorage issues
-if (typeof window !== 'undefined') {
-  try {
-    localStorage.removeItem('hods');
-    sessionStorage.removeItem('hods');
-  } catch (e) {
-    console.warn('Could not clear storage:', e);
-  }
-}
+/** ------- Departments (for mapping id -> name) ------- */
+const { departments, loading: deptsLoading } = useFilteredByDepartment({ immediate: true });
 
+const deptMap = computed(() => {
+  const m = {};
+  (departments.value || []).forEach(d => {
+    m[Number(d.id)] = d.department_name || d.name || "";
+  });
+  return m; // { 3: 'Nursing', ... }
+});
+
+/** ------- Load HOD data from API ------- */
 onMounted(async () => {
   await loadHODs();
 });
@@ -124,11 +127,9 @@ onMounted(async () => {
 const loadHODs = async () => {
   loading.value = true;
   try {
-    console.log("🔍 Loading HODs from API...");
     const result = await HODCRUD.getAllHODs();
     if (result.success) {
-      rows.value = result.data;
-      console.log("✅ HODs loaded successfully:", rows.value.length, "HODs");
+      rows.value = Array.isArray(result.data) ? result.data : [];
     } else {
       console.error("❌ Failed to load HODs:", result.message);
       showNotification('Failed to load HODs', 'error');
@@ -141,35 +142,75 @@ const loadHODs = async () => {
   }
 };
 
+/** ------- Row Normalization ------- */
+function normalizeRow(u) {
+  const department_id = Number(
+    u.department_id ??
+    u.user_detail?.department_id ??
+    u.hod_detail?.department_id ??
+    NaN
+  );
+
+  const department_name =
+    u.department_name ||
+    u.department?.name ||
+    u.department?.department_name ||
+    (Number.isFinite(department_id) ? deptMap.value[department_id] : "") ||
+    u.department || // legacy string if present
+    "";
+
+  const phone_number = u.phone_number ?? u.phone ?? "";
+  const id_card = u.id_card ?? u.employee_id ?? u.id ?? "";
+
+  return {
+    ...u,
+    id: u.id ?? u.user_id ?? id_card,
+    id_card,
+    khmer_name: u.khmer_name ?? u.full_name ?? "",
+    latin_name: u.latin_name ?? "",
+    email: u.email ?? "",
+    phone_number,
+    // normalized department fields
+    department_id: Number.isFinite(department_id) ? department_id : null,
+    department_name,
+    department: department_name, // keep a plain string for table display
+  };
+}
+
+// normalize every time rows or deptMap changes
+const normalizedRows = computed(() => rows.value.map(normalizeRow));
+
 /** ------- Search + Filters ------- */
 const search = ref("");
 
-// Add HOD Modal state
 const showAddModal = ref(false);
-
-// Edit HOD Modal state
 const showEditModal = ref(false);
 const selectedHOD = ref(null);
 
-// View HOD Modal state
 const showViewModal = ref(false);
 const viewHOD = ref(null);
 
-const openAdd = () => {
-  showAddModal.value = true;
-};
+// filters coming from HODFilter (may send clean ids)
+const filters = ref({
+  academic_year: "All",
+  program: "All",
+  department: "All",    // legacy string filter
+  origin: "All",
+  gender: "All",
+  // clean form (if HODFilter emits it)
+  department_id: null,
+  program_id: null,
+});
 
-const closeAddModal = () => {
-  showAddModal.value = false;
-};
+const openAdd = () => { showAddModal.value = true; };
+const closeAddModal = () => { showAddModal.value = false; };
 
 const handleAddSave = async (hodData) => {
   try {
-    console.log("Creating HOD:", hodData);
     const result = await HODCRUD.createHOD(hodData);
     if (result.success) {
       showNotification('HOD created successfully', 'success');
-      await loadHODs(); // Reload the data
+      await loadHODs();
     } else {
       console.error("Failed to create HOD:", result.message);
       showNotification(result.message || 'Failed to create HOD', 'error');
@@ -185,7 +226,6 @@ const openEdit = (hod) => {
   selectedHOD.value = hod;
   showEditModal.value = true;
 };
-
 const closeEditModal = () => {
   showEditModal.value = false;
   selectedHOD.value = null;
@@ -193,11 +233,10 @@ const closeEditModal = () => {
 
 const handleEditSave = async (updatedHOD) => {
   try {
-    console.log("Updating HOD:", updatedHOD);
     const result = await HODCRUD.updateHOD(updatedHOD.id, updatedHOD);
     if (result.success) {
       showNotification('HOD updated successfully', 'success');
-      await loadHODs(); // Reload the data
+      await loadHODs();
     } else {
       console.error("Failed to update HOD:", result.message);
       showNotification(result.message || 'Failed to update HOD', 'error');
@@ -210,7 +249,6 @@ const handleEditSave = async (updatedHOD) => {
 };
 
 const openView = (hod) => {
-  // Create HOD data for the view modal with enhanced details
   const hodWithDetails = {
     ...hod,
     photo_url: hod.photo_url || "",
@@ -221,27 +259,20 @@ const openView = (hod) => {
     management_experience: hod.management_experience || "N/A",
     education_level: hod.education_level || hod.qualification || "N/A",
   };
-
   viewHOD.value = hodWithDetails;
   showViewModal.value = true;
 };
-
 const closeViewModal = () => {
   showViewModal.value = false;
   viewHOD.value = null;
 };
 
-// Filter handling
-const filters = ref({
-  academic_year: "All",
-  program: "All",
-  department: "All",
-  origin: "All",
-  gender: "All",
-});
-
 const handleFiltersUpdate = (newFilters) => {
-  filters.value = { ...newFilters };
+  // Accept clean ids or legacy strings
+  filters.value = {
+    ...filters.value,
+    ...newFilters,
+  };
 };
 
 const handleClearFilters = () => {
@@ -252,13 +283,14 @@ const handleClearFilters = () => {
     department: "All",
     origin: "All",
     gender: "All",
+    department_id: null,
+    program_id: null,
   };
 };
 
 /** ------- Selection ------- */
 const selectedIds = ref([]);
 
-// Table configuration
 const tableColumns = ref([
   { key: "id_card", label: "ID", visible: true, sortable: true },
   { key: "khmer_name", label: "Khmer Name", visible: true, sortable: true },
@@ -268,11 +300,34 @@ const tableColumns = ref([
   { key: "department", label: "Department", visible: true, sortable: true },
 ]);
 
-// Sorting state
+/** ------- Sorting ------- */
 const currentSortField = ref("");
 const currentSortDirection = ref("asc");
 
-// Table event handlers
+const handleSort = ({ field, direction }) => {
+  currentSortField.value = field;
+  currentSortDirection.value = direction;
+
+  if (field && direction) {
+    rows.value = [...rows.value].sort((a, b) => {
+      // sort on normalized fields
+      const A = normalizeRow(a);
+      const B = normalizeRow(b);
+
+      let aVal = A[field];
+      let bVal = B[field];
+
+      if (aVal == null) aVal = "";
+      if (bVal == null) bVal = "";
+
+      aVal = String(aVal).toLowerCase();
+      bVal = String(bVal).toLowerCase();
+
+      return direction === "asc" ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+    });
+  }
+};
+
 const handleRowSelect = (hodId) => {
   if (selectedIds.value.includes(hodId)) {
     selectedIds.value = selectedIds.value.filter((id) => id !== hodId);
@@ -280,72 +335,47 @@ const handleRowSelect = (hodId) => {
     selectedIds.value.push(hodId);
   }
 };
-
-const handleSelectAll = (ids) => {
-  selectedIds.value = ids;
-};
-
-const handleSort = ({ field, direction }) => {
-  currentSortField.value = field;
-  currentSortDirection.value = direction;
-
-  // Apply sorting to the data
-  if (field && direction) {
-    rows.value.sort((a, b) => {
-      let aVal = a[field];
-      let bVal = b[field];
-
-      // Handle null/undefined values
-      if (aVal == null) aVal = "";
-      if (bVal == null) bVal = "";
-
-      // Convert to strings for comparison
-      aVal = String(aVal).toLowerCase();
-      bVal = String(bVal).toLowerCase();
-
-      if (direction === "asc") {
-        return aVal.localeCompare(bVal);
-      } else {
-        return bVal.localeCompare(aVal);
-      }
-    });
-  }
-};
+const handleSelectAll = (ids) => { selectedIds.value = ids; };
 
 /** ------- Filtering / Searching ------- */
 const filteredRows = computed(() => {
-  let list = rows.value;
+  let list = normalizedRows.value;
 
   const q = search.value.trim().toLowerCase();
-  
   if (q) {
-    list = list.filter((r) => {
-      return (
-        r.khmer_name?.toLowerCase().includes(q) ||
-        r.latin_name?.toLowerCase().includes(q) ||
-        r.full_name?.toLowerCase().includes(q) ||
-        r.email?.toLowerCase().includes(q) ||
-        r.phone?.toLowerCase().includes(q) ||
-        r.department?.toLowerCase().includes(q) ||
-        r.position?.toLowerCase().includes(q) ||
-        r.employee_id?.toLowerCase().includes(q)
-      );
-    });
+    list = list.filter((r) =>
+      (r.khmer_name || "").toLowerCase().includes(q) ||
+      (r.latin_name || "").toLowerCase().includes(q) ||
+      (r.full_name || "").toLowerCase().includes(q) ||
+      (r.email || "").toLowerCase().includes(q) ||
+      (r.phone_number || "").toLowerCase().includes(q) ||
+      (r.department_name || "").toLowerCase().includes(q) ||
+      (r.position || "").toLowerCase().includes(q) ||
+      (r.employee_id || r.id_card || "").toLowerCase().includes(q)
+    );
   }
 
-  // Apply all filters
+  // Academic year / program (legacy string)
   if (filters.value.academic_year !== "All")
     list = list.filter((r) => r.academic_year === filters.value.academic_year);
-  if (filters.value.program !== "All")
+  if (filters.value.program_id)
+    list = list.filter((r) => Number(r.program_id) === Number(filters.value.program_id));
+  else if (filters.value.program !== "All")
     list = list.filter((r) => r.program === filters.value.program);
-  if (filters.value.department !== "All")
-    list = list.filter((r) => r.department === filters.value.department);
+
+  // Department (prefer id filter; fallback to name)
+  if (filters.value.department_id)
+    list = list.filter((r) => Number(r.department_id) === Number(filters.value.department_id));
+  else if (filters.value.department !== "All")
+    list = list.filter((r) => r.department_name === filters.value.department);
+
   if (filters.value.origin !== "All")
     list = list.filter((r) => r.origin === filters.value.origin);
+
   if (filters.value.gender !== "All") {
     list = list.filter((r) => {
-      const gender = r.gender === "M" ? "Male" : r.gender === "F" ? "Female" : r.gender;
-      return gender === filters.value.gender;
+      const g = r.gender === "M" ? "Male" : r.gender === "F" ? "Female" : r.gender;
+      return g === filters.value.gender;
     });
   }
 
@@ -358,43 +388,24 @@ const pageSize = ref(25);
 
 const pagedRows = computed(() => {
   const start = (page.value - 1) * pageSize.value;
-  const result = filteredRows.value.slice(start, start + pageSize.value);
-  
-  return result;
+  return filteredRows.value.slice(start, start + pageSize.value);
 });
 
-watch([filteredRows, pageSize], () => {
-  page.value = 1;
-});
+watch([filteredRows, pageSize], () => { page.value = 1; });
 
-// Pagination event handlers
-const handlePageChange = (paginationData) => {
-  page.value = paginationData.currentPage;
-  console.log("Page changed:", paginationData);
-};
-
-const handlePageSizeChange = (paginationData) => {
-  pageSize.value = paginationData.pageSize;
-  page.value = 1; // Reset to first page
-  console.log("Page size changed:", paginationData);
-};
+const handlePageChange = (p) => { page.value = p.currentPage; };
+const handlePageSizeChange = (p) => { pageSize.value = p.pageSize; page.value = 1; };
 
 /** ------- Actions ------- */
-function view(row) {
-  openView(row);
-}
-
-function edit(row) {
-  openEdit(row);
-}
+function view(row) { openView(row); }
+function edit(row) { openEdit(row); }
 
 const remove = async (row) => {
   try {
-    console.log("Deleting HOD:", row.id);
     const result = await HODCRUD.deleteHOD(row.id);
     if (result.success) {
       showNotification('HOD deleted successfully', 'success');
-      await loadHODs(); // Reload the data
+      await loadHODs();
     } else {
       console.error("Failed to delete HOD:", result.message);
       showNotification(result.message || 'Failed to delete HOD', 'error');
@@ -405,6 +416,7 @@ const remove = async (row) => {
   }
 };
 
+/** ------- Export ------- */
 function exportCsv() {
   const header = [
     "ID",
@@ -422,22 +434,22 @@ function exportCsv() {
     "Hire Date",
   ];
   const body = filteredRows.value.map((r) => [
-    r.id,
-    r.khmer_name,
-    r.latin_name,
-    r.email,
-    r.phone,
-    r.department,
-    r.position,
-    r.program,
-    r.origin,
-    r.gender,
-    r.status,
-    r.experience_years,
-    r.hire_date || r.appointment_date,
+    r.id_card || r.id || "",
+    r.khmer_name || "",
+    r.latin_name || "",
+    r.email || "",
+    r.phone_number || "",
+    r.department_name || "",
+    r.position || "",
+    r.program || "",
+    r.origin || "",
+    r.gender || "",
+    r.status || "",
+    r.experience_years || "",
+    r.hire_date || r.appointment_date || "",
   ]);
   const csv = [header, ...body]
-    .map((row) => row.map((cell) => `"${cell || ""}"`).join(","))
+    .map((row) => row.map((cell) => `"${cell ?? ""}"`).join(","))
     .join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
