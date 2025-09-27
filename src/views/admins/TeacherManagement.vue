@@ -387,7 +387,6 @@ const tableColumns = ref([
   { key: "email", label: "Email", visible: true, sortable: true },
   { key: "phone_number", label: "Phone", visible: true, sortable: false },
   { key: "department", label: "Department", visible: true, sortable: true },
-  { key: "program", label: "Program", visible: true, sortable: true },
 ]);
 
 // Sorting state

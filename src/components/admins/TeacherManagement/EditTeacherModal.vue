@@ -293,27 +293,6 @@
                   </div>
                   <div>
                     <label class="block text-sm text-gray-600 mb-1"
-                      >Program</label
-                    >
-                    <div class="relative">
-                      <select
-                        v-model.number="form.program_id"
-                        class="w-full rounded-md border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-                        :disabled="programLoading || !form.department_id"
-                      >
-                        <option value="">Select Program</option>
-                        <option v-for="program in filteredPrograms" :key="program.id" :value="program.id">
-                          {{ program.program_name || program.name }}
-                        </option>
-                      </select>
-                      <ChevronDown class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                      <div v-if="!form.department_id" class="text-xs text-gray-400 mt-1">
-                        Please select a department first
-                      </div>
-                    </div>
-                  </div>
-                  <div>
-                    <label class="block text-sm text-gray-600 mb-1"
                       >Join RTC <span class="text-red-500">*</span></label
                     >
                     <input
@@ -474,7 +453,6 @@ const blank = () => ({
   start_year: "",
   end_year: "",
   department_id: "",
-  program_id: "",
   position: "",
   experience_years: 0,
   academic_year: "2024-2025",

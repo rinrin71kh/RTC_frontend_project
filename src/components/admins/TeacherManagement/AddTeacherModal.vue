@@ -246,40 +246,6 @@
                       </p>
                     </div>
 
-                    <!-- Program -->
-                    <div>
-                      <label class="block text-sm text-gray-600 mb-1">
-                        Program
-                      </label>
-                      <div class="relative">
-                        <select
-                          v-model.number="newTeacher.program_id"
-                          class="w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-                          :disabled="programsLoading || !newTeacher.department_id"
-                        >
-                          <!-- force select the placeholder -->
-                          <option :value="null" :selected="newTeacher.program_id == null">
-                            {{
-                              programsLoading
-                                ? "Loading..."
-                                : !newTeacher.department_id
-                                ? "Select Department First"
-                                : filteredPrograms.length === 0
-                                ? "No Programs Available"
-                                : "Select Program"
-                            }}
-                          </option>
-
-                          <option v-for="p in filteredPrograms" :key="p.id" :value="p.id">
-                            {{ p.program_name }}
-                          </option>
-                        </select>
-
-                        <ChevronDown
-                          class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
-                        />
-                      </div>
-                    </div>
                   </div>
                 </div>
               </div>

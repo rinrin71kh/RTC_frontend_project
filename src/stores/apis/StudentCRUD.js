@@ -727,8 +727,15 @@ export const StudentCRUD = {
       const wantsFile =
         isFileLike(updateData?.file) || isFileLike(updateData?.profile_picture);
 
+      const startYearCandidate =
+        toYear(updateData.start_year) ??
+        toYear((updateData.academic_year || "").split("-")[0]) ??
+        toYear((base?.user_detail?.start_year ?? base?.start_year)) ??
+        inferStartYear({ ...base, ...updateData }); // falls back to current year
+
       // Build JSON payload (NO image fields here)
       const payload = {
+        start_year: startYearCandidate,
         role_key: updateData.role_key || "Student",
         id_prefix: updateData.id_prefix || "e",
         name:
