@@ -45,6 +45,19 @@ const {
   setDepartment: setProgramsDepartment
 } = useProgramsFilteredByDepartment({ immediate: true });
 
+function getDeptIdByName(name) {
+  const d = departmentOptions.value.find(x => (x.department_name || x.name) === name);
+  return d?.id ?? null;
+}
+
+function getProgramIdByName(name) {
+  // search both filtered and all, to be safe
+  const p = programsFiltered.value.find(x => x.program_name === name)
+        ?? allPrograms.value.find(x => x.program_name === name);
+  return p?.id ?? null;
+}
+
+
 /** Reactive Data */
 // Current filter values to track department changes
 const currentFilters = ref({
@@ -70,12 +83,9 @@ const originOptions = computed(() => [
   ...provincesData.map((province) => province.name).sort(),
 ]);
 
-// Generate dynamic options from API data using composables
 const departmentFilterOptions = computed(() => {
   if (loadingData.value) return ["All", "Loading..."];
-  // Ensure stable array reference by using a consistent mapping
-  const deptNames = departmentOptions.value.map(d => d.department_name || d.name);
-  return ["All", ...deptNames];
+  return ["All", ...departmentOptions.value.map(d => (d.department_name || d.name))];
 });
 
 const programOptions = computed(() => {
@@ -91,54 +101,51 @@ const getCurrentAcademicYear = () => {
 
 // Teacher-specific filter definitions using dynamic data
 const teacherFilterDefinitions = computed(() => {
-  if (props.filterDefs.length > 0) {
-    return props.filterDefs;
-  }
-  
+  if (props.filterDefs.length > 0) return props.filterDefs;
+
   return [
-    {
-      key: "academic_year",
-      label: "Academic Year",
-      options: ["All", "2022-2023", "2023-2024", "2024-2025"],
-    },
-    {
-      key: "department",
-      label: "Department",
-      options: departmentFilterOptions.value,
-    },
-    {
-      key: "program",
-      label: "Program",
-      options: programOptions.value,
-    },
-    { 
-      key: "origin", 
-      label: "Origin", 
-      options: originOptions.value 
-    },
-    { 
-      key: "gender", 
-      label: "Gender", 
-      options: ["All", "Male", "Female"] 
-    },
+    { key: "academic_year", label: "Academic Year", options: ["All", "2022-2023", "2023-2024", "2024-2025"] },
+    { key: "department", label: "Department", options: departmentFilterOptions.value },
+    { key: "program",    label: "Program",    options: programOptions.value },
+    { key: "origin",     label: "Origin",     options: originOptions.value },
+    { key: "gender",     label: "Gender",     options: ["All", "Male", "Female"] },
   ];
 });
+
 
 // Initial filter values for teachers
 const initialTeacherFilters = computed(() => ({
   academic_year: getCurrentAcademicYear(),
+  department: "All", // value matches options.value
   program: "All",
-  department: "All",
   origin: "All",
   gender: "All",
 }));
 
 /** Event Handlers */
 const handleFiltersUpdate = (filters) => {
-  // Update current filters to trigger reactive updates
   currentFilters.value = { ...filters };
-  emit("update:filters", filters);
+
+  const clean = {};
+  if (filters.academic_year && filters.academic_year !== "All") clean.academic_year = filters.academic_year;
+
+  if (filters.department && filters.department !== "All") {
+    const id = getDeptIdByName(filters.department);
+    if (id != null) clean.department_id = Number(id);
+  }
+
+  if (filters.program && filters.program !== "All") {
+    const id = getProgramIdByName(filters.program);
+    if (id != null) clean.program_id = Number(id);
+  }
+
+  if (filters.origin && filters.origin !== "All") clean.origin = filters.origin;
+  if (filters.gender && filters.gender !== "All") clean.gender = filters.gender;
+
+  emit("update:filters", clean);
 };
+
+
 
 const handleClearFilters = () => {
   // Reset current filters to match initial filters
@@ -164,14 +171,11 @@ watch(departmentFilterOptions, () => {
 // Watch for department changes to update the filtered lists
 watch(() => currentFilters.value.department, (newDept, oldDept) => {
   if (newDept !== oldDept) {
-    // Update the filters based on selected department
-    const selectedDept = departments.value.find(d => 
-      (d.department_name || d.name) === newDept
-    );
-    if (selectedDept && newDept !== "All") {
-      setProgramsDepartment(selectedDept.id);
+    if (newDept && newDept !== "All" && newDept !== "Loading...") {
+      const id = getDeptIdByName(newDept);
+      setProgramsDepartment(id ?? "");
     } else {
-      setProgramsDepartment(''); // Reset to show all
+      setProgramsDepartment("");
     }
   }
 });
