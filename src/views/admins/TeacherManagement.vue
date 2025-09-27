@@ -345,21 +345,35 @@ const closeViewModal = () => {
 };
 
 // Filter handling
-const filters = ref({
+const FILTER_DEFAULTS = {
   academic_year: "All",
   program: "All",
   department: "All",
   origin: "All",
   gender: "All",
   grade: "All",
-});
-
-const handleFiltersUpdate = (newFilters) => {
-  filters.value = { ...newFilters };
 };
+
+const filters = ref({ ...FILTER_DEFAULTS });
+
+const handleFiltersUpdate = (query) => {
+  // If teacher filter emits a clean object with only selected keys,
+  // merge into defaults so missing keys stay as "All".
+  if (!query || Object.keys(query).length === 0) {
+    filters.value = { ...FILTER_DEFAULTS };
+    return;
+  }
+  filters.value = {
+    ...FILTER_DEFAULTS,
+    ...filters.value, // keep anything already set
+    ...query,         // clean keys: department_id, program_id, etc.
+  };
+};
+
 
 const handleClearFilters = () => {
   search.value = "";
+  filters.value = { ...FILTER_DEFAULTS };
 };
 
 /** ------- Selection ------- */
@@ -442,16 +456,23 @@ const filteredRows = computed(() => {
     });
   }
 
-  // Apply available filters (remove filters for fields not provided by backend)
-  if (filters.value.academic_year !== "All")
+  // by academic year if you have it on row
+  if (filters.value.academic_year && filters.value.academic_year !== "All")
     list = list.filter((r) => r.academic_year === filters.value.academic_year);
-  if (filters.value.department !== "All")
-    list = list.filter((r) => r.department === filters.value.department);
-  if (filters.value.program !== "All")
-    list = list.filter((r) => r.program === filters.value.program);
-  if (filters.value.gender !== "All")
+
+  // by department/program **ID**
+  if (filters.value.department_id)
+    list = list.filter((r) => Number(r.department_id) === Number(filters.value.department_id));
+
+  if (filters.value.program_id)
+    list = list.filter((r) => Number(r.program_id) === Number(filters.value.program_id));
+
+  // by gender/origin when present
+  if (filters.value.gender && filters.value.gender !== "All")
     list = list.filter((r) => r.gender === filters.value.gender);
-  // Note: origin filter can be added when backend provides this field
+
+  if (filters.value.origin && filters.value.origin !== "All")
+    list = list.filter((r) => r.origin === filters.value.origin);
 
   return list;
 });

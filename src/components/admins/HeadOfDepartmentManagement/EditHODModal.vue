@@ -115,8 +115,10 @@
                         <label class="block text-sm text-gray-600 mb-1">ID Card</label>
                         <input
                           v-model="form.id_card"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                          placeholder="e024116"
+                          class="w-full rounded-lg border px-3 py-2 bg-gray-100 text-gray-600 cursor-not-allowed"
+                          disabled
+                          readonly
+                          aria-readonly="true"
                         />
                       </div>
                       <div>
@@ -141,8 +143,8 @@
                             class="w-full rounded-md border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                           >
                             <option value="">Select Gender</option>
-                            <option value="M">Male</option>
-                            <option value="F">Female</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
                           </select>
                           <ChevronDown class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                         </div>
@@ -230,7 +232,10 @@
                         <input
                           v-model="form.email"
                           type="email"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          class="w-full rounded-md border px-3 py-2 bg-gray-100 text-gray-600 cursor-not-allowed"
+                          disabled
+                          readonly
+                          aria-readonly="true"
                         />
                       </div>
                       <div>
@@ -257,6 +262,25 @@
             <section v-else class="space-y-4">
               <div class="border rounded-lg p-4">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+
+                  <!-- Department (NEW) -->
+                  <div>
+                    <label class="block text-sm text-gray-600 mb-1">Department <span class="text-red-500">*</span></label>
+                    <div class="relative">
+                      <select
+                        v-model="form.department_id"
+                        class="w-full rounded-md border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                        @change="setDepartment(form.department_id)"
+                      >
+                        <option value="">Select Department</option>
+                        <option v-for="d in departmentOptions" :key="d.value" :value="String(d.value)">
+                          {{ d.label }}
+                        </option>
+                      </select>
+                      <ChevronDown class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                    </div>
+                  </div>
+
                   <div>
                     <label class="block text-sm text-gray-600 mb-1"
                       >Join RTC <span class="text-red-500">*</span></label
@@ -336,13 +360,13 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { X, ChevronDown, Info, User } from "lucide-vue-next";
-// Import provinces data
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
+import { useFilteredByDepartment } from "@/stores/global/FilterByDepartment.js"; // ✅ add .js
 
 // Props
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
-  hod: { type: Object, default: () => ({}) },
+  hod: { type: Object, default: () => null },
   departments: { type: Array, default: () => [] },
   positions: { type: Array, default: () => [] }
 });
@@ -350,20 +374,36 @@ const props = defineProps({
 // Emits
 const emit = defineEmits(["update:modelValue", "save", "promote"]);
 
-// Reactive state
-const topTab = ref("general"); // 'general' | 'academic'
+// Top tabs
+const topTab = ref("general");
 const basicOpen = ref(true);
 const moreOpen = ref(true);
 
-// Sort provinces alphabetically for better UX
-const provinces = computed(() => {
-  return provincesData
-    .slice()
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map((province) => province.name);
+/** Departments composable */
+const {
+  departmentOptions,       // [{label,value,id,name}]
+  setDepartment,
+  load: loadDepartments,
+} = useFilteredByDepartment({ immediate: true });
+
+/** Single source of truth for department select options.
+ *  Prefer composable options; fallback to props.departments. */
+const deptOptions = computed(() => {
+  if (Array.isArray(departmentOptions?.value) && departmentOptions.value.length) {
+    return departmentOptions.value;
+  }
+  return (props.departments || []).map(d => ({
+    label: d.department_name || d.name,
+    value: d.id,
+  }));
 });
 
-// Form data structure for HOD
+// Provinces
+const provinces = computed(() =>
+  provincesData.slice().sort((a, b) => a.name.localeCompare(b.name)).map(p => p.name)
+);
+
+// Form model
 const blank = () => ({
   id_card: "",
   khmer_name: "",
@@ -386,6 +426,7 @@ const blank = () => ({
   start_year: "",
   end_year: "",
   department: "",
+  department_id: "",   // ✅ ensure present
   position: "",
   experience_years: 0,
   academic_year: "2024-2025",
@@ -395,18 +436,100 @@ const blank = () => ({
 
 const form = ref(blank());
 
-// Watch for prop changes and hydrate form
+/** Utils */
+const pad = (n) => (n < 10 ? `0${n}` : `${n}`);
+function toInputDate(d) {
+  if (!d) return "";
+  const dt = new Date(d);
+  if (isNaN(dt)) return "";
+  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+}
+function fromGenderCode(g) {
+  if (!g) return "";
+  if (g === "M") return "Male";
+  if (g === "F") return "Female";
+  return g;
+}
+function toGenderCode(g) {
+  if (g === "Male") return "M";
+  if (g === "Female") return "F";
+  return g;
+}
+
+/** Hydrate form when opening / hod changes */
 watch(
   () => [props.modelValue, props.hod],
   () => {
     if (!props.modelValue) return;
-    // Deep clone props.hod into form, with defaults
+
     const base = blank();
-    const data = JSON.parse(JSON.stringify(props.hod || {}));
-    form.value = { ...base, ...data };
+    const h = props.hod || {};
+
+    const depId = Number(
+      h.department_id ??
+      h.user_detail?.department_id ??
+      h.hod_detail?.department_id ??
+      NaN
+    );
+
+    form.value = {
+      ...base,
+
+      // display-only
+      id_card: h.id_card ?? h.employee_id ?? h.id ?? "",
+      email: h.email ?? "",
+
+      // names
+      khmer_name: h.khmer_name ?? h.full_name ?? "",
+      latin_name: h.latin_name ?? "",
+      full_name: h.khmer_name ?? h.full_name ?? h.latin_name ?? "",
+
+      // gender/date normalization
+      gender: fromGenderCode(h.gender),
+      date_of_birth: toInputDate(h.date_of_birth || h.dob),
+      join_rtc:      toInputDate(h.join_rtc || h.hire_date || h.appointment_date),
+      start_year:    toInputDate(h.start_year),
+      end_year:      toInputDate(h.end_year),
+
+      // misc
+      place_of_birth: h.place_of_birth ?? "",
+      active: typeof h.active === "boolean" ? h.active : true,
+      bio: h.bio ?? "",
+      origin: h.origin ?? "",
+      phone: h.phone ?? h.phone_number ?? "",
+      current_address: h.current_address ?? "",
+      permanent_address: h.permanent_address ?? "",
+
+      graduate_year: h.graduate_year ?? "",
+      graduate_from: h.graduate_from ?? "",
+      degree: h.degree ?? "",
+
+      // department (keep both id & name)
+      department_id: Number.isFinite(depId) ? String(depId) : "",
+      department:
+        h.department ||
+        h.department_name ||
+        (Number.isFinite(depId)
+          ? (props.departments || []).find(d => Number(d.id) === depId)?.department_name
+          : "") ||
+        "",
+
+      position: h.position ?? "",
+      experience_years: h.experience_years ?? 0,
+      academic_year: h.academic_year ?? "2024-2025",
+
+      photo_url: h.photo_url || h.profile_picture || h.user_detail?.profile_picture || "",
+      file: null,
+    };
+
+    // Keep composable in sync so any dependent lists remain correct
+    if (Number.isFinite(depId)) setDepartment(depId); else setDepartment("");
   },
-  { immediate: true, deep: true }
+  { immediate: true }
 );
+
+// Ensure departments loaded (extra safe even though immediate: true)
+onMounted(() => { loadDepartments?.(); });
 
 // Methods
 const closeModal = () => {
@@ -414,17 +537,51 @@ const closeModal = () => {
 };
 
 const saveChanges = () => {
-  // Ensure all name fields are properly synchronized
-  const formData = { ...form.value };
+  const f = form.value;
 
-  // Update full_name to match khmer_name if available
-  if (formData.khmer_name) {
-    formData.full_name = formData.khmer_name;
-  } else if (formData.latin_name) {
-    formData.full_name = formData.latin_name;
-  }
+  const full_name = f.khmer_name || f.full_name || f.latin_name || "";
 
-  emit("save", formData);
+  const payload = {
+    id: props.hod?.id ?? props.hod?.user_id,
+
+    khmer_name: f.khmer_name,
+    latin_name: f.latin_name,
+    full_name,
+    first_name: (f.latin_name || "").split(" ").slice(1).join(" "),
+    last_name:  (f.latin_name || "").split(" ")[0] || "",
+
+    gender: toGenderCode(f.gender),
+
+    date_of_birth: f.date_of_birth || null,
+    join_rtc:      f.join_rtc || null,
+    start_year:    f.start_year || null,
+    end_year:      f.end_year || null,
+
+    phone_number: f.phone,
+    origin: f.origin || null,
+
+    place_of_birth: f.place_of_birth || null,
+    current_address: f.current_address || null,
+    permanent_address: f.permanent_address || null,
+    bio: f.bio || null,
+
+    graduate_year: f.graduate_year || null,
+    graduate_from: f.graduate_from || null,
+    degree: f.degree || null,
+
+    department_id: f.department_id ? Number(f.department_id) : null, // ✅ numeric id
+    department: f.department || null, // optional label if your UI wants it
+    position: f.position || null,
+    status: f.status || "Active",
+    active: !!f.active,
+
+    file: f.file || undefined,
+    photo_url: f.file ? undefined : (f.photo_url || undefined),
+
+    // do not send: id_card, email
+  };
+
+  emit("save", payload);
   closeModal();
 };
 
@@ -436,7 +593,6 @@ const promoteHOD = () => {
   });
 };
 
-// Image upload handler
 const onPhotoChange = (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -446,11 +602,7 @@ const onPhotoChange = (e) => {
   reader.readAsDataURL(file);
 };
 
-// ESC key handler
-const onEsc = (ev) => {
-  if (ev.key === "Escape") closeModal();
-};
-
+const onEsc = (ev) => { if (ev.key === "Escape") closeModal(); };
 onMounted(() => window.addEventListener("keydown", onEsc));
 onBeforeUnmount(() => window.removeEventListener("keydown", onEsc));
 </script>

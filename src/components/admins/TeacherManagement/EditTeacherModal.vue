@@ -116,9 +116,11 @@
                       <div>
                         <label class="block text-sm text-gray-600 mb-1">ID Card</label>
                         <input
-                          v-model="form.id_card"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                          placeholder="e024116"
+                          :value="form.id_card || '—'"
+                          class="w-full rounded-lg border px-3 py-2 bg-gray-100 text-gray-600 cursor-not-allowed"
+                          disabled
+                          readonly
+                          aria-readonly="true"
                         />
                       </div>
                       <div>
@@ -240,7 +242,10 @@
                         <input
                           v-model="form.email"
                           type="email"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          class="w-full rounded-md border px-3 py-2 bg-gray-100 text-gray-600 cursor-not-allowed"
+                          disabled
+                          readonly
+                          aria-readonly="true"
                         />
                       </div>
                       <div>
