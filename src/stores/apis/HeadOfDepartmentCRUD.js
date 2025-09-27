@@ -19,6 +19,15 @@ function resolveUserId(target) {
 
 const normBool = (v) => v === true || v === 1 || v === '1' || v === 'true';
 
+const normGender = (g) => {
+  if (g === null || g === undefined) return null;
+  const s = String(g).trim().toLowerCase();
+  if (['m', 'male', '1'].includes(s)) return 'Male';
+  if (['f', 'female', '0'].includes(s)) return 'Female';
+  // default to a valid value instead of returning '' or unknown
+  return null;
+};
+
 /**
  * Map the UI form model (newHOD) to the backend /auth/register schema.
  * Anything your UI doesn't collect is set to null / sensible defaults.
@@ -39,7 +48,7 @@ function buildHODRegisterPayload(h) {
     khmer_name: updateData?.khmer_name || null,
     full_name: updateData?.full_name || updateData?.khmer_name || updateData?.latin_name || null,
 
-    gender: String(h?.gender || '').trim() || null,
+    gender: normGender(h?.gender),
     date_of_birth: h?.date_of_birth || null,
     email: String(h?.email || '').trim() || null,
     phone_number: String(h?.phone || h?.phone_number || '').trim() || null,
@@ -538,7 +547,7 @@ export const HODCRUD = {
 
       const isFileLike = v => v && typeof v === 'object' && (v instanceof File || v instanceof Blob);
       const wantsFile = isFileLike(updateData?.file) || isFileLike(updateData?.profile_picture);
-
+      const candidateGender = normGender(updateData?.gender);
       // JSON payload (no binary fields)
       const jsonPayload = {
         // Basic info (include required `name`)
@@ -553,7 +562,7 @@ export const HODCRUD = {
         khmer_name: updateData?.khmer_name ?? null,
         full_name: updateData?.full_name ?? updateData?.khmer_name ?? updateData?.latin_name ?? null,
 
-        gender: updateData?.gender ?? null,
+        gender: normGender(updateData?.gender) ?? normGender(base?.gender) ?? 'other',
         date_of_birth: updateData?.date_of_birth ?? null,
         phone_number: updateData?.phone_number ?? updateData?.phone ?? null,
         email: updateData?.email ?? null,
@@ -564,7 +573,7 @@ export const HODCRUD = {
         position: updateData?.position ?? 'Head of Department',
 
         // Tell backend this is HOD (prevents program_id requirement)
-        role_key: 'HeadOfDepartment',   // <- use EXACT key your backend expects
+        role_key: 'Head Department',   // <- use EXACT key your backend expects
         id_prefix: 'h',
 
         degree: updateData?.degree ?? null,
@@ -590,6 +599,10 @@ export const HODCRUD = {
         is_active: (updateData?.active !== undefined) ? !!updateData.active
                   : (updateData?.is_active !== undefined ? !!updateData.is_active : null),
       };
+
+      if (candidateGender) {
+        jsonPayload.gender = candidateGender;
+      }
 
       // Strip teacher-only fields (defensive)
       delete jsonPayload.program_id;
