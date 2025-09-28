@@ -128,7 +128,7 @@ async function loadRefLists() {
   if (!yearLabel.value) yearLabel.value = nowY
 }
 
-// Load time-table list (for dropdown); include description in label
+// Load time-table list (for dropdown)
 async function refreshTimeTables(){
   const res = await listTimeTablesFiltered({
     group_id: filterGroupId.value || undefined,
@@ -156,26 +156,22 @@ const filteredEvents = computed(() =>
 
 /* ----------------------------- filter interactions ----------------------------- */
 
-// When department changes -> clear Group & Day and update TT list
-watch(filterDepartmentId, async (depId) => {
+watch(filterDepartmentId, async () => {
   filterGroupId.value = null
   filterDay.value = null
   await refreshTimeTables()
 })
 
-// When group changes -> clear Day, refresh tables, and try server-side filtered load
 watch(filterGroupId, async () => {
   filterDay.value = null
   await refreshTimeTables()
   await maybeFetchWithFilters()
 })
 
-// When day or year changes -> try server-side filtered load
 watch([filterDay, yearLabel], async () => {
   await maybeFetchWithFilters()
 })
 
-// Auto-window + layout when the events for the selected table change
 watch([filteredEvents], async () => {
   const evts = filteredEvents.value
   const first = evts.slice().sort((a,b)=>+a.start - +b.start)[0]
@@ -184,8 +180,8 @@ watch([filteredEvents], async () => {
   await forceLayout()
 })
 
-// If user changes the selected table manually (dropdown), try to reselect Department/Group that match
-watch(selectedTimeTableId, async (newId, oldId) => {
+// When user picks a table, try to reselect matching Dept/Group; else reset
+watch(selectedTimeTableId, async (newId) => {
   if (programmaticTTChange.value) return
   if (!newId) return
 
@@ -197,31 +193,26 @@ watch(selectedTimeTableId, async (newId, oldId) => {
       filterGroupId.value      = g.id
       filterDay.value          = null
     } else {
-      // Group not known — reset filters
       filterDepartmentId.value = null
       filterGroupId.value = null
       filterDay.value = null
     }
   } else {
-    // No metadata — reset filters
     filterDepartmentId.value = null
     filterGroupId.value = null
     filterDay.value = null
   }
 
-  // Reload all (unfiltered) and let computed filter do the rest
   await loadAllSlotsUnfiltered()
 })
 
 /* ----------------------------- server-side filter ---------------------------- */
 
 async function maybeFetchWithFilters(){
-  // Only go filtered when we at least have Department + Group.
   if (filterDepartmentId.value == null || filterGroupId.value == null) return
 
   try{
     loading.value = true
-    // Use new params
     const params = {
       per_page: 3000,
       year_label: yearLabel.value || undefined,
@@ -236,7 +227,7 @@ async function maybeFetchWithFilters(){
     const { slots, table } = slotRes.data || {}
     allEvents.value = buildEventsFromSlots(slots || [])
 
-    // If backend returned table meta, ensure the dropdown selects it & exists in options
+    // If backend returned table meta, ensure dropdown selects it
     if (table && table.id){
       const exists = timeTableOptions.value.some(t => t.id === table.id)
       if (!exists){
@@ -252,7 +243,6 @@ async function maybeFetchWithFilters(){
       programmaticTTChange.value = false
     }
 
-    // Update initial date & time window
     const evts = filteredEvents.value
     const first = evts.slice().sort((a,b)=>+a.start - +b.start)[0]
     initialDate.value = first ? new Date(first.start) : new Date()
@@ -268,7 +258,7 @@ async function maybeFetchWithFilters(){
 async function loadAllSlotsUnfiltered(){
   try{
     loading.value = true
-    const slotRes = await getAllTimeSlots()  // no params
+    const slotRes = await getAllTimeSlots()
     if (!slotRes.success) throw slotRes.error
     const { slots } = slotRes.data || {}
     allEvents.value = buildEventsFromSlots(slots || [])
@@ -296,8 +286,8 @@ async function deleteSlotOnServer(tableId, slotId){
 /* ------------------------------- UI Handlers ------------------------------- */
 function eventTooltip(ev){
   const date = ev.start.toLocaleDateString(undefined, { weekday:'long', month:'short', day:'numeric', year:'numeric' })
-  const t1 = ev.start.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })
-  const t2 = ev.end.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })
+  const t1 = ev.start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  const t2 = ev.end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   return `${ev.title}\n${date} • ${t1} – ${t2}\nTeacher: ${ev.teacherName||'—'} • Room: ${ev.roomName||'—'}\n#${ev.id}`
 }
 
@@ -474,9 +464,7 @@ async function load(){
   try{
     await loadRefLists()
     await refreshTimeTables()
-    // Try filtered load first in case Department/Group are preset
     await maybeFetchWithFilters()
-    // If nothing loaded yet, fall back to unfiltered (and select first TT)
     if (!allEvents.value.length) await loadAllSlotsUnfiltered()
 
     const evts = filteredEvents.value
@@ -526,15 +514,14 @@ onMounted(load)
         <option v-for="d in dayOptions" :key="d" :value="d">{{ d }}</option>
       </select>
 
-      <select v-model.number="selectedTimeTableId" class="pill-select min-w-[340px]" :disabled="loading || !timeTableOptions.length">
+      <!-- CHANGED: show only table name in the dropdown -->
+      <select v-model.number="selectedTimeTableId" class="pill-select min-w-[260px]" :disabled="loading || !timeTableOptions.length">
         <option v-if="!timeTableOptions.length" :value="null" disabled>Time table</option>
-        <option v-for="t in timeTableOptions" :key="t.id" :value="t.id">
-          {{ t.name }} — {{ t.description }}
-        </option>
+        <option v-for="t in timeTableOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
       </select>
     </div>
 
-    <!-- Small helper line with current table description -->
+    <!-- Current table description shown separately -->
     <div class="text-sm text-gray-600" v-if="selectedTableDesc">
       {{ selectedTableDesc }}
     </div>
