@@ -226,7 +226,7 @@
                         <textarea
                           v-model="form.bio"
                           rows="4"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 resize-none"
                         >
                         </textarea>
                       </div>
@@ -317,8 +317,10 @@
                         <input
                           v-model="form.email"
                           type="email"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                          :class="{ 'border-red-500 focus:ring-red-500': errors.email }"
+                          class="w-full rounded-md border px-3 py-2 bg-gray-100 text-gray-600 cursor-not-allowed"
+                          disabled
+                          readonly
+                          aria-readonly="true"
                         />
                         <p v-if="errors.email" class="text-red-500 text-xs mt-1">{{ errors.email }}</p>
                       </div>
@@ -563,7 +565,7 @@
                       <select
                         v-model="form.program_id"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
-                        :class="{ 'border-red-500 focus:ring-red-500': errors.program }"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.program || errors.program_id }"
                         :disabled="!form.department_id || programLoading"
                       >
                         <option value="" disabled>
@@ -581,7 +583,9 @@
                         class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
                       />
                     </div>
-                    <p v-if="errors.program" class="text-red-500 text-xs mt-1">{{ errors.program }}</p>
+                    <p v-if="errors.program || errors.program_id" class="text-red-500 text-xs mt-1">
+                      {{ errors.program || errors.program_id }}
+                    </p>
                   </div>
                   <div>
                     <label class="block text-sm text-gray-600 mb-1">
@@ -591,7 +595,7 @@
                       <select
                         v-model="form.sub_department_id"
                         class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 pr-8 appearance-none bg-white"
-                        :class="{ 'border-red-500 focus:ring-red-500': errors.section }"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.section || errors.sub_department_id }"
                         :disabled="!form.department_id || sectionLoading"
                       >
                         <option value="" disabled>
@@ -610,7 +614,9 @@
                         class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
                       />
                     </div>
-                    <p v-if="errors.section" class="text-red-500 text-xs mt-1">{{ errors.section }}</p>
+                    <p v-if="errors.section || errors.sub_department_id" class="text-red-500 text-xs mt-1">
+                      {{ errors.section || errors.sub_department_id }} 
+                    </p>
                   </div>
                   <div>
                     <label class="block text-sm text-gray-600 mb-1">
@@ -1004,14 +1010,18 @@ watch(() => form.value.department_id, (newDeptId, oldDeptId) => {
   setProgramsDepartment(newDeptId || '');
   setSectionsDepartment(newDeptId || '');
 
-  // Clear if no longer valid in filtered lists
-  if (!programSelectOptions.value.some(o => o.value === String(form.value.program_id))) {
+  // ✅ Safer clearing logic
+  const pid = String(form.value.program_id ?? '');
+  const sid = String(form.value.sub_department_id ?? '');
+
+  if (pid && !programSelectOptions.value.some(o => String(o.value) === pid)) {
     form.value.program_id = '';
   }
-  if (!sectionSelectOptions.value.some(o => o.value === String(form.value.sub_department_id))) {
+  if (sid && !sectionSelectOptions.value.some(o => String(o.value) === sid)) {
     form.value.sub_department_id = '';
   }
 });
+
 
 watch(() => form.value.program_id, v => {
   if (v != null && v !== '') form.value.program_id = String(v);
@@ -1234,8 +1244,10 @@ const emitSave = async () => {
     gender: formData.gender,
     date_of_birth: formData.date_of_birth,
     department_id: formData.department_id,
-    program: formData.program_id, // Map program_id to program for validation
-    section: formData.sub_department_id, // Map sub_department_id to section for validation
+    program: formData.program_id,
+    section: formData.sub_department_id,
+    program_id: formData.program_id,
+    sub_department_id: formData.sub_department_id,
   };
 
   if (!validateStudent(validationData)) {

@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import { defineProps, withDefaults, computed } from "vue";
 import { useRoute } from "vue-router";
@@ -132,18 +131,15 @@ const data = computed(() => {
 </script>
 
 <template>
-  <Sidebar
-    :collapsible="props.collapsible"
-    :default-open="false"
-    variant="sidebar"
-    class="border-r border-gray-200 min-w-0 flex-shrink-0"
-  >
+  <Sidebar :collapsible="props.collapsible" :default-open="false" variant="sidebar"
+    class="peer/sidebar border-r border-gray-200 min-w-0 flex-shrink-0 transition-[width] duration-300 ease-in-out">
     <SidebarContent class="bg-[#235AA6]">
       <!-- Sidebar Header -->
       <div class="flex items-center p-3 border-b border-white/20 gap-2">
-  <SidebarTrigger class="text-white hover:bg-white/10" />
-  <!-- Show title when sidebar is expanded -->
-  <div :class="['text-white text-xl font-semibold', locale === 'kh' ? 'khmer-text' : '']">{{ t('management') }}</div>
+        <SidebarTrigger class="text-white hover:bg-white/10" />
+        <!-- Show title when sidebar is expanded -->
+        <div :class="['text-white text-xl font-semibold', locale === 'kh' ? 'khmer-text' : '']">{{ t('management') }}
+        </div>
       </div>
 
       <!-- Navigation -->

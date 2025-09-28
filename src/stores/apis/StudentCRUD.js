@@ -120,9 +120,9 @@ function buildRegisterPayload(s) {
   if (!payload.name) {
     throw new Error("Name (latin_name) is required");
   }
-  if (!payload.email) {
-    throw new Error("Email is required");
-  }
+  // if (!payload.email) {
+  //   throw new Error("Email is required");
+  // }
   if (!payload.phone_number) {
     throw new Error("Phone number is required");
   }
@@ -604,7 +604,12 @@ export const StudentCRUD = {
         };
       } else {
         // No file, send JSON (remove file and profile_picture fields)
-        const { file, profile_picture, ...jsonPayload } = payload;
+        // const { file, profile_picture, ...jsonPayload } = payload;
+        // console.log("📝 Sending JSON payload (no file):", jsonPayload);
+
+        // No file, send JSON (remove file, profile_picture, and omit email if backend generates it)
+        const { file, profile_picture, email, ...jsonPayload } = payload;
+        if (email) { jsonPayload.email = email; }
         console.log("📝 Sending JSON payload (no file):", jsonPayload);
 
         const response = await api.post(
@@ -722,8 +727,15 @@ export const StudentCRUD = {
       const wantsFile =
         isFileLike(updateData?.file) || isFileLike(updateData?.profile_picture);
 
+      const startYearCandidate =
+        toYear(updateData.start_year) ??
+        toYear((updateData.academic_year || "").split("-")[0]) ??
+        toYear((base?.user_detail?.start_year ?? base?.start_year)) ??
+        inferStartYear({ ...base, ...updateData }); // falls back to current year
+
       // Build JSON payload (NO image fields here)
       const payload = {
+        start_year: startYearCandidate,
         role_key: updateData.role_key || "Student",
         id_prefix: updateData.id_prefix || "e",
         name:

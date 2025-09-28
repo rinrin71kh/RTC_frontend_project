@@ -20,8 +20,14 @@
           aria-label="Toggle user profile dropdown"
           :aria-expanded="isDropdownOpen"
         >
-          <img :src="profile.photo ? `https://ccunlms.com/api_smis_hospital/storage/${profile.photo}` : 'https://via.placeholder.com/150'"
-          alt="Profile photo" class="w-12 h-12 rounded-full" />
+          <img 
+            :src="profile.photo 
+              ? `https://ccunlms.com/api_smis_hospital/storage/${profile.photo}` 
+              : '/src/assets/default-avatar.png'"
+            alt="Profile photo"
+            class="w-12 h-12 rounded-full"
+          />
+
           <p class="text-white">{{ profile.name }}</p>
         </button>
         <!-- Dropdown Menu -->

@@ -6,6 +6,16 @@
         <div class="bg-white rounded-lg max-w-6xl w-full shadow-2xl max-h-[80vh] overflow-hidden">
           <!-- Header -->
           <div class="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-3 border-b border-gray-200">
+            
+             <!-- Close button -->
+            <button
+              @click="closeModal"
+              aria-label="Close"
+              class="absolute top-3 right-3 p-2 rounded-full hover:bg-white/70 text-gray-600 hover:text-gray-800 transition"
+            >
+              <X class="w-5 h-5" />
+            </button>
+
             <div class="flex items-end gap-1">
               <div class="flex items-center gap-3">
                 <h3 class="text-xl font-bold text-gray-800">Teacher Profile</h3>
@@ -23,10 +33,10 @@
               <div class="text-center mb-4">
                 <div class="w-30 h-38 mx-auto mb-3 rounded-lg flex items-center justify-center border-4 border-white shadow-lg">
                   <img 
-                    v-if="teacher.photo_url" 
-                    :src="teacher.photo_url" 
-                    :alt="teacher.full_name"
-                    class="w-full h-full rounded-lg"
+                    v-if="teacher.photo_url || teacher.profile_picture || teacher.user_detail?.profile_picture"
+                    :src="`https://ccunlms.com/api_smis_hospital/storage/${teacher.profile_picture || teacher.photo_url || teacher.user_detail?.profile_picture}`"
+                    :alt="teacher.full_name || teacher.latin_name"
+                    class="w-full h-full rounded-lg object-cover"
                   />
                   <User v-else class="text-white" :size="32" />
                 </div>
@@ -66,7 +76,7 @@
                       Teacher ID
                     </label>
                     <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
-                      {{ teacher.id }}
+                      {{ teacher.id_card }}
                     </div>
                   </div>
 
@@ -128,10 +138,10 @@
                   </div>
                   <div>
                     <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
-                      Position
+                      Program
                     </label>
                     <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
-                      {{ teacher.position }}
+                      {{ programLabel(teacher) }}
                     </div>
                   </div>
                 </div>
@@ -277,6 +287,11 @@ const formatDate = (dateString) => {
     day: 'numeric'
   })
 }
+
+const programLabel = (t) =>
+  t?.program_name || t?.program?.name || t?.program || 'N/A';
+
+
 </script>
 
 <style scoped>

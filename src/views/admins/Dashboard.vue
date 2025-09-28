@@ -50,14 +50,21 @@ onUnmounted(() => {
     <div class="flex flex-1 w-full ">
       <SidebarProvider 
         class="w-full h-full"
-        :default-open="sidebarOpen"
+        :open="!isMobile"
+        default-open
       >
         <div class="h-full w-full flex min-w-0">
           <AdminSideBar 
             class="h-full flex-shrink-0" 
             collapsible="icon"
           />
-          <SidebarInset class="flex-1 min-w-0">
+          
+          <SidebarInset
+            class="flex-1 min-w-0
+              transition-[padding] duration-300 ease-in-out
+              pl-[--sidebar-width]
+              peer-data-[collapsible=icon]/sidebar:pl-[--sidebar-width-icon]"
+            >
             <main class="h-full">
               <router-view />
             </main>
