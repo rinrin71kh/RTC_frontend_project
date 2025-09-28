@@ -55,7 +55,6 @@
           </select>
         </div>
 
-        <!-- Program (depends on selected Department) -->
         <!-- Program (appears only after Department is selected) -->
         <transition name="fade">
           <div v-if="filters.department_id" class="relative mt-7">
@@ -71,7 +70,6 @@
             </select>
           </div>
         </transition>
-
       </div>
 
       <!-- Active filter chips -->
@@ -163,58 +161,53 @@
               <td class="px-4 py-3 text-sm">{{ programNameFromSubject(s) }}</td>
               <td class="px-4 py-3 text-sm">{{ departmentNameFromSubject(s) }}</td>
 
-<td class="px-3 py-3 text-gray-700">
-  <div class="flex items-center gap-2 action-buttons">
-    <!-- View -->
-    <button
-      class="inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 px-2.5 py-1.5 transition-colors"
-      title="View"
-      @click="viewSubject(s)"
-    >
-      <Eye class="size-4" />
-    </button>
+              <!-- Actions -->
+              <td class="px-3 py-3 text-gray-700">
+                <div class="flex items-center gap-2 action-buttons">
+                  <button
+                    class="inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 px-2.5 py-1.5 transition-colors"
+                    title="View"
+                    @click="viewSubject(s)"
+                  >
+                    <Eye class="size-4" />
+                  </button>
 
-    <!-- Edit -->
-    <button
-      class="inline-flex items-center justify-center rounded-md border border-blue-200 text-blue-600 hover:bg-blue-50 px-2.5 py-1.5 transition-colors"
-      title="Edit"
-      @click="editSubject(s)"
-    >
-      <Pencil class="size-4" />
-    </button>
+                  <button
+                    class="inline-flex items-center justify-center rounded-md border border-blue-200 text-blue-600 hover:bg-blue-50 px-2.5 py-1.5 transition-colors"
+                    title="Edit"
+                    @click="editSubject(s)"
+                  >
+                    <Pencil class="size-4" />
+                  </button>
 
-    <!-- Delete -->
-    <AlertDialog>
-      <AlertDialogTrigger as-child>
-        <button
-          @click.stop="subjectToDelete = s"
-          :disabled="deletingIds.has(s.id)"
-          class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors disabled:opacity-50"
-          :title="deletingIds.has(s.id) ? 'Deleting…' : 'Delete subject'"
-        >
-          <Trash2 class="size-4" />
-        </button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete Subject</AlertDialogTitle>
-          <AlertDialogDescription>
-            This will delete <strong>{{ s.__name || 'this subject' }}</strong>. This action cannot be undone.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction @click="confirmDelete" class="bg-red-600 hover:bg-red-700 text-white">
-            Delete
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-
-    <!-- (Optional) extra custom actions slot could go here if you add one later -->
-  </div>
-</td>
-
+                  <AlertDialog>
+                    <AlertDialogTrigger as-child>
+                      <button
+                        @click.stop="subjectToDelete = s"
+                        :disabled="deletingIds.has(s.id)"
+                        class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors disabled:opacity-50"
+                        :title="deletingIds.has(s.id) ? 'Deleting…' : 'Delete subject'"
+                      >
+                        <Trash2 class="size-4" />
+                      </button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Subject</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This will delete <strong>{{ s.__name || 'this subject' }}</strong>. This action cannot be undone.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction @click="confirmDelete" class="bg-red-600 hover:bg-red-700 text-white">
+                          Delete
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              </td>
             </tr>
 
             <tr v-if="loading">
@@ -228,64 +221,75 @@
       </div>
     </div>
 
-    <!-- Pagination -->
-    <div class="flex items-center justify-between px-5 py-2">
-      <div class="flex items-center gap-2">
-        <button
-          class="px-3 h-9 rounded-md border text-sm bg-white hover:bg-gray-50 disabled:opacity-50"
-          :disabled="meta.current_page === 1 || loading"
-          @click="fetchSubjects(meta.current_page - 1)"
-        >Prev</button>
+    <!-- Pagination (centered controls, per-page on the right) -->
+    <div class="px-5 py-2">
+      <div class="grid grid-cols-[1fr_auto_1fr] items-center">
+        <!-- left spacer (keeps center perfectly centered) -->
+        <div class="hidden md:block"></div>
 
-        <button class="min-w-[36px] h-9 px-3 rounded-md text-sm font-semibold text-white bg-blue-600" disabled>
-          {{ meta.current_page }}
-        </button>
+        <!-- centered pager -->
+        <div class="flex items-center justify-center gap-2">
+          <button
+            class="px-3 h-9 rounded-md border text-sm bg-white hover:bg-gray-50 disabled:opacity-50"
+            :disabled="meta.current_page === 1 || loading"
+            @click="fetchSubjects(meta.current_page - 1)"
+          >
+            Prev
+          </button>
 
-        <button
-          class="px-3 h-9 rounded-md border text-sm bg-white hover:bg-gray-50 disabled:opacity-50"
-          :disabled="meta.current_page >= totalPages || loading"
-          @click="fetchSubjects(meta.current_page + 1)"
-        >Next</button>
-      </div>
+          <button class="min-w-[36px] h-9 px-3 rounded-md text-sm font-semibold text-white bg-blue-600" disabled>
+            {{ meta.current_page }}
+          </button>
 
-      <div class="flex items-center gap-2">
-        <select
-          v-model.number="pageSize"
-          class="rounded-md border border-gray-300 px-2 py-1.5 bg-white"
-          @change="onChangePageSize"
-        >
-          <option :value="10">10</option>
-          <option :value="25">25</option>
-          <option :value="50">50</option>
-          <option :value="100">100</option>
-        </select>
+          <button
+            class="px-3 h-9 rounded-md border text-sm bg-white hover:bg-gray-50 disabled:opacity-50"
+            :disabled="meta.current_page >= totalPages || loading"
+            @click="fetchSubjects(meta.current_page + 1)"
+          >
+            Next
+          </button>
+        </div>
+
+        <!-- per-page selector on the right -->
+        <div class="flex items-center justify-end gap-2">
+          <select
+            v-model.number="pageSize"
+            class="rounded-md border border-gray-300 px-2 py-1.5 bg-white"
+            @change="onChangePageSize"
+          >
+            <option :value="10">10</option>
+            <option :value="25">25</option>
+            <option :value="50">50</option>
+            <option :value="100">100</option>
+          </select>
+        </div>
       </div>
     </div>
 
-    <div class="px-5 text-sm text-gray-700">
+    <!-- Count (centered) -->
+    <div class="px-5 text-sm text-gray-700 text-center">
       Showing {{ meta.from || 0 }} to {{ meta.to || 0 }} of {{ meta.total || 0 }} subjects
     </div>
 
     <!-- MODALS -->
     <AddSubject v-model="openAdd" @created="onCreated" />
     <ViewSubject
-  v-model="openView"
-  :subject="activeSubject"
-  @edit="onEditFromView"     
-  @updated="onUpdated"       
-/>
-
-<EditSubject
-  v-model="openEdit"
-  :subject="activeSubject"
-  @updated="onUpdated"       
-/>
+      v-model="openView"
+      :subject="activeSubject"
+      @edit="onEditFromView"
+      @updated="onUpdated"
+    />
+    <EditSubject
+      v-model="openEdit"
+      :subject="activeSubject"
+      @updated="onUpdated"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, computed, nextTick, watch } from 'vue'
-import api from '@/stores/apis/axios' // ← use the tokenified axios instance
+import api from '@/stores/apis/axios'
 import { Plus, Download, Search, Eye, Edit, Trash2, X, Pencil } from 'lucide-vue-next'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel,
@@ -298,10 +302,8 @@ import AddSubject from '@/components/admins/subject/AddSubject.vue'
 import ViewSubject from '@/components/admins/subject/ViewSubject.vue'
 import EditSubject from '@/components/admins/subject/EditSubject.vue'
 
-/* ===== API base (only used for non-auth things like file names) ===== */
 const BASE  = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
-/* ===== state ===== */
 const loading = ref(false)
 const exporting = ref(false)
 const subjects = ref([])
@@ -310,22 +312,18 @@ const selectedIds = ref([])
 const search = ref('')
 const pageSize = ref(25)
 
-/* Filters (client-side) */
 const filters = ref({ department_id: '', program_id: '', credit: '', total_hours: '' })
 const filterHours = ref('')
 
-/* delete dialog */
 const subjectToDelete = ref(null)
 const deletingIds = ref(new Set())
 
-/* reference data */
 const loadingRefData = ref(false)
-const departments = ref([])  // {id, name}
-const programs = ref([])     // {id, name, department_id}
+const departments = ref([])
+const programs = ref([])
 const deptMap = ref(new Map())
 const programMap = ref(new Map())
 
-/* departments that actually have at least one program */
 const deptIdsWithPrograms = computed(() => {
   const set = new Set()
   for (const p of programs.value) {
@@ -338,20 +336,17 @@ const departmentsWithPrograms = computed(() =>
   departments.value.filter(d => deptIdsWithPrograms.value.has(Number(d.id)))
 )
 
-/* Program options: only when a department is selected */
 const filteredProgramOptions = computed(() => {
   if (!filters.value.department_id) return []
   const dep = String(filters.value.department_id)
   return programs.value.filter(p => String(p.department_id ?? '') === dep)
 })
 
-/* modals */
 const openAdd = ref(false)
 const openView = ref(false)
 const openEdit = ref(false)
 const activeSubject = ref({})
 
-/* ===== helpers ===== */
 function formatCredit (n) {
   const num = Number(n ?? 0)
   if (!Number.isFinite(num)) return '0.00'
@@ -366,11 +361,9 @@ function formatHour (v) {
   return n % 1 === 0 ? String(n) : n.toFixed(2).replace(/\.00$/, '')
 }
 
-/* Prefer name embedded on the subject (after edit emit), then fall back to maps */
 function departmentNameFromSubject (s) {
   const inline = s.department_name ?? s.department?.department_name ?? s.department?.name
   if (inline) return inline
-
   let depId = s.department_id ?? s.departmentId ?? s.department?.id
   if (!depId) {
     const pid = s.program_id ?? s.programId ?? s.program?.id
@@ -379,7 +372,6 @@ function departmentNameFromSubject (s) {
   if (!depId) return '-'
   return deptMap.value.get(String(depId))?.name ?? `#${depId}`
 }
-
 function programNameFromSubject (s) {
   const inline = s.program_name ?? s.program?.program_name ?? s.program?.name
   if (inline) return inline
@@ -387,7 +379,6 @@ function programNameFromSubject (s) {
   if (!pid) return '-'
   return programMap.value.get(String(pid))?.name ?? `#${pid}`
 }
-
 function departmentName (id) {
   return deptMap.value.get(String(id))?.name ?? id
 }
@@ -401,7 +392,6 @@ const hasClientFilters = () =>
      (filters.value.credit !== '' && filters.value.credit != null) ||
      (filters.value.total_hours !== '' && filters.value.total_hours != null))
 
-/* filter chips visibility */
 const hasActiveFilters = computed(() =>
   !!(
     (search.value && search.value.trim()) ||
@@ -412,7 +402,6 @@ const hasActiveFilters = computed(() =>
   )
 )
 
-/* ===== reference data ===== */
 async function fetchRefData () {
   loadingRefData.value = true
   try {
@@ -420,19 +409,12 @@ async function fetchRefData () {
       api.get('/managements/get_all_department'),
       api.get('/managements/get_all_program'),
     ])
-
     const dlist = Array.isArray(dres?.all_department) ? dres.all_department : []
     departments.value = dlist.map(d => ({ id: Number(d.id), name: String(d.department_name) }))
     deptMap.value = new Map(departments.value.map(d => [String(d.id), d]))
-
     const plist = Array.isArray(pres?.programs) ? pres.programs : []
-    programs.value = plist.map(p => ({
-      id: Number(p.id),
-      name: String(p.program_name),
-      department_id: p.department_id,
-    }))
+    programs.value = plist.map(p => ({ id: Number(p.id), name: String(p.program_name), department_id: p.department_id }))
     programMap.value = new Map(programs.value.map(p => [String(p.id), p]))
-
     if (filters.value.department_id && filters.value.program_id) {
       const ok = programs.value.some(p =>
         String(p.id) === String(filters.value.program_id) &&
@@ -460,18 +442,13 @@ function onDeptFilterChange () {
   fetchSubjects(1)
 }
 
-/* ===== subjects data ===== */
 const MAX_PAGES_TO_PULL = 50
 
 async function fetchOnePage(page, q) {
   const isSearch = !!(q && q.trim())
-  const url = isSearch
-    ? '/managements/search_paginate_subjects'
-    : '/managements/get_all_subjects'
-
+  const url = isSearch ? '/managements/search_paginate_subjects' : '/managements/get_all_subjects'
   const params = { page }
   if (isSearch) params.search = q.trim()
-
   const { data } = await api.get(url, { params })
   const p = data?.subjects || {}
   const rows = Array.isArray(p.data) ? p.data : []
@@ -490,7 +467,6 @@ async function fetchSubjects (page = 1) {
   loading.value = true
   try {
     const q = (search.value || '').trim()
-
     const first = await fetchOnePage(page, q)
     let rows = first.rows
     let serverMeta = first.meta
@@ -512,14 +488,12 @@ async function fetchSubjects (page = 1) {
       const name = r.subject_name ?? r.name ?? r.title ?? r.subject ?? r.subjectName
       const totalHours = r.total_hours ?? r.total_hour ?? r.totalTime ?? r.totalHours ?? 0
       const practiceHours = r.practice_hours ?? r.practice_hour ?? r.practiceTime ?? r.practiceHours ?? 0
-
       const pid = r.program_id ?? r.programId ?? r.program?.id ?? null
       let did = r.department_id ?? r.departmentId ?? r.department?.id ?? null
       if (!did && pid) {
         const pm = programMap.value.get(String(pid))
         if (pm) did = pm.department_id ?? null
       }
-
       return {
         ...r,
         subject_code: code || '',
@@ -533,7 +507,7 @@ async function fetchSubjects (page = 1) {
       }
     })
 
-    // Client-side filters
+    // client filters
     let list = normalized
     if (filters.value.department_id) {
       const wanted = String(filters.value.department_id)
@@ -550,7 +524,7 @@ async function fetchSubjects (page = 1) {
       list = list.filter(r => approxEq(r.total_hours, filters.value.total_hours))
     }
 
-    // Client search fallback
+    // client search fallback
     if (q) {
       const ql = q.toLowerCase()
       list = list.filter(r => {
@@ -565,7 +539,7 @@ async function fetchSubjects (page = 1) {
       })
     }
 
-    // Pagination
+    // pagination
     if (hasClientFilters()) {
       const start = (page - 1) * pageSize.value
       const end = start + pageSize.value
@@ -601,7 +575,6 @@ async function fetchSubjects (page = 1) {
   }
 }
 
-/* ---- EXPORT ---- */
 async function exportData () {
   if (exporting.value) return
   exporting.value = true
@@ -609,8 +582,6 @@ async function exportData () {
     const q = (search.value || '').trim()
     const params = {}
     if (q) params.search = q
-
-    // use api instance so token is sent
     const { data } = await api.get('/managements/export_subjects', { params, responseType: 'blob' })
     if (!(data instanceof Blob)) throw new Error('No file returned')
     const blob = new Blob([data], { type: 'text/csv;charset=utf-8;' })
@@ -628,7 +599,6 @@ async function exportData () {
   }
 }
 
-/* Pagination */
 const totalPages = computed(() => {
   const per = Number(meta.value.per_page || pageSize.value || 10)
   const total = Number(meta.value.total || 0)
@@ -639,7 +609,6 @@ function onChangePageSize () {
   fetchSubjects(1)
 }
 
-/* Delete */
 async function confirmDelete () {
   const s = subjectToDelete.value
   if (!s) return
@@ -656,7 +625,6 @@ async function confirmDelete () {
   }
 }
 
-/* misc */
 function toggleSelectAll (e) {
   selectedIds.value = e.target.checked ? subjects.value.map(s => s.id) : []
 }
@@ -667,7 +635,6 @@ function onCreated () { fetchSubjects(1) }
 function viewSubject (s) { activeSubject.value = { ...s }; nextTick(() => { openView.value = true }) }
 function editSubject (s) { activeSubject.value = { ...s }; nextTick(() => { openEdit.value = true }) }
 
-/* total hours input watcher */
 let timeDebounce
 watch(filterHours, (val) => {
   clearTimeout(timeDebounce)
@@ -699,7 +666,6 @@ function clearAllFilters () {
   fetchSubjects(1)
 }
 
-/* init */
 onMounted(async () => {
   await fetchRefData()
   fetchSubjects(1)
@@ -709,18 +675,14 @@ function onEditFromView (s) {
   openView.value = false
   nextTick(() => { openEdit.value = true })
 }
-/* After edit: patch current list immediately so Program/Department names update */
 function onUpdated (updated) {
   if (!updated) { fetchSubjects(meta.value.current_page); return }
-
-  // enrich with names so the row shows friendly labels right away
   const pid = updated.program_id ?? updated.programId ?? updated.program?.id
   if (pid) {
     const pm = programMap.value.get(String(pid))
     if (pm) {
       updated.program_name = pm.name
       updated.program = { ...(updated.program || {}), id: pm.id, name: pm.name, department_id: pm.department_id }
-      // also backfill department if needed
       if (!updated.department_id && pm.department_id) updated.department_id = pm.department_id
     }
   }
@@ -732,21 +694,15 @@ function onUpdated (updated) {
       updated.department = { ...(updated.department || {}), id: dm.id, name: dm.name }
     }
   }
-
-  // patch current page row
   const idx = subjects.value.findIndex(s => Number(s.id) === Number(updated.id))
   if (idx !== -1) {
     subjects.value[idx] = { ...subjects.value[idx], ...updated }
   }
-
-  // keep currently open modal subject in sync
   activeSubject.value = { ...activeSubject.value, ...updated }
 }
-
-
-// function onEditFromView (s) {
-//   activeSubject.value = { ...(s || activeSubject.value) }
-//   openView.value = false
-//   nextTick(() => { openEdit.value = true })
-// }
 </script>
+
+<style scoped>
+.fade-enter-active, .fade-leave-active { transition: opacity .15s ease }
+.fade-enter-from, .fade-leave-to { opacity: 0 }
+</style>
