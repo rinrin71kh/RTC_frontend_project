@@ -6,29 +6,52 @@ import { showNotification } from '@/lib/notifications'
 import {
   getAllTimeSlots,
   createSlot, updateSlot, removeSlots,
-  listGroups, listSemesters,
-  listTimeTablesFiltered, createTimeTable as apiCreateTimeTable, deleteTimeTable as apiDeleteTimeTable,
+  listDepartments, listGroups, listSemesters, /* if you added listPrograms keep it here too */
+  listTimeTablesFiltered,
+  createTimeTable as apiCreateTimeTable,
+  deleteTimeTable as apiDeleteTimeTable,
   listStaff, listRooms,
   eventToSlot
 } from '@/stores/apis/TimeTableCRUD'
 
-// ----- state -----
+/* --------------------------------- state --------------------------------- */
 const allEvents = ref([])
 const loading = ref(false)
 const error = ref(null)
 
 const initialDate = ref(new Date())
-const timeFromM = ref(7 * 60)
-const timeToM   = ref(18 * 60)
-const snapTo    = 15 // <<< needed by vue-cal for drag/resize snapping
 
-const timeTableOptions = ref([])
+// ----- Default grid: 05:00 → 17:00, widen only if needed -----
+const BASE_FROM = 5 * 60   // 05:00
+const BASE_TO   = 17 * 60  // 17:00
+const timeFromM = ref(BASE_FROM)
+const timeToM   = ref(BASE_TO)
+
+const snapTo = 15
+
+// time tables
+const timeTableOptions = ref([]) // [{id,name,description,group_id}]
 const selectedTimeTableId = ref(null)
+const selectedTableDesc = computed(
+  () => timeTableOptions.value.find(t => t.id === selectedTimeTableId.value)?.description || ''
+)
 
-const groupOptions    = ref([])
+// filters: Year -> Department -> Semester -> Group -> Time table
+const yearOptions = ref([])
+const yearLabel   = ref(null)
+
+const departmentOptions = ref([])
+const filterDepartmentId = ref(null)
+
 const semesterOptions = ref([])
-const filterGroupId    = ref(null)
 const filterSemesterId = ref(null)
+
+const allGroupOptions = ref([]) // full list from API (has department_id)
+const groupOptions = computed(() => {
+  if (filterDepartmentId.value == null) return []
+  return allGroupOptions.value.filter(g => g.department_id === filterDepartmentId.value)
+})
+const filterGroupId = ref(null)
 
 const staffOptions = ref([])
 const roomOptions  = ref([])
@@ -37,7 +60,10 @@ const MIN_MIN = 50
 const EXTRA_HOURS_AFTER_LAST = 2
 const subjectId = 1
 
-// ----- helpers -----
+// internal guard so changing selectedTimeTableId programmatically doesn't loop watchers
+const programmaticTTChange = ref(false)
+
+/* -------------------------------- helpers -------------------------------- */
 function minutesOf(d){ return d.getHours() * 60 + d.getMinutes() }
 function ensureMinDuration(start, end){
   if ((+end - +start)/60000 < MIN_MIN){
@@ -57,17 +83,36 @@ function slotToDates(dateStr, startTime, endTime){
   const { h:eh, m:em } = parseHHMMSS(endTime)
   return { start:new Date(y, m-1, d, sh, sm, 0, 0), end:new Date(y, m-1, d, eh, em, 0, 0) }
 }
+
+// >>> NEW: keep at least 05:00–17:00 visible, widen if needed <<<
 function widenCalendarWindow(evts){
-  if (!evts.length){ timeFromM.value=7*60; timeToM.value=18*60; return }
-  let minM=24*60, maxM=0
-  for (const e of evts){ minM=Math.min(minM, minutesOf(e.start)); maxM=Math.max(maxM, minutesOf(e.end)) }
-  timeFromM.value = Math.max(0, Math.floor(minM/60 - 1) * 60)
-  timeToM.value   = Math.min(24*60, Math.ceil(maxM/60 + EXTRA_HOURS_AFTER_LAST) * 60)
+  if (!evts.length){
+    timeFromM.value = BASE_FROM
+    timeToM.value   = BASE_TO
+    return
+  }
+
+  let minM = 24 * 60, maxM = 0
+  for (const e of evts){
+    minM = Math.min(minM, minutesOf(e.start))
+    maxM = Math.max(maxM, minutesOf(e.end))
+  }
+
+  const suggestedFrom = Math.max(0, Math.floor(minM / 60 - 1) * 60)
+  const suggestedTo   = Math.min(24*60, Math.ceil(maxM / 60 + EXTRA_HOURS_AFTER_LAST) * 60)
+
+  // Clamp to always include the base range
+  timeFromM.value = Math.min(BASE_FROM, suggestedFrom)
+  timeToM.value   = Math.max(BASE_TO, suggestedTo)
 }
+
 async function forceLayout(){ await nextTick(); window.dispatchEvent(new Event('resize')) }
 
-// ----- map API slots -> vue-cal events -----
+// Build vue-cal events and back-fill teacher/room names from lists
 function buildEventsFromSlots(slots){
+  const tMap = new Map(staffOptions.value.map(s => [s.id, s.name]))
+  const rMap = new Map(roomOptions.value.map(r => [r.id, r.name]))
+
   return slots.map(s=>{
     let start_time = '08:00:00', end_time = '09:00:00'
     try{
@@ -81,51 +126,54 @@ function buildEventsFromSlots(slots){
       title: (s.remark && s.remark.trim()) || 'Untitled',
       start, end, class: 'event-blue',
       teacherId: s.teacher_id,
-      teacherName: s.teacher?.name ?? '',
+      teacherName: s.teacher?.name ?? tMap.get(s.teacher_id) ?? '',
       roomId: s.location_id ?? undefined,
-      roomName: s.location?.name ?? '',
+      roomName: s.location?.name ?? rMap.get(s.location_id) ?? '',
       timeTableId: s.time_table_id,
       timeTableName: s.time_table?.name
     }
   })
 }
 
-// ----- data loaders -----
+/* ------------------------------- data loaders ------------------------------ */
 async function loadRefLists() {
-  const [staffRes, roomRes, groupRes, semRes] = await Promise.all([
-    listStaff(), listRooms(), listGroups(), listSemesters()
+  const [staffRes, roomRes, depRes, groupRes, semRes] = await Promise.all([
+    listStaff(), listRooms(), listDepartments(), listGroups(), listSemesters()
   ])
-  staffOptions.value    = staffRes.success ? staffRes.data : []
-  roomOptions.value     = roomRes.success  ? roomRes.data  : []
-  groupOptions.value    = groupRes.success ? groupRes.data : []
-  semesterOptions.value = semRes.success   ? semRes.data   : []
+  staffOptions.value = staffRes.success ? staffRes.data : []
+  roomOptions.value  = roomRes.success  ? roomRes.data  : []
+
+  departmentOptions.value = depRes.success ? depRes.data : []
+  allGroupOptions.value   = groupRes.success ? groupRes.data : []
+
+  // semesters (we’ll filter in UI by department via tables/groups usage)
+  semesterOptions.value   = semRes.success ? semRes.data : []
+
+  // Year options
+  const nowY = new Date().getFullYear()
+  yearOptions.value = [nowY, nowY+1, nowY+2, nowY+3]
+  if (!yearLabel.value) yearLabel.value = nowY
 }
 
+// Load time-table list (for dropdown)
 async function refreshTimeTables(){
   const res = await listTimeTablesFiltered({
-    group_id: filterGroupId.value,
-    semester_id: filterSemesterId.value
+    group_id: filterGroupId.value || undefined,
+    semester_id: filterSemesterId.value || undefined
   })
 
   if (!res.success) {
     const allRes = await listTimeTablesFiltered()
     timeTableOptions.value = (allRes.success ? allRes.data : []).sort((a,b)=>a.name.localeCompare(b.name))
-    showNotification('Could not fetch filtered time tables. Showing all.', 'error')
+    showNotification(res.error?.message || 'Could not fetch filtered time tables. Showing all.', 'error')
   } else {
-    if (!res.data.length && (filterGroupId.value != null || filterSemesterId.value != null)){
-      showNotification('No time tables match these filters.', 'error')
-    }
     timeTableOptions.value = res.data.sort((a,b)=>a.name.localeCompare(b.name))
   }
 
   if (!timeTableOptions.value.length){
     selectedTimeTableId.value = null
-  }else{
-    if (filterGroupId.value != null && filterSemesterId.value != null){
-      selectedTimeTableId.value = timeTableOptions.value[0].id
-    }else if (!timeTableOptions.value.some(t => t.id === selectedTimeTableId.value)){
-      selectedTimeTableId.value = timeTableOptions.value[0].id
-    }
+  }else if (!timeTableOptions.value.some(t => t.id === selectedTimeTableId.value)){
+    selectedTimeTableId.value = timeTableOptions.value[0].id
   }
 }
 
@@ -133,6 +181,29 @@ const filteredEvents = computed(() =>
   allEvents.value.filter(e => e.timeTableId === selectedTimeTableId.value)
 )
 
+/* ----------------------------- filter interactions ----------------------------- */
+
+// Department -> reset semester & group, refresh tables
+watch(filterDepartmentId, async () => {
+  filterSemesterId.value = null
+  filterGroupId.value = null
+  await refreshTimeTables()
+})
+
+// Semester -> reset group, refresh tables
+watch(filterSemesterId, async () => {
+  filterGroupId.value = null
+  await refreshTimeTables()
+  await maybeFetchWithFilters()
+})
+
+// Group -> refresh tables & try filtered load
+watch(filterGroupId, async () => {
+  await refreshTimeTables()
+  await maybeFetchWithFilters()
+})
+
+// Auto-window + layout when events for the selected table change
 watch([filteredEvents], async () => {
   const evts = filteredEvents.value
   const first = evts.slice().sort((a,b)=>+a.start - +b.start)[0]
@@ -141,13 +212,93 @@ watch([filteredEvents], async () => {
   await forceLayout()
 })
 
-watch([() => filterGroupId.value, () => filterSemesterId.value], async () => {
-  loading.value = true
-  await refreshTimeTables()
-  loading.value = false
+// If user changes the selected table manually, try to reselect matching Department/Group
+watch(selectedTimeTableId, async (newId) => {
+  if (programmaticTTChange.value || !newId) return
+  const tt = timeTableOptions.value.find(t => t.id === newId)
+  if (tt && tt.group_id){
+    const g = allGroupOptions.value.find(x => x.id === tt.group_id)
+    if (g){
+      filterDepartmentId.value = g.department_id ?? null
+      filterSemesterId.value   = null  // unknown; keep neutral
+      filterGroupId.value      = g.id
+    }else{
+      filterDepartmentId.value = null
+      filterSemesterId.value   = null
+      filterGroupId.value      = null
+    }
+  }else{
+    filterDepartmentId.value = null
+    filterSemesterId.value   = null
+    filterGroupId.value      = null
+  }
+  await loadAllSlotsUnfiltered()
 })
 
-// ----- CRUD glue -----
+/* ----------------------------- server-side filter ---------------------------- */
+async function maybeFetchWithFilters(){
+  // Only go filtered when we at least have Department + Group.
+  if (filterDepartmentId.value == null || filterGroupId.value == null) return
+
+  try{
+    loading.value = true
+    const params = {
+      per_page: 3000,
+      year_label: yearLabel.value || undefined,
+      department_id: filterDepartmentId.value,
+      group_id: filterGroupId.value,
+      // (semester_id used for listing tables; backend didn’t expose it for timeslots)
+    }
+
+    const slotRes = await getAllTimeSlots(params)
+    if (!slotRes.success) throw slotRes.error
+
+    const { slots, table } = slotRes.data || {}
+    allEvents.value = buildEventsFromSlots(slots || [])
+
+    if (table && table.id){
+      const exists = timeTableOptions.value.some(t => t.id === table.id)
+      if (!exists){
+        timeTableOptions.value.push({
+          id: table.id,
+          name: table.name,
+          description: table.description || '',
+          group_id: table.group_id ?? null
+        })
+      }
+      programmaticTTChange.value = true
+      selectedTimeTableId.value = table.id
+      programmaticTTChange.value = false
+    }
+
+    const evts = filteredEvents.value
+    const first = evts.slice().sort((a,b)=>+a.start - +b.start)[0]
+    initialDate.value = first ? new Date(first.start) : new Date()
+    widenCalendarWindow(evts)
+    await forceLayout()
+  }catch(e){
+    showNotification(e?.message || 'Failed to load filtered time slots', 'error')
+  }finally{
+    loading.value = false
+  }
+}
+
+async function loadAllSlotsUnfiltered(){
+  try{
+    loading.value = true
+    const slotRes = await getAllTimeSlots()
+    if (!slotRes.success) throw slotRes.error
+    const { slots } = slotRes.data || {}
+    allEvents.value = buildEventsFromSlots(slots || [])
+  }catch(e){
+    showNotification(e?.message || 'Failed to load time slots', 'error')
+    allEvents.value = []
+  }finally{
+    loading.value = false
+  }
+}
+
+/* --------------------------------- CRUD glue -------------------------------- */
 async function createSlotOnServer(tableId, ev){
   const payload = eventToSlot(ev, subjectId)
   return await createSlot(tableId, payload)
@@ -160,7 +311,7 @@ async function deleteSlotOnServer(tableId, slotId){
   return await removeSlots(tableId, [slotId])
 }
 
-// ----- UI actions -----
+/* ------------------------------- UI Handlers ------------------------------- */
 function eventTooltip(ev){
   const date = ev.start.toLocaleDateString(undefined, { weekday:'long', month:'short', day:'numeric', year:'numeric' })
   const t1 = ev.start.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })
@@ -168,7 +319,6 @@ function eventTooltip(ev){
   return `${ev.title}\n${date} • ${t1} – ${t2}\nTeacher: ${ev.teacherName||'—'} • Room: ${ev.roomName||'—'}\n#${ev.id}`
 }
 
-// Create on empty-cell double click (this was missing)
 function onCellDbl(payload){
   let when = null
   if (payload instanceof Date) when = payload
@@ -274,7 +424,6 @@ async function saveEditor(){
 function cancelEditor(){ showEditor.value = false; draft.value = null; formError.value = null }
 
 async function onEventChange(payload){
-  // Fired after drag/resize
   const ev = payload?.event ?? payload
   const slotId = Number(ev?.id)
   if (!slotId || Number.isNaN(slotId)){
@@ -306,7 +455,7 @@ async function onEventDelete(ev){
   }
 }
 
-// ----- time table create/delete -----
+/* --------------------------- time table create/delete --------------------------- */
 const showCreateTable = ref(false)
 const newTableName = ref('Time Slot for GIC Internship')
 const newTableDesc = ref('Time table for group Internship.')
@@ -337,16 +486,14 @@ async function doDeleteTable(){
   showNotification('Time table deleted.', 'success')
 }
 
-// ----- boot -----
+/* ----------------------------------- boot ---------------------------------- */
 async function load(){
   loading.value = true; error.value = null
   try{
     await loadRefLists()
     await refreshTimeTables()
-
-    const slotRes = await getAllTimeSlots()
-    const slots = slotRes.success ? slotRes.data : []
-    allEvents.value = buildEventsFromSlots(slots)
+    await maybeFetchWithFilters()
+    if (!allEvents.value.length) await loadAllSlotsUnfiltered()
 
     const evts = filteredEvents.value
     const first = evts.slice().sort((a,b)=>+a.start - +b.start)[0]
@@ -364,30 +511,48 @@ onMounted(load)
 
 <template>
   <div class="p-4 space-y-4">
-    <h2 class="text-3xl font-bold">Time Table</h2>
+    <!-- Header row: title (left) + actions (right) -->
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-3xl font-bold">Time Table</h2>
+      <div class="flex gap-2">
+        <button class="px-3 py-2 rounded border" @click="showCreateTable = true" :disabled="loading">New time table</button>
+        <button class="px-3 py-2 rounded border text-red-600" @click="doDeleteTable" :disabled="loading || !selectedTimeTableId">Delete current</button>
+      </div>
+    </div>
 
-    <!-- Pill-style filters -->
+    <!-- Filters: Year -> Department -> Semester -> Group -> Time table -->
     <div class="flex flex-wrap gap-3 items-center">
-      <select v-model="filterGroupId" class="pill-select" :disabled="loading">
-        <option :value="null">(all groups)</option>
-        <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.name }}</option>
+      <select v-model="yearLabel" class="pill-select" :disabled="loading">
+        <option :value="null" disabled>Year</option>
+        <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option>
       </select>
 
-      <select v-model="filterSemesterId" class="pill-select" :disabled="loading">
-        <option :value="null">(all semesters)</option>
+      <select v-model="filterDepartmentId" class="pill-select" :disabled="loading">
+        <option :value="null" disabled>Department</option>
+        <option v-for="d in departmentOptions" :key="d.id" :value="d.id">{{ d.name }}</option>
+      </select>
+
+      <select v-if="filterDepartmentId!=null" v-model="filterSemesterId" class="pill-select" :disabled="loading || !semesterOptions.length">
+        <option :value="null" disabled>Semester</option>
         <option v-for="s in semesterOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
       </select>
 
-      <select v-model.number="selectedTimeTableId" class="pill-select" :disabled="loading || !timeTableOptions.length">
-        <option v-if="!timeTableOptions.length" :value="null" disabled>Time table</option>
-        <option v-for="t in timeTableOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
+      <select v-if="filterSemesterId!=null" v-model="filterGroupId" class="pill-select" :disabled="loading || !groupOptions.length">
+        <option :value="null" disabled>Group</option>
+        <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.name }}</option>
       </select>
 
-      <div class="ml-auto flex gap-2">
-        <button class="px-3 py-2 rounded border" @click="showCreateTable = true" :disabled="loading">New time table</button>
-        <button class="px-3 py-2 rounded border text-red-600" @click="doDeleteTable" :disabled="loading || !selectedTimeTableId">Delete current</button>
-        <button class="px-3 py-2 rounded border" :disabled="loading" @click="filterGroupId=null; filterSemesterId=null">Clear</button>
-      </div>
+      <select v-model.number="selectedTimeTableId" class="pill-select min-w-[260px]" :disabled="loading || !timeTableOptions.length">
+        <option v-if="!timeTableOptions.length" :value="null" disabled>Time table</option>
+        <option v-for="t in timeTableOptions" :key="t.id" :value="t.id">
+          {{ t.name }}
+        </option>
+      </select>
+    </div>
+
+    <!-- Current table description -->
+    <div class="text-sm text-gray-600" v-if="selectedTableDesc">
+      {{ selectedTableDesc }}
     </div>
 
     <div class="text-[13px] text-gray-600">
@@ -453,7 +618,7 @@ onMounted(load)
             <label class="block text-sm mb-1">Group</label>
             <select v-model.number="newTableGroupId" class="border rounded px-3 py-2 w-full">
               <option :value="null">(pick a group)</option>
-              <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.name }}</option>
+              <option v-for="g in allGroupOptions" :key="g.id" :value="g.id">{{ g.name }}</option>
             </select>
           </div>
         </div>

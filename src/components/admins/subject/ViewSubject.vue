@@ -124,6 +124,7 @@
                     <th class="text-left text-sm font-medium text-gray-600 px-4 py-3">Name</th>
                     <th class="text-left text-sm font-medium text-gray-600 px-4 py-3">Email</th>
                     <th class="text-left text-sm font-medium text-gray-600 px-4 py-3">Assigned</th>
+                    <th class="text-left text-sm font-medium text-gray-600 px-4 py-3">Action</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y">
@@ -131,9 +132,19 @@
                     <td class="px-4 py-3 text-sm">{{ t.name || '-' }}</td>
                     <td class="px-4 py-3 text-sm">{{ t.email || '-' }}</td>
                     <td class="px-4 py-3 text-sm">{{ t.created_at || '-' }}</td>
+                    <td class="px-4 py-3">
+                      <button
+                        class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors disabled:opacity-50"
+                        :title="isRemoving(t.id) ? 'Unassigning…' : 'Unassign teacher'"
+                        :disabled="isRemoving(t.id)"
+                        @click="handleUnassign(t)"
+                      >
+                        <Trash2 class="size-4" />
+                      </button>
+                    </td>
                   </tr>
                   <tr v-if="!teachers.length">
-                    <td colspan="3" class="px-4 py-3 text-sm text-gray-500">No teachers assigned.</td>
+                    <td colspan="4" class="px-4 py-3 text-sm text-gray-500">No teachers assigned.</td>
                   </tr>
                 </tbody>
               </table>
@@ -146,7 +157,7 @@
                   v-model="selectedStaffId"
                   class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white"
                 >
-                  <option value="" disabled>Select staff to assign</option>
+                  <option value="" disabled>Select teacher to assign</option>
                   <option
                     v-for="u in availableStaffOptions"
                     :key="u.id"
@@ -189,7 +200,8 @@
 <script setup>
 import { ref, watch, computed, onMounted } from 'vue'
 import api from '@/stores/apis/axios'
-import { X, Info, ChevronDown } from 'lucide-vue-next'
+import { X, Info, ChevronDown, Trash2 } from 'lucide-vue-next'
+import { showNotification } from '@/lib/notifications'
 
 /* Props/emit */
 const props = defineProps({
@@ -228,7 +240,7 @@ const normalizeTeacher = (t = {}) => ({
 const view = ref(normalize(props.subject))
 const teachers = ref(Array.isArray(props.subject?.teachers) ? props.subject.teachers.map(normalizeTeacher) : [])
 
-/* ⚠️ Merge instead of replace so local additions don't get wiped by a stale parent prop */
+/* merge incoming to avoid wiping local additions */
 watch(() => props.subject, (v) => {
   view.value = normalize(v || {})
   const incoming = Array.isArray(v?.teachers) ? v.teachers.map(normalizeTeacher) : null
@@ -266,18 +278,20 @@ async function fetchDepartments () {
     console.error('Failed to load departments', e)
     departments.value = []
     deptMap.value = new Map()
+    showNotification('Failed to load departments', 'error')
   }
 }
 async function fetchPrograms () {
   try {
     const { data } = await api.get('/managements/get_all_program')
-    const list = Array.isArray(data?.programs) ? data.programs : []
+  const list = Array.isArray(data?.programs) ? data.programs : []
     programs.value = list.map(p => ({ id: p.id, name: p.program_name }))
     programMap.value = new Map(programs.value.map(p => [String(p.id), p]))
   } catch (e) {
     console.error('Failed to load programs', e)
     programs.value = []
     programMap.value = new Map()
+    showNotification('Failed to load programs', 'error')
   }
 }
 function departmentLabel (deptId) {
@@ -289,18 +303,26 @@ function programLabel (progId) {
   return programMap.value.get(String(progId))?.name ?? `#${progId}`
 }
 
-/* staff list for assigning */
+/* staff list for assigning — from /users/get_all_users */
 const staffs = ref([])
 const loadingStaffs = ref(false)
 async function fetchStaffs () {
   loadingStaffs.value = true
   try {
-    const { data } = await api.get('/users/get_all_staff')
-    const list = Array.isArray(data?.staffs) ? data.staffs : []
-    staffs.value = list.map(u => ({ id: u.id, name: u.name, email: u.email, roles: u.roles || [] }))
+    const { data } = await api.get('/users/get_all_users', {
+      params: { per_page: 1000, role: 'staff', gender: '' }
+    })
+    const list = Array.isArray(data?.users?.data) ? data.users.data : []
+    staffs.value = list.map(u => ({
+      id: u.id,
+      name: u.name ?? u.latin_name ?? u.khmer_name ?? '-',
+      email: u.email ?? '-',
+      roles: u.roles || []
+    }))
   } catch (e) {
-    console.error('Failed to load staffs', e)
+    console.error('Failed to load teachers', e)
     staffs.value = []
+    showNotification('Failed to load teachers', 'error')
   } finally {
     loadingStaffs.value = false
   }
@@ -336,19 +358,60 @@ async function assignTeacher () {
     if (data?.subject) {
       const merged = normalize({ ...view.value, ...data.subject })
       view.value = merged
-      // emit including the latest teachers so parent list doesn't overwrite us with a stale copy
       emit('updated', { ...merged, teachers: teachers.value.map(t => ({ ...t })) })
     } else {
-      // still emit with updated teachers so parent can refresh immediately
       emit('updated', { ...view.value, teachers: teachers.value.map(t => ({ ...t })) })
     }
 
     selectedStaffId.value = ''
+    showNotification('Teacher assigned successfully', 'success')
   } catch (e) {
     console.error('Assign failed', e)
     assignError.value = e?.response?.data?.message || 'Failed to assign teacher.'
+    showNotification(assignError.value, 'error')
   } finally {
     assigning.value = false
+  }
+}
+
+/* unassign teacher — no dialog, snackbar only */
+const removingIds = ref(new Set())
+function isRemoving(id) { return removingIds.value.has(String(id)) }
+
+function handleUnassign(t) {
+  // If you still want a confirm, uncomment:
+  // if (!confirm(`Unassign “${t.name}” from this subject?`)) return
+  unassignTeacher(t.id)
+}
+
+async function unassignTeacher(userId) {
+  if (!userId || !view.value?.id) return
+  try {
+    removingIds.value.add(String(userId))
+
+    const { data } = await api.delete('/managements/unassign_teacher_subject', {
+      data: { user_id: Number(userId), subject_id: Number(view.value.id) }
+    })
+
+    // Update list locally
+    teachers.value = teachers.value.filter(t => String(t.id) !== String(userId))
+
+    // If API returns updated subject, merge to keep info fresh
+    if (data?.subject) {
+      const merged = normalize({ ...view.value, ...data.subject })
+      view.value = merged
+      emit('updated', { ...merged, teachers: teachers.value.map(t => ({ ...t })) })
+    } else {
+      emit('updated', { ...view.value, teachers: teachers.value.map(t => ({ ...t })) })
+    }
+
+    showNotification('Teacher unassigned successfully', 'success')
+  } catch (e) {
+    console.error('Unassign failed', e)
+    const msg = e?.response?.data?.message || 'Failed to unassign teacher'
+    showNotification(msg, 'error')
+  } finally {
+    removingIds.value.delete(String(userId))
   }
 }
 
@@ -375,7 +438,6 @@ onMounted(() => {
   fetchStaffs()
 })
 </script>
-
 
 <style scoped>
 .fade-enter-active, .fade-leave-active { transition: opacity .15s ease }

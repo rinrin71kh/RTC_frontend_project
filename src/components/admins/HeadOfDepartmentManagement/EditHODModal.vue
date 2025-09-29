@@ -83,8 +83,8 @@
                     <div class="flex flex-col items-center">
                       <div class="w-32 h-40 bg-gray-100 border rounded-lg overflow-hidden mb-2">
                         <img
-                          v-if="form.photo_url"
-                          :src="form.photo_url"
+                          v-if="currentImageSrc"
+                          :src="currentImageSrc"
                           alt="HOD Photo"
                           class="w-full h-full object-cover"
                         />
@@ -92,21 +92,32 @@
                           <User class="w-12 h-12" />
                         </div>
                       </div>
+
                       <input
+                        ref="fileInput"
                         type="file"
                         accept="image/*"
-                        @change="onPhotoChange"
                         class="hidden"
-                        id="photo-upload"
-                        ref="fileInput"
+                        @change="onPhotoChange"
                       />
-                      <button
-                        type="button"
-                        @click="$refs.fileInput.click()"
-                        class="px-3 py-1.5 text-xs bg-gray-200 rounded-md transition-colors"
-                      >
-                        Choose a file
-                      </button>
+
+                      <div class="flex items-center gap-2">
+                        <button
+                          type="button"
+                          @click="fileInput?.click()"
+                          class="px-3 py-1.5 text-xs bg-gray-200 rounded-md transition-colors"
+                        >
+                          Choose a file
+                        </button>
+                        <button
+                          v-if="previewUrl || form.photo_url"
+                          type="button"
+                          @click="clearPhoto"
+                          class="px-3 py-1.5 text-xs bg-gray-100 rounded-md transition-colors"
+                        >
+                          Clear
+                        </button>
+                      </div>
                     </div>
 
                     <!-- Fields -->
@@ -361,7 +372,8 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { X, ChevronDown, Info, User } from "lucide-vue-next";
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
-import { useFilteredByDepartment } from "@/stores/global/FilterByDepartment.js"; // ✅ add .js
+import { useFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
+import { normalizeDateToYMD } from "@/stores/global/normalizedDate.js"; // ✅ use same normalizer as Teacher
 
 // Props
 const props = defineProps({
@@ -386,8 +398,7 @@ const {
   load: loadDepartments,
 } = useFilteredByDepartment({ immediate: true });
 
-/** Single source of truth for department select options.
- *  Prefer composable options; fallback to props.departments. */
+/** Fallback options if composable list empty */
 const deptOptions = computed(() => {
   if (Array.isArray(departmentOptions?.value) && departmentOptions.value.length) {
     return departmentOptions.value;
@@ -426,24 +437,18 @@ const blank = () => ({
   start_year: "",
   end_year: "",
   department: "",
-  department_id: "",   // ✅ ensure present
+  department_id: "",
   position: "",
   experience_years: 0,
   academic_year: "2024-2025",
-  photo_url: "",
-  file: null,
+  photo_url: "",   // used only for preview/UI
+  profile_picture: null, // original server URL (if any)
+  file: null,      // File when user picks new image
 });
 
 const form = ref(blank());
 
-/** Utils */
-const pad = (n) => (n < 10 ? `0${n}` : `${n}`);
-function toInputDate(d) {
-  if (!d) return "";
-  const dt = new Date(d);
-  if (isNaN(dt)) return "";
-  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
-}
+/** Utils kept (gender code) */
 function fromGenderCode(g) {
   if (!g) return "";
   if (g === "M") return "Male";
@@ -484,12 +489,12 @@ watch(
       latin_name: h.latin_name ?? "",
       full_name: h.khmer_name ?? h.full_name ?? h.latin_name ?? "",
 
-      // gender/date normalization
+      // gender/date normalization (✅ use shared normalizer)
       gender: fromGenderCode(h.gender),
-      date_of_birth: toInputDate(h.date_of_birth || h.dob),
-      join_rtc:      toInputDate(h.join_rtc || h.hire_date || h.appointment_date),
-      start_year:    toInputDate(h.start_year),
-      end_year:      toInputDate(h.end_year),
+      date_of_birth: normalizeDateToYMD(h.date_of_birth || h.dob),
+      join_rtc:      normalizeDateToYMD(h.join_rtc || h.hire_date || h.appointment_date),
+      start_year:    normalizeDateToYMD(h.start_year),
+      end_year:      normalizeDateToYMD(h.end_year),
 
       // misc
       place_of_birth: h.place_of_birth ?? "",
@@ -518,17 +523,18 @@ watch(
       experience_years: h.experience_years ?? 0,
       academic_year: h.academic_year ?? "2024-2025",
 
+      // image: server URL for display; file stays null until user picks new
       photo_url: h.photo_url || h.profile_picture || h.user_detail?.profile_picture || "",
-      file: null,
+      profile_picture: null,
     };
 
-    // Keep composable in sync so any dependent lists remain correct
+    // Keep composable in sync
     if (Number.isFinite(depId)) setDepartment(depId); else setDepartment("");
   },
   { immediate: true }
 );
 
-// Ensure departments loaded (extra safe even though immediate: true)
+// Ensure departments loaded
 onMounted(() => { loadDepartments?.(); });
 
 // Methods
@@ -538,7 +544,6 @@ const closeModal = () => {
 
 const saveChanges = () => {
   const f = form.value;
-
   const full_name = f.khmer_name || f.full_name || f.latin_name || "";
 
   const payload = {
@@ -552,10 +557,11 @@ const saveChanges = () => {
 
     gender: toGenderCode(f.gender),
 
-    date_of_birth: f.date_of_birth || null,
-    join_rtc:      f.join_rtc || null,
-    start_year:    f.start_year || null,
-    end_year:      f.end_year || null,
+    // ✅ send normalized dates (YYYY-MM-DD) like Teacher
+    date_of_birth: normalizeDateToYMD(f.date_of_birth) || null,
+    join_rtc:      normalizeDateToYMD(f.join_rtc) || null,
+    start_year:    normalizeDateToYMD(f.start_year) || null,
+    end_year:      normalizeDateToYMD(f.end_year) || null,
 
     phone_number: f.phone,
     origin: f.origin || null,
@@ -569,14 +575,16 @@ const saveChanges = () => {
     graduate_from: f.graduate_from || null,
     degree: f.degree || null,
 
-    department_id: f.department_id ? Number(f.department_id) : null, // ✅ numeric id
-    department: f.department || null, // optional label if your UI wants it
+    department_id: f.department_id ? Number(f.department_id) : null,
+    department: f.department || null,
     position: f.position || null,
     status: f.status || "Active",
     active: !!f.active,
 
-    file: f.file || undefined,
-    photo_url: f.file ? undefined : (f.photo_url || undefined),
+    // ✅ image behavior like Teacher:
+    // if new file chosen -> send File (CRUD will do multipart)
+    // else send profile_picture (URL string) and DO NOT send base64
+    profile_picture: f.profile_picture || undefined,
 
     // do not send: id_card, email
   };
@@ -593,14 +601,57 @@ const promoteHOD = () => {
   });
 };
 
+const fileInput = ref(null);
+const previewUrl = ref("");
+
+// Revoke any old blob URL to avoid leaks
+function releaseBlob() {
+  if (previewUrl.value && previewUrl.value.startsWith("blob:")) {
+    URL.revokeObjectURL(previewUrl.value);
+  }
+  previewUrl.value = "";
+}
+
+const currentImageSrc = computed(() => {
+  if (previewUrl.value) return previewUrl.value;
+  const v =
+    form.value.photo_url ||
+    form.value.profile_picture ||
+    form.value.user_detail?.profile_picture ||
+    "";
+  if (!v) return "";
+  if (v.startsWith("http") || v.startsWith("data:")) return v;
+  // If backend returns just a path, prepend your storage base if needed
+  return v;
+});
+
 const onPhotoChange = (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  form.value.file = file;
-  const reader = new FileReader();
-  reader.onload = () => (form.value.photo_url = reader.result);
-  reader.readAsDataURL(file);
+  const file = e.target?.files?.[0] || null;
+  form.value.profile_picture = file;
+  releaseBlob();
+  if (file) {
+    previewUrl.value = URL.createObjectURL(file);
+  } else {
+    previewUrl.value = "";
+  }
 };
+
+function clearPhoto() {
+  form.value.profile_picture = null;
+  releaseBlob();
+  if (fileInput.value) fileInput.value.value = "";
+}
+
+// When modal closes, clean up blob URL
+onBeforeUnmount(releaseBlob);
+watch(() => props.modelValue, (open) => {
+  if (!open) releaseBlob();
+});
+
+// If you programmatically close the modal, also clear blob:
+watch(() => props.modelValue, (open) => {
+  if (!open) releaseBlob();
+});
 
 const onEsc = (ev) => { if (ev.key === "Escape") closeModal(); };
 onMounted(() => window.addEventListener("keydown", onEsc));

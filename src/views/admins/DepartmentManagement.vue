@@ -106,17 +106,21 @@
       </div>
     </div>
 
-    <!-- Pagination -->
-    <Pagination
-      class="px-5"
-      v-model:current-page="page"
-      v-model:page-size="pageSize"
-      :total-items="pagedTotal"
-      :page-size-options="[10, 25, 50, 100]"
-      item-label="departments"
-      @page-change="handlePageChange"
-      @page-size-change="handlePageSizeChange"
-    />
+    <!-- Pagination (centered) -->
+    <div class="px-5 py-2">
+      <div class="flex items-center justify-center">
+        <Pagination
+          class="mx-auto"
+          v-model:current-page="page"
+          v-model:page-size="pageSize"
+          :total-items="pagedTotal"
+          :page-size-options="[10, 25, 50, 100]"
+          item-label="departments"
+          @page-change="handlePageChange"
+          @page-size-change="handlePageSizeChange"
+        />
+      </div>
+    </div>
 
     <!-- Delete dialog -->
     <div v-if="showDeleteDialog" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
@@ -388,7 +392,6 @@ function handleClickOutside(e) {
 onMounted(() => document.addEventListener('click', handleClickOutside, true))
 onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside, true))
 </script>
-
 
 <style scoped>
 .no-scrollbar::-webkit-scrollbar { display: none; }
