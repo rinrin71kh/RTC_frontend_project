@@ -133,37 +133,14 @@
                     <td class="px-4 py-3 text-sm">{{ t.email || '-' }}</td>
                     <td class="px-4 py-3 text-sm">{{ t.created_at || '-' }}</td>
                     <td class="px-4 py-3">
-                      <AlertDialog>
-                        <AlertDialogTrigger as-child>
-                          <button
-                            class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors disabled:opacity-50"
-                            :title="isRemoving(t.id) ? 'Unassigning…' : 'Unassign teacher'"
-                            :disabled="isRemoving(t.id)"
-                            @click.stop="teacherToUnassign = t"
-                          >
-                            <Trash2 class="size-4" />
-                          </button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Unassign Teacher</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              This will unassign
-                              <strong>{{ teacherToUnassign?.name || 'this teacher' }}</strong>
-                              from this subject. This action cannot be undone.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction
-                              class="bg-red-600 hover:bg-red-700 text-white"
-                              @click="unassignTeacher(teacherToUnassign?.id)"
-                            >
-                              Unassign
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                      <button
+                        class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors disabled:opacity-50"
+                        :title="isRemoving(t.id) ? 'Unassigning…' : 'Unassign teacher'"
+                        :disabled="isRemoving(t.id)"
+                        @click="handleUnassign(t)"
+                      >
+                        <Trash2 class="size-4" />
+                      </button>
                     </td>
                   </tr>
                   <tr v-if="!teachers.length">
@@ -225,12 +202,6 @@ import { ref, watch, computed, onMounted } from 'vue'
 import api from '@/stores/apis/axios'
 import { X, Info, ChevronDown, Trash2 } from 'lucide-vue-next'
 import { showNotification } from '@/lib/notifications'
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel,
-  AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader,
-  AlertDialogTitle, AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
 
 /* Props/emit */
 const props = defineProps({
@@ -313,7 +284,7 @@ async function fetchDepartments () {
 async function fetchPrograms () {
   try {
     const { data } = await api.get('/managements/get_all_program')
-    const list = Array.isArray(data?.programs) ? data.programs : []
+  const list = Array.isArray(data?.programs) ? data.programs : []
     programs.value = list.map(p => ({ id: p.id, name: p.program_name }))
     programMap.value = new Map(programs.value.map(p => [String(p.id), p]))
   } catch (e) {
@@ -332,20 +303,26 @@ function programLabel (progId) {
   return programMap.value.get(String(progId))?.name ?? `#${progId}`
 }
 
-/* staff list for assigning */
+/* staff list for assigning — from /users/get_all_users */
 const staffs = ref([])
 const loadingStaffs = ref(false)
 async function fetchStaffs () {
   loadingStaffs.value = true
   try {
-    const { data } = await api.get('/users/get_all_staff')
-    const list = Array.isArray(data?.staffs) ? data.staffs : []
-    staffs.value = list.map(u => ({ id: u.id, name: u.name, email: u.email, roles: u.roles || [] }))
-    // showNotification('Staffs loaded successfully', 'success')
+    const { data } = await api.get('/users/get_all_users', {
+      params: { per_page: 1000, role: 'staff', gender: '' }
+    })
+    const list = Array.isArray(data?.users?.data) ? data.users.data : []
+    staffs.value = list.map(u => ({
+      id: u.id,
+      name: u.name ?? u.latin_name ?? u.khmer_name ?? '-',
+      email: u.email ?? '-',
+      roles: u.roles || []
+    }))
   } catch (e) {
-    console.error('Failed to load staffs', e)
+    console.error('Failed to load teachers', e)
     staffs.value = []
-    showNotification('Failed to load staffs', 'error')
+    showNotification('Failed to load teachers', 'error')
   } finally {
     loadingStaffs.value = false
   }
@@ -397,29 +374,44 @@ async function assignTeacher () {
   }
 }
 
-/* unassign teacher with AlertDialog */
-const teacherToUnassign = ref(null)
+/* unassign teacher — no dialog, snackbar only */
 const removingIds = ref(new Set())
-function isRemoving(id) {
-  return removingIds.value.has(String(id))
+function isRemoving(id) { return removingIds.value.has(String(id)) }
+
+function handleUnassign(t) {
+  // If you still want a confirm, uncomment:
+  // if (!confirm(`Unassign “${t.name}” from this subject?`)) return
+  unassignTeacher(t.id)
 }
+
 async function unassignTeacher(userId) {
   if (!userId || !view.value?.id) return
   try {
     removingIds.value.add(String(userId))
-    await api.delete('/managements/unassign_teacher_subject', {
+
+    const { data } = await api.delete('/managements/unassign_teacher_subject', {
       data: { user_id: Number(userId), subject_id: Number(view.value.id) }
     })
 
+    // Update list locally
     teachers.value = teachers.value.filter(t => String(t.id) !== String(userId))
-    emit('updated', { ...view.value, teachers: teachers.value.map(t => ({ ...t })) })
+
+    // If API returns updated subject, merge to keep info fresh
+    if (data?.subject) {
+      const merged = normalize({ ...view.value, ...data.subject })
+      view.value = merged
+      emit('updated', { ...merged, teachers: teachers.value.map(t => ({ ...t })) })
+    } else {
+      emit('updated', { ...view.value, teachers: teachers.value.map(t => ({ ...t })) })
+    }
+
     showNotification('Teacher unassigned successfully', 'success')
   } catch (e) {
     console.error('Unassign failed', e)
-    showNotification(e?.response?.data?.message || 'Failed to unassign teacher', 'error')
+    const msg = e?.response?.data?.message || 'Failed to unassign teacher'
+    showNotification(msg, 'error')
   } finally {
     removingIds.value.delete(String(userId))
-    teacherToUnassign.value = null
   }
 }
 
