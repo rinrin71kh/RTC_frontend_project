@@ -29,7 +29,6 @@ async function getAllTimeSlotsPage(page = 1) {
 
 export async function getAllTimeSlots(params = null) {
   try {
-    // Filtered path (year/department/group/day)
     if (params && Object.keys(params).length) {
       const { data } = await api.get(`/time_table/get_all_time_slots`, { params })
       const container = data?.time_slots || {}
@@ -38,7 +37,6 @@ export async function getAllTimeSlots(params = null) {
       return ok({ slots: rows, table: tableMeta })
     }
 
-    // Unfiltered: fetch all pages
     const first = await getAllTimeSlotsPage(1)
     const p = first.data?.time_slots || {}
     const rows = Array.isArray(p.data) ? p.data : []
@@ -102,7 +100,6 @@ export async function listTimeTablesFiltered({ group_id = null, semester_id = nu
     }))))
     let next = j?.time_tables?.next_page_url || null
 
-    // keep support if backend paginates later
     while (next && guard < 50) {
       res = await api.get(next)
       j = res.data
@@ -132,7 +129,7 @@ export async function deleteTimeTable(tableId) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*                        Reference lists (filters & editor)                  */
+/*                        Reference lists (filters & editor)                   */
 /* -------------------------------------------------------------------------- */
 
 export async function listDepartments() {
@@ -150,7 +147,11 @@ export async function listGroups() {
     const { data } = await api.get(`/groups/get_all_groups`)
     const list = Array.isArray(data?.groups?.data) ? data.groups.data : []
     return ok(list.map(g => ({
-      id: g.id, name: g.name, department_id: g.department_id ?? null, description: g.description || ''
+      id: g.id,
+      name: g.name,
+      department_id: g.department_id ?? null,
+      semester_id: g.semester_id ?? null,
+      description: g.description || ''
     })))
   } catch (error) { return fail(nx(error)) }
 }
@@ -159,16 +160,38 @@ export async function listSemesters() {
   try {
     const { data } = await api.get(`/managements/get_all_semesters`)
     const list = Array.isArray(data?.semesters?.data) ? data.semesters.data : []
-    return ok(list.map(s => ({ id: s.id, name: s.semester_key || `Semester ${s.semester_number}` })))
+    return ok(list.map(s => ({
+      id: s.id,
+      name: s.semester_key || `Semester ${s.semester_number}`,
+      number: s.semester_number,
+      program_id: s.program_id ?? null,
+      academic_year_id: s.academic_year_id ?? null,
+      year_label: s.academic_year?.year_label ?? null,
+    })))
+  } catch (error) { return fail(nx(error)) }
+}
+
+export async function listPrograms() {
+  try {
+    const { data } = await api.get(`/managements/get_all_program`)
+    const list = Array.isArray(data?.programs) ? data.programs : []
+    return ok(list.map(p => ({
+      id: p.id,
+      name: p.program_name,
+      department_id: p.department_id ?? null
+    })))
   } catch (error) { return fail(nx(error)) }
 }
 
 export async function listStaff() {
   try {
+    // Keep using users endpoint; filter strictly for role name 'Teacher' and role_key 'Staff'
     const { data } = await api.get(`/users/get_all_users`, { params: { role: 'Staff' } })
     const list = Array.isArray(data?.users?.data) ? data.users.data : []
     const staff = list
-      .filter(u => (u.roles || []).some(r => r.role_key === 'Staff'))
+      .filter(u => (u.roles || []).some(r =>
+        (r.role_key === 'Staff') && (String(r.name).toLowerCase() === 'teacher')
+      ))
       .map(u => ({ id: u.id, name: u.name }))
       .sort((a,b)=> a.name.localeCompare(b.name))
     return ok(staff)
