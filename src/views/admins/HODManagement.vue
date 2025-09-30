@@ -44,20 +44,22 @@
     />
 
     <!-- HOD Table -->
-    <HODTable
-      :hods="pagedRows"
-      :loading="loading"
-      :selected-ids="selectedIds"
-      :columns="tableColumns"
-      :sort-field="currentSortField"
-      :sort-direction="currentSortDirection"
-      @view="view"
-      @edit="edit"
-      @delete="remove"
-      @select="handleRowSelect"
-      @selectAll="handleSelectAll"
-      @sort="handleSort"
-    />
+    <div class="overflow-x-auto px-5">
+      <HODTable
+        :hods="pagedRows"
+        :loading="loading"
+        :selected-ids="selectedIds"
+        :columns="tableColumns"
+        :sort-field="currentSortField"
+        :sort-direction="currentSortDirection"
+        @view="view"
+        @edit="edit"
+        @delete="remove"
+        @select="handleRowSelect"
+        @selectAll="handleSelectAll"
+        @sort="handleSort"
+      />
+    </div>
 
     <!-- Pagination -->
     <Pagination
@@ -156,7 +158,6 @@ function normalizeRow(u) {
     u.department?.name ||
     u.department?.department_name ||
     (Number.isFinite(department_id) ? deptMap.value[department_id] : "") ||
-    u.department || // legacy string if present
     "";
 
   const phone_number = u.phone_number ?? u.phone ?? "";

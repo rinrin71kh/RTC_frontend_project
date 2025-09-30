@@ -85,7 +85,7 @@
     </div>
 
     <!-- Student Table -->
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto px-5">
       <StudentTable
         :students="pagedRows"
         :selected-ids="selectedIds"

@@ -282,7 +282,7 @@ const handleStudentRemoved = (data) => {
 };
 
 const editGroup = (group) => {
-  selectedGroup.value = { ...group };
+  selectedGroup.value = { ...group, name: group?.name ?? group?.group_name ?? '' }; // ✅
   showEditModal.value = true;
 };
 
@@ -294,20 +294,27 @@ const closeEditModal = () => {
 const handleUpdateGroup = async (updatedGroup) => {
   loading.value = true;
   try {
-    // Call API to update group
-    const result = await GroupCRUD.updateGroup(selectedGroup.value.id, updatedGroup);
+    const id = Number(updatedGroup?.id ?? selectedGroup.value?.id);
+    if (!id) {
+      showNotification('Missing group id', 'error');
+      return;
+    }
+
+    const result = await GroupCRUD.updateGroup(id, updatedGroup);
     if (result.success) {
-      // Update local group list
-      const idx = groups.value.findIndex(g => g.id === selectedGroup.value.id);
+      const idx = groups.value.findIndex(g => g.id === id);
       if (idx !== -1) {
-        groups.value[idx] = { ...groups.value[idx], ...updatedGroup };
+        // keep local list in sync; prefer `name` but fall back to `group_name`
+        groups.value[idx] = { ...groups.value[idx], ...updatedGroup, name: updatedGroup.name ?? updatedGroup.group_name };
       }
-      showNotification(`Group "${updatedGroup.name}" updated successfully`, 'success');
+      showNotification(`Group "${updatedGroup.name ?? updatedGroup.group_name}" updated successfully`, 'success');
       closeEditModal();
     } else {
+      console.error("Failed to update group:", result.error);
       showNotification(result.message || "Failed to update group", 'error');
     }
   } catch (error) {
+    console.error("Error updating group:", error);
     showNotification("Error updating group", 'error');
   } finally {
     loading.value = false;

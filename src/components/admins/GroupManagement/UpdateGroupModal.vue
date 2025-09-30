@@ -121,16 +121,18 @@
                 v-model.number="groupForm.semester_id"
                 class="w-full border border-gray-300 rounded-lg px-3 py-2 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none"
                 :class="{ 'border-red-500': errors.semester_id }"
+                :disabled="loadingSemesters || !semesters.length"
               >
-                <option :value="null">Select Semester</option>
-                <option :value="1">Semester 1</option>
-                <option :value="2">Semester 2</option>
-                <option :value="3">Semester 3</option>
-                <option :value="4">Semester 4</option>
-                <option :value="5">Semester 5</option>
-                <option :value="6">Semester 6</option>
-                <option :value="7">Semester 7</option>
-                <option :value="8">Semester 8</option>
+                <option :value="null">
+                  {{ loadingSemesters ? 'Loading semesters...' : (semesters.length ? 'Select Semester' : 'No semesters available') }}
+                </option>
+                <option
+                  v-for="s in semesters"
+                  :key="s.id"
+                  :value="s.id"
+                >
+                  {{ s.semester_key }} • {{ s.start_date }} → {{ s.end_date }}
+                </option>
               </select>
               <ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
@@ -174,6 +176,12 @@
 <script setup>
 import { ref, computed, watch } from "vue";
 import { X, ChevronDown } from "lucide-vue-next";
+import { getSemestersByProgram } from "@/stores/global/SemesterByProgram";
+
+const semesters = ref([]);
+const loadingSemesters = ref(false);
+const semestersError = ref("");
+
 
 // Composables that provide lists & filter-by-department
 import {
@@ -213,7 +221,7 @@ const {
 /* === Form (IDs only) === */
 const groupForm = ref({
   id: null,
-  name: "",
+  group_name: "",
   description: "",
   program_id: null,
   department_id: null,
@@ -243,14 +251,16 @@ const isFormValid = computed(() =>
 );
 
 /* === Watchers === */
+const suppressDeptWatcher = ref(false);
+
 watch(
   () => groupForm.value.department_id,
   (deptId) => {
-    // reset dependents
+    if (suppressDeptWatcher.value) return;   // 👈 don't clear during reset
+
     groupForm.value.program_id = null;
     groupForm.value.section_id = null;
 
-    // apply filters
     if (deptId) {
       setProgramsDepartment(deptId);
       setSectionsDepartment(deptId);
@@ -261,26 +271,62 @@ watch(
   }
 );
 
+
+watch(() => groupForm.value.program_id, async (pid, old) => {
+  if (pid === old) return;
+  groupForm.value.semester_id = null;
+  await fetchSemesters(pid);
+});
+
+
+const fetchSemesters = async (programId) => {
+  semesters.value = [];
+  semestersError.value = "";
+  if (!programId) return;
+
+  loadingSemesters.value = true;
+  try {
+    const list = await getSemestersByProgram(programId);
+    semesters.value = Array.isArray(list) ? list : (list?.semesters || []);
+  } catch (e) {
+    semestersError.value = e?.message || "Failed to load semesters";
+  } finally {
+    loadingSemesters.value = false;
+  }
+};
+
+
 /* === Init/reset === */
-const resetForm = () => {
+const resetForm = async () => {
   const g = props.group ?? {};
+  suppressDeptWatcher.value = true;            // 👈 prevent watcher from nuking fields
+
+  // set department first so filters are ready
+  groupForm.value.department_id = g.department_id ?? g.department?.id ?? null;
+
+  if (groupForm.value.department_id) {
+    setProgramsDepartment(groupForm.value.department_id);
+    setSectionsDepartment(groupForm.value.department_id);
+  } else {
+    setProgramsDepartment("");
+    setSectionsDepartment("");
+  }
+
+  // now safely set the rest
   groupForm.value = {
     id: g.id ?? null,
-    name: g.name ?? "",
+    name: g.name ?? g.group_name ?? "",        // 👈 map from group_name too
     description: g.description ?? "",
+    department_id: groupForm.value.department_id,
     program_id: g.program_id ?? g.program?.id ?? null,
-    department_id: g.department_id ?? g.department?.id ?? null,
     section_id: g.sub_department_id ?? g.section_id ?? g.sub_department?.id ?? null,
     semester_id: g.semester_id ?? g.semester?.id ?? null,
   };
 
-  // seed filters so selects can resolve
-  if (groupForm.value.department_id) {
-    setProgramsDepartment(groupForm.value.department_id);
-    setSectionsDepartment(groupForm.value.department_id);
-  }
+  suppressDeptWatcher.value = false;
   errors.value = {};
 };
+
 
 /* === Validation + Submit === */
 const validateForm = () => {
@@ -299,12 +345,15 @@ const updateGroup = () => {
   const payload = {
     id: groupForm.value.id ?? props.group?.id ?? null,
     name: groupForm.value.name,
+    group_name: groupForm.value.name,
     description: groupForm.value.description ?? "",
-    program_id: groupForm.value.program_id,
-    department_id: groupForm.value.department_id,
-    sub_department_id: groupForm.value.section_id, // API field
-    semester_id: groupForm.value.semester_id,
+    program_id: Number(groupForm.value.program_id),
+    department_id: Number(groupForm.value.department_id),
+    sub_department_id: Number(groupForm.value.section_id),
+    semester_id: Number(groupForm.value.semester_id),
   };
+
+  console.log("Updating group with data:", payload);
   emit("update-group", payload);
   closeModal();
 };
