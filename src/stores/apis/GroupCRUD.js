@@ -133,7 +133,7 @@ export const GroupCRUD = {
         .filter(id => id !== null);
 
       const payload = clean({
-        name: groupData.name,
+        group_name: groupData.name,
         description: groupData.description ?? '',
         program_id: groupData.program_id,
         department_id: groupData.department_id,
@@ -142,10 +142,10 @@ export const GroupCRUD = {
         academic_year:
           groupData.academic_year ||
           `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`,
-        user_ids,
+        user_ids: user_ids.map(Number),
       });
 
-      if (!payload.name) {
+      if (!payload.group_name) {
         return { success: false, data: null, error: 'Group name is required', message: 'Group name is required' };
       }
       if (!payload.semester_id) {
@@ -180,17 +180,24 @@ export const GroupCRUD = {
   async updateGroup(groupId, updateData) {
     try {
       const payload = clean({
-        name: updateData.name,
+        // ✅ send both; some validators require `name`, others `group_name`
+        name:       updateData.name ?? updateData.group_name,
+        group_name: updateData.group_name ?? updateData.name,
+
         description: updateData.description ?? '',
-        program_id: updateData.program_id,
-        department_id: updateData.department_id,
-        sub_department_id: updateData.section_id ?? updateData.sub_department_id,
-        semester_id: updateData.semester_id,
+        program_id: Number(updateData.program_id),
+        department_id: Number(updateData.department_id),
+        sub_department_id: Number(updateData.sub_department_id ?? updateData.section_id),
+        semester_id: Number(updateData.semester_id),
       });
 
-      const { data } = await api.put(`${GROUPS_ENDPOINT}/update_group/${groupId}`, payload);
+      console.log('📦 PUT', `${GROUPS_ENDPOINT}/update_group/${groupId}`, payload);
+      const { data } = await api.put(`${GROUPS_ENDPOINT}/update_group/${groupId}`, payload, {
+        headers: { 'Content-Type': 'application/json' },
+      });
       return { success: true, data, message: 'Group updated successfully' };
     } catch (error) {
+      console.error('❌ Update error:', error.response?.status, error.response?.data);
       return {
         success: false,
         data: null,
@@ -199,6 +206,7 @@ export const GroupCRUD = {
       };
     }
   },
+
 
   /* ASSIGN multiple users */
   async assignMultipleUsers(groupId, students) {

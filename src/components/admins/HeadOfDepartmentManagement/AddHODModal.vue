@@ -46,19 +46,6 @@
                   </div>
 
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <!-- Latin Name -->
-                    <div>
-                      <label class="block text-sm text-gray-600 mb-1">
-                        Name Latin <span class="text-red-500">*</span>
-                      </label>
-                      <input
-                        v-model.trim="newHOD.latin_name"
-                        type="text"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Enter name in Latin"
-                      />
-                      <p v-if="errors.latin_name" class="mt-1 text-xs text-red-600">{{ errors.latin_name }}</p>
-                    </div>
 
                     <!-- Khmer Name -->
                     <div>
@@ -72,6 +59,20 @@
                         placeholder="Enter name in Khmer"
                       />
                       <p v-if="errors.khmer_name" class="mt-1 text-xs text-red-600">{{ errors.khmer_name }}</p>
+                    </div>
+
+                    <!-- Latin Name -->
+                    <div>
+                      <label class="block text-sm text-gray-600 mb-1">
+                        Name Latin <span class="text-red-500">*</span>
+                      </label>
+                      <input
+                        v-model.trim="newHOD.latin_name"
+                        type="text"
+                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Enter name in Latin"
+                      />
+                      <p v-if="errors.latin_name" class="mt-1 text-xs text-red-600">{{ errors.latin_name }}</p>
                     </div>
 
                     <!-- Gender -->

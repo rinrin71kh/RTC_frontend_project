@@ -39,10 +39,6 @@
 				<span class="text-gray-900 font-semibold text-lg">{{ getStudentCount(row) }}</span>
 			</div>
 		</template>
-		<!-- Created date slot -->
-		<template #column-created_at="{ value }">
-			<span>{{ formatDate(value) }}</span>
-		</template>
 	</ListTable>
 </template>
 
@@ -131,7 +127,6 @@ const columns = [
 	{ key: 'program_name', label: 'Program' },
 	{ key: 'section_name', label: 'Section' },
 	{ key: 'students', label: 'Students' },
-	{ key: 'created_at', label: 'Created Date', type: 'date' },
 ];
 
 // Helper function to get student count from different data structures
