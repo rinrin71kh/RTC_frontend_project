@@ -488,16 +488,20 @@ export const HODCRUD = {
    * @returns {Promise<Object>} Updated HOD object
    */
   // HeadOfDepartmentCRUD.js
-    async updateHOD(hodTarget, updateData) {
+  async updateHOD(hodTarget, updateData) {
     let hodId;
     try {
+      // Resolve target + base object
       const base = (typeof hodTarget === 'object' && hodTarget) ? hodTarget : {};
-      hodId = (typeof hodTarget === 'object' && hodTarget) ? (hodTarget.user_id ?? hodTarget.id) : hodTarget;
+      hodId = (typeof hodTarget === 'object' && hodTarget)
+        ? (hodTarget.user_id ?? hodTarget.id)
+        : hodTarget;
       if (!hodId) throw new Error('HOD ID (user_id) is required for update');
 
-      const isFileLike = v => v && typeof v === 'object' && (v instanceof File || v instanceof Blob);
+      const isFileLike = v =>
+        v && typeof v === 'object' && (v instanceof File || v instanceof Blob);
 
-      // Resolve department_id
+      // --- Resolve department_id robustly (string/number/null) ---
       const resolvedDeptIdRaw =
         updateData?.department_id ??
         base?.department_id ??
@@ -505,104 +509,143 @@ export const HODCRUD = {
         base?.hod_detail?.department_id ??
         base?.department?.id ??
         null;
-      const resolvedDeptId = resolvedDeptIdRaw != null && resolvedDeptIdRaw !== '' ? Number(resolvedDeptIdRaw) : null;
 
+      const resolvedDeptId =
+        resolvedDeptIdRaw !== '' && resolvedDeptIdRaw != null
+          ? Number(resolvedDeptIdRaw)
+          : null;
+
+      // Normalize gender -> you can switch to 'M'/'F' if backend expects that
       const normGender = g => {
         if (g == null) return null;
         const s = String(g).toLowerCase();
-        if (['m','male','1'].includes(s)) return 'Male';
-        if (['f','female','0'].includes(s)) return 'Female';
-        return null;
+        if (['m', 'male', '1'].includes(s)) return 'Male';
+        if (['f', 'female', '0'].includes(s)) return 'Female';
+        return 'other';
       };
 
-      // Scalars only
+      // --- Scalars only, no File objects here ---
       const jsonPayload = {
-        name: (updateData?.name || updateData?.latin_name || updateData?.full_name || updateData?.khmer_name ||
-              base.name || base.latin_name || base.full_name || base.khmer_name || '').trim(),
+        // Names
+        name:
+          (updateData?.name ||
+            updateData?.latin_name ||
+            updateData?.full_name ||
+            updateData?.khmer_name ||
+            base.name ||
+            base.latin_name ||
+            base.full_name ||
+            base.khmer_name ||
+            '').trim(),
         latin_name: updateData?.latin_name ?? null,
         khmer_name: updateData?.khmer_name ?? null,
-        full_name: updateData?.full_name ?? updateData?.khmer_name ?? updateData?.latin_name ?? null,
+        full_name:
+          updateData?.full_name ?? updateData?.khmer_name ?? updateData?.latin_name ?? null,
 
-        gender: normGender(updateData?.gender) ?? normGender(base?.gender) ?? 'other',
+        // Identity
+        gender: normGender(updateData?.gender ?? base?.gender),
         date_of_birth: updateData?.date_of_birth ?? null,
         phone_number: updateData?.phone_number ?? updateData?.phone ?? null,
         email: updateData?.email ?? null,
 
-        department_id: resolvedDeptId,  // keep key present
-        department: updateData?.department ?? null,
-        position: updateData?.position ?? 'Head of Department',
+        // Department (keep id key present!)
+        department_id: resolvedDeptId,
 
+        // Role / position
+        position: updateData?.position ?? 'Head of Department',
         role_key: 'Head Department',
         id_prefix: 'h',
 
+        // Professional
         degree: updateData?.degree ?? null,
         graduate_from: updateData?.graduate_from ?? null,
         join_rtc: updateData?.join_rtc ?? null,
         start_year: updateData?.start_year ?? null,
         end_year: updateData?.end_year ?? null,
-        experience_years: updateData?.experience_years != null ? Number(updateData.experience_years) : null,
+        experience_years:
+          updateData?.experience_years != null ? Number(updateData.experience_years) : null,
         academic_year: updateData?.academic_year ?? null,
 
+        // Addresses
         current_address: updateData?.current_address ?? updateData?.address ?? null,
         permanent_address: updateData?.permanent_address ?? null,
         origin: updateData?.origin ?? null,
         place_of_birth: updateData?.place_of_birth ?? null,
         bio: updateData?.bio ?? null,
 
-        is_radie: (updateData?.radie !== undefined) ? !!updateData.radie
-                : (updateData?.is_radie !== undefined ? !!updateData.is_radie : null),
-        is_active: (updateData?.active !== undefined) ? !!updateData.active
-                  : (updateData?.is_active !== undefined ? !!updateData.is_active : null),
+        // Flags
+        is_radie:
+          updateData?.radie !== undefined
+            ? !!updateData.radie
+            : updateData?.is_radie !== undefined
+            ? !!updateData.is_radie
+            : null,
+        is_active:
+          updateData?.active !== undefined
+            ? !!updateData.active
+            : updateData?.is_active !== undefined
+            ? !!updateData.is_active
+            : null,
       };
 
-      // scrub teacher-only keys
+      // --- scrub teacher-only + department name (never send department by name) ---
       delete jsonPayload.program_id;
       delete jsonPayload.program;
       delete jsonPayload.sub_department_id;
       delete jsonPayload.section;
+      delete jsonPayload.department;
 
-      // prune empties (but keep department_id key)
+      // --- prune empties but KEEP department_id ---
       Object.keys(jsonPayload).forEach(k => {
         if (k === 'department_id') return;
         const v = jsonPayload[k];
         if (v === null || v === undefined || v === '') delete jsonPayload[k];
       });
 
-      // Always use FormData + _method=PUT so Laravel reads $_POST
+      // --- Build FormData explicitly (Laravel-friendly) ---
       const formData = new FormData();
-      Object.entries(jsonPayload).forEach(([k, v]) => {
-        if (k === 'department_id') {
-          formData.append(k, v == null ? '' : String(v));
-        } else if (v != null) {
-          formData.append(k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
-        }
-      });
 
-      // ⬇️ ONLY append profile_picture when it is a File/Blob
-      if (isFileLike(updateData?.profile_picture)) {
-        formData.append('profile_picture', updateData.profile_picture);
+      // IMPORTANT: ensure department_id is always present as a string
+      formData.set('department_id', jsonPayload.department_id == null ? '' : String(jsonPayload.department_id));
+
+      // If your backend expects nested key, ALSO set it in parallel:
+      // formData.set('hod_detail[department_id]', jsonPayload.department_id == null ? '' : String(jsonPayload.department_id));
+
+      // Set other scalar fields
+      for (const [k, v] of Object.entries(jsonPayload)) {
+        if (k === 'department_id') continue; // already set above
+        if (v == null) continue;
+        formData.set(k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
       }
-      // DO NOT append URL strings for profile_picture (backend validates as image)
 
-      formData.append('_method', 'PUT');
+      // Append image ONLY if it's a File/Blob
+      if (isFileLike(updateData?.profile_picture)) {
+        formData.set('profile_picture', updateData.profile_picture);
+      }
+      // Do NOT send URL strings for profile_picture here if backend validates as image
 
-      console.log('📤 HOD update FormData keys:', Array.from(formData.keys()));
-      const response = await api.post(`/auth/update_user/${hodId}`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      // Laravel PUT via POST override
+      formData.set('_method', 'PUT');
+
+      // Debug assertions — useful while you test
+      console.log('📦 sending department_id =', formData.get('department_id'));
+      console.log('📦 has file =', formData.get('profile_picture') instanceof File);
+
+      // Let the browser set multipart boundary — do NOT set Content-Type manually
+      const response = await api.post(`/auth/update_user/${hodId}`, formData);
 
       return {
         success: true,
-        data: response.data.user || response.data,
-        message: response.data.message || 'HOD updated successfully'
+        data: response.data?.user ?? response.data,
+        message: response.data?.message ?? 'HOD updated successfully',
       };
     } catch (error) {
       console.error('❌ Update HOD Error:', error?.response?.data || error.message);
       return {
         success: false,
         data: null,
-        error: error.response?.data || error.message,
-        message: `Failed to update HOD with ID: ${hodId}`
+        error: error?.response?.data || error.message,
+        message: `Failed to update HOD with ID: ${hodId}`,
       };
     }
   },

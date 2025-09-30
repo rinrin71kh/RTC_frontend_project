@@ -85,7 +85,7 @@
                         <img
                           v-if="currentImageSrc"
                           :src="currentImageSrc"
-                          alt="HOD Photo"
+                          :alt="hod?.full_name || hod?.latin_name || 'HOD Photo'"
                           class="w-full h-full object-cover"
                         />
                         <div v-else class="w-full h-full flex items-center justify-center text-gray-400">
@@ -93,8 +93,10 @@
                         </div>
                       </div>
 
+                      <!-- important: :key lets us reset the input after Clear -->
                       <input
-                        ref="fileInput"
+                        :key="fileInputKey"
+                        ref="fileEl"
                         type="file"
                         accept="image/*"
                         class="hidden"
@@ -104,13 +106,14 @@
                       <div class="flex items-center gap-2">
                         <button
                           type="button"
-                          @click="fileInput?.click()"
+                          @click="fileEl?.click()"
                           class="px-3 py-1.5 text-xs bg-gray-200 rounded-md transition-colors"
                         >
                           Choose a file
                         </button>
+
                         <button
-                          v-if="previewUrl || form.photo_url"
+                          v-if="previewUrl || typeof form.profile_picture === 'string' || hod?.profile_picture"
                           type="button"
                           @click="clearPhoto"
                           class="px-3 py-1.5 text-xs bg-gray-100 rounded-md transition-colors"
@@ -281,10 +284,10 @@
                       <select
                         v-model="form.department_id"
                         class="w-full rounded-md border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-                        @change="setDepartment(form.department_id)"
+                        @change="onDepartmentChange"
                       >
                         <option value="">Select Department</option>
-                        <option v-for="d in departmentOptions" :key="d.value" :value="String(d.value)">
+                        <option v-for="d in deptOptions" :key="d.value" :value="String(d.value)">
                           {{ d.label }}
                         </option>
                       </select>
@@ -401,13 +404,23 @@ const {
 /** Fallback options if composable list empty */
 const deptOptions = computed(() => {
   if (Array.isArray(departmentOptions?.value) && departmentOptions.value.length) {
-    return departmentOptions.value;
+    // normalize external composable too
+    return departmentOptions.value.map(o => ({
+      label: o.label ?? o.name ?? String(o.value ?? o.id ?? ''),
+      value: String(o.value ?? o.id ?? ''),
+    }));
   }
   return (props.departments || []).map(d => ({
     label: d.department_name || d.name,
-    value: d.id,
+    value: String(d.id),               // ← make it a string
   }));
 });
+
+function onDepartmentChange() {
+  const idStr = form.value.department_id;
+  const idNum = idStr ? Number(idStr) : '';
+  setDepartment(idNum);
+}
 
 // Provinces
 const provinces = computed(() =>
@@ -525,7 +538,7 @@ watch(
 
       // image: server URL for display; file stays null until user picks new
       photo_url: h.photo_url || h.profile_picture || h.user_detail?.profile_picture || "",
-      profile_picture: null,
+      profile_picture: (h.profile_picture || h.photo_url || h.user_detail?.profile_picture || "") || null,
     };
 
     // Keep composable in sync
@@ -576,7 +589,7 @@ const saveChanges = () => {
     degree: f.degree || null,
 
     department_id: f.department_id ? Number(f.department_id) : null,
-    department: f.department || null,
+    // department: f.department || null,
     position: f.position || null,
     status: f.status || "Active",
     active: !!f.active,
@@ -585,6 +598,7 @@ const saveChanges = () => {
     // if new file chosen -> send File (CRUD will do multipart)
     // else send profile_picture (URL string) and DO NOT send base64
     profile_picture: f.profile_picture || undefined,
+    file: null,
 
     // do not send: id_card, email
   };
@@ -601,7 +615,8 @@ const promoteHOD = () => {
   });
 };
 
-const fileInput = ref(null);
+const fileEl = ref(null);
+const fileInputKey = ref(0);   // NEW: to reset <input type="file">
 const previewUrl = ref("");
 
 // Revoke any old blob URL to avoid leaks
@@ -612,43 +627,49 @@ function releaseBlob() {
   previewUrl.value = "";
 }
 
+const STORAGE_BASE = "https://ccunlms.com/api_smis_hospital/storage/";
+
 const currentImageSrc = computed(() => {
   if (previewUrl.value) return previewUrl.value;
-  const v =
-    form.value.photo_url ||
-    form.value.profile_picture ||
-    form.value.user_detail?.profile_picture ||
-    "";
+
+  const v = form.value.profile_picture ?? form.value.photo_url ?? "";
   if (!v) return "";
+
+  // If it's a File, don't use it as src (previewUrl covers this case).
+  if (v instanceof File) return "";
+
   if (v.startsWith("http") || v.startsWith("data:")) return v;
-  // If backend returns just a path, prepend your storage base if needed
-  return v;
+  return STORAGE_BASE + v.replace(/^\/+/, "");
 });
 
-const onPhotoChange = (e) => {
+
+function onPhotoChange(e) {
   const file = e.target?.files?.[0] || null;
-  form.value.profile_picture = file;
   releaseBlob();
   if (file) {
+    form.value.profile_picture = file;                          // NEW image stored here
     previewUrl.value = URL.createObjectURL(file);
   } else {
+    // No new file → keep whatever URL we had (photo_url or existing string)
     previewUrl.value = "";
+    if (typeof form.value.photo_url === "string") {
+      form.value.profile_picture = form.value.photo_url;        // keep original
+    } else if (typeof form.value.profile_picture !== "string") {
+      form.value.profile_picture = null;
+    }
   }
-};
+}
 
 function clearPhoto() {
-  form.value.profile_picture = null;
   releaseBlob();
-  if (fileInput.value) fileInput.value.value = "";
+  previewUrl.value = "";
+  // revert to original URL if we had one; otherwise null
+  form.value.profile_picture = form.value.photo_url || null;
+  fileInputKey.value += 1; // resets the file input cleanly
 }
 
 // When modal closes, clean up blob URL
 onBeforeUnmount(releaseBlob);
-watch(() => props.modelValue, (open) => {
-  if (!open) releaseBlob();
-});
-
-// If you programmatically close the modal, also clear blob:
 watch(() => props.modelValue, (open) => {
   if (!open) releaseBlob();
 });
