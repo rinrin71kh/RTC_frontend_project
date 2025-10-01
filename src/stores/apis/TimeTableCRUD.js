@@ -1,5 +1,7 @@
+// @/stores/apis/TimeTableCRUD.js
 import api from './axios.js'
 
+/* ------------------------------ helpers ------------------------------ */
 const ok   = (data) => ({ success: true, data })
 const fail = (error) => ({ success: false, error })
 
@@ -7,9 +9,7 @@ function nx(err) {
   const res = err?.response
   const status = res?.status ?? null
   const data = res?.data
-  const apiMsg =
-    (data && (data.message || data.error || data.msg)) ||
-    null
+  const apiMsg = (data && (data.message || data.error || data.msg)) || null
   const axiosMsg = err?.message || 'Request failed'
   const msg = apiMsg || (status ? `HTTP ${status}: ${axiosMsg}` : axiosMsg)
   const url = (res?.config || err?.config)?.url || null
@@ -27,7 +27,7 @@ export async function getAllTimeSlots(params = null) {
     if (params && Object.keys(params).length) {
       const { data } = await api.get(`/time_table/get_all_time_slots`, { params })
 
-      // Gracefully handle “No time slots available with the filter.”
+      // Quiet empty results (server can send message + empty list)
       if (Array.isArray(data?.time_slots?.data) && data.time_slots.data.length === 0) {
         return ok({ slots: [], table: data?.time_table || null })
       }
@@ -38,7 +38,7 @@ export async function getAllTimeSlots(params = null) {
       return ok({ slots: rows, table: tableMeta })
     }
 
-    // Unfiltered pagination
+    // Unfiltered pagination (fallback)
     const first = await getAllTimeSlotsPage(1)
     const p = first.data?.time_slots || {}
     const rows = Array.isArray(p.data) ? p.data : []
@@ -95,23 +95,30 @@ export async function listTimeTablesFiltered({ group_id = null, semester_id = nu
 
     let res = await api.get(url, { params })
     let j = res.data
-    items.push(...((j?.time_tables?.data || []).map(t => ({
+
+    // Normalize “No time tables found …” to empty list
+    const pageItems = Array.isArray(j?.time_tables?.data) ? j.time_tables.data : []
+    items.push(...pageItems.map(t => ({
       id: t.id, name: t.name, description: t.description || '', group_id: t.group_id ?? null
-    })) ))
+    })))
     let next = j?.time_tables?.next_page_url || null
 
     while (next && guard < 50) {
       res = await api.get(next)
       j = res.data
-      items.push(...((j?.time_tables?.data || []).map(t => ({
+      const page = Array.isArray(j?.time_tables?.data) ? j.time_tables.data : []
+      items.push(...page.map(t => ({
         id: t.id, name: t.name, description: t.description || '', group_id: t.group_id ?? null
-      })) ))
+      })))
       next = j?.time_tables?.next_page_url || null
       guard++
     }
 
     return ok(items)
-  } catch (error) { return fail(nx(error)) }
+  } catch (error) {
+    if (/no time tables found/i.test(error?.response?.data?.message || '')) return ok([])
+    return fail(nx(error))
+  }
 }
 
 export async function createTimeTable({ name, description, group_id }) {
