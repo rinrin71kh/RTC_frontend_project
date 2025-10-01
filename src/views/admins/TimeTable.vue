@@ -1,5 +1,6 @@
+<!-- @/pages/TimeTable.vue -->
 <script setup>
-import { ref, computed, onMounted, nextTick, watch } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
 import VueCal from 'vue-cal'
 import 'vue-cal/dist/vuecal.css'
 import { showNotification } from '@/lib/notifications'
@@ -19,11 +20,17 @@ const allEvents = ref([])
 const loading = ref(false)
 const error = ref(null)
 
+/* vue-cal ref to force the view */
+const cal = ref(null)
+
 /* keep current view’s week (Mon 00:00) */
 const currentWeekStart = ref(startOfWeek(new Date()))
 const initialDate = ref(new Date())
 
-/* ----- Default grid: 05:00 → 17:00, widen only if needed ----- */
+/* keep focus after any reload (edits/clone/creates) */
+const desiredFocusDate = ref(null)
+
+/* -------- grid: 05:00 → 17:00, widen only if needed -------- */
 const BASE_FROM = 5 * 60
 const BASE_TO   = 17 * 60
 const timeFromM = ref(BASE_FROM)
@@ -52,9 +59,16 @@ const filterGroupId = ref(null)
 const staffOptions = ref([])
 const roomOptions  = ref([])
 
-/* selected time table (internal; no dropdown) */
+/* resolved time table (internal; no dropdown) */
 const selectedTimeTableId = ref(null)
 const programmaticTTChange = ref(false)
+
+/* no-table banner/disable state */
+const tableState = reactive({
+  noTableForCriteria: false,
+  canCreate: false,
+  reason: '' // 'filters-incomplete' | 'no-group-available' | 'create-failed' | 'api'
+})
 
 const MIN_MIN = 50
 const EXTRA_HOURS_AFTER_LAST = 2
@@ -116,6 +130,60 @@ function buildEventsFromSlots(slots){
   })
 }
 
+/* utilities: weeks */
+function startOfWeek(d){ const dt=new Date(d); const day=dt.getDay(); const diff=(day+6)%7; dt.setDate(dt.getDate()-diff); dt.setHours(0,0,0,0); return dt }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x }
+function isoWeekStart(year, week){
+  const simple = new Date(year, 0, 1 + (week-1)*7)
+  const dow = simple.getDay() || 7
+  const monday = new Date(simple)
+  monday.setDate(simple.getDate() - (dow-1))
+  monday.setHours(0,0,0,0)
+  return monday
+}
+
+/* -------- local mutation helpers (no full reload after CRUD) -------- */
+function replaceEventLocal(ev) {
+  const i = allEvents.value.findIndex(e => String(e.id) === String(ev.id))
+  if (i >= 0) allEvents.value[i] = ev
+  else allEvents.value.push(ev)
+}
+function removeEventLocal(id) {
+  allEvents.value = allEvents.value.filter(e => String(e.id) !== String(id))
+}
+
+/* hard jump to a specific week */
+async function jumpTo(dateLike){
+  const d = startOfWeek(dateLike)
+  initialDate.value = new Date(d)
+  currentWeekStart.value = new Date(d)
+  await nextTick()
+  // Force the vue-cal view to the right week.
+  try { cal.value?.switchView?.('week', new Date(d)) } catch {}
+  await forceLayout()
+}
+
+/* After local change, keep focus if desiredFocusDate is set */
+async function refreshLayoutKeepFocus() {
+  if (desiredFocusDate.value) {
+    const d = new Date(desiredFocusDate.value)
+    desiredFocusDate.value = null
+    await jumpTo(d)
+  } else {
+    await forceLayout()
+  }
+}
+function eventsFromCreateResponse(data) {
+  const rows =
+    (Array.isArray(data?.time_slots) && data.time_slots) ||
+    (Array.isArray(data?.slots) && data.slots) ||
+    (Array.isArray(data?.data) && data.data) ||
+    (Array.isArray(data?.created) && data.created) ||
+    (Array.isArray(data?.time_slot?.data) && data.time_slot.data) ||
+    []
+  return buildEventsFromSlots(rows)
+}
+
 /* ------------------------------- data loaders ------------------------------ */
 async function loadRefLists() {
   const [staffRes, roomRes, progRes, groupRes] = await Promise.all([
@@ -126,41 +194,104 @@ async function loadRefLists() {
   programOptions.value = progRes.success ? progRes.data : []
   allGroupOptions.value = groupRes.success ? groupRes.data : []
 
-  // year options
   const nowY = new Date().getFullYear()
   yearOptions.value = [nowY-1, nowY, nowY+1, nowY+2]
   if (!yearLabel.value) yearLabel.value = nowY
 }
 
+/* resolve timetable or set disable state */
 async function refreshTimeTables(){
+  tableState.noTableForCriteria = false
+  tableState.canCreate = false
+  tableState.reason = ''
+
   const res = await listTimeTablesFiltered({
-    group_id: filterGroupId.value ?? undefined,
-    semester_id: filterSemesterId.value ?? undefined
+    group_id: filterGroupId.value ?? null,
+    semester_id: filterSemesterId.value ?? null
   })
+
   if (res.success && res.data.length){
     programmaticTTChange.value = true
     selectedTimeTableId.value = res.data[0].id
     programmaticTTChange.value = false
-  } else {
-    selectedTimeTableId.value = null
+    return
   }
+
+  const noneFound = (res.success && !res.data.length) ||
+    (!res.success && /no time tables found/i.test(res.error?.message || ''))
+
+  if (!noneFound){
+    selectedTimeTableId.value = null
+    tableState.noTableForCriteria = true
+    tableState.reason = 'api'
+    return
+  }
+
+  tableState.noTableForCriteria = true
+
+  const groupsExist = groupOptions.value.length > 0
+  const haveGroupSelected = filterGroupId.value != null
+
+  if (!selectedProgramId.value || !filterSemesterId.value){
+    selectedTimeTableId.value = null
+    tableState.reason = 'filters-incomplete'
+    return
+  }
+
+  if (!groupsExist){
+    selectedTimeTableId.value = null
+    tableState.reason = 'no-group-available'
+    return
+  }
+
+  if (haveGroupSelected){
+    const gName = (groupOptions.value.find(g => g.id === filterGroupId.value)?.name) || 'Group'
+    const sName = (semesterOptions.value.find(s => s.id === filterSemesterId.value)?.name) || 'Semester'
+    const pName = (programOptions.value.find(p => p.id === selectedProgramId.value)?.name) || 'Program'
+
+    const name = `Time Table • ${gName}`
+    const desc = `Auto-created for ${pName} / ${sName}`
+
+    const created = await apiCreateTimeTable({ name, description: desc, group_id: Number(filterGroupId.value) })
+
+    if (created.success){
+      const after = await listTimeTablesFiltered({
+        group_id: filterGroupId.value, semester_id: filterSemesterId.value
+      })
+      if (after.success && after.data.length){
+        programmaticTTChange.value = true
+        selectedTimeTableId.value = after.data[0].id
+        programmaticTTChange.value = false
+        showNotification('No timetable found — created an empty one for you.', 'success')
+        return
+      }
+    }
+
+    selectedTimeTableId.value = null
+    tableState.reason = 'create-failed'
+    tableState.canCreate = true
+    return
+  }
+
+  selectedTimeTableId.value = null
+  tableState.reason = 'filters-incomplete'
 }
 
-/* Selected week’s events only (for banner/clone) */
-function startOfWeek(d){ const dt=new Date(d); const day=dt.getDay(); const diff=(day+6)%7; dt.setDate(dt.getDate()-diff); dt.setHours(0,0,0,0); return dt }
-function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x }
+/* Selected week’s events only */
 function eventsInWeek(events, weekStart){
   const weekEnd = addDays(weekStart, 7)
   return events.filter(e => e.timeTableId === selectedTimeTableId.value && e.start >= weekStart && e.start < weekEnd)
 }
 const filteredEvents = computed(() => allEvents.value.filter(e => e.timeTableId === selectedTimeTableId.value))
 const weekEvents = computed(() => eventsInWeek(filteredEvents.value, currentWeekStart.value))
-const weekIsEmpty = computed(() => selectedTimeTableId.value != null && weekEvents.value.length === 0)
+const weekIsEmpty = computed(() => !!selectedTimeTableId.value && weekEvents.value.length === 0)
 
-/* Are all 3 filters chosen? (Program + Semester + Group) */
+/* filters complete? */
 const filtersActive = computed(() =>
   selectedProgramId.value != null && filterSemesterId.value != null && filterGroupId.value != null
 )
+/* calendar enabled when we have a resolved table id */
+const calendarEnabled = computed(() => !!selectedTimeTableId.value)
 
 /* ----------------------------- filter interactions ----------------------------- */
 watch(selectedProgramId, async (pid) => {
@@ -186,13 +317,32 @@ watch(filterGroupId, async () => {
   await maybeFetchWithFilters()
 })
 
-watch([filteredEvents], async () => {
-  const evts = filteredEvents.value
+/* Keep the week stable:
+   - If desiredFocusDate is set => jump there.
+   - Else, if current week still exists (even empty), DON'T jump to earliest event.
+   - Only choose earliest event on first load / when there’s no current context. */
+watch(filteredEvents, async (evts) => {
+  if (desiredFocusDate.value){
+    const d = new Date(desiredFocusDate.value)
+    desiredFocusDate.value = null
+    await jumpTo(d)
+    widenCalendarWindow(evts)
+    return
+  }
+
+  // If we already have a current week, keep it (even if it becomes empty after delete).
+  if (currentWeekStart.value instanceof Date) {
+    widenCalendarWindow(evts)
+    // Do not auto-change week here.
+    await forceLayout()
+    return
+  }
+
+  // Fallback (first load without context): pick earliest event if any, else today.
   const first = evts.slice().sort((a,b)=>+a.start - +b.start)[0]
-  initialDate.value = first ? new Date(first.start) : new Date()
-  currentWeekStart.value = startOfWeek(initialDate.value)
+  const d = first ? new Date(first.start) : new Date()
+  await jumpTo(d)
   widenCalendarWindow(evts)
-  await forceLayout()
 })
 
 function onViewChange({ startDate }){
@@ -202,8 +352,7 @@ function onViewChange({ startDate }){
 
 /* ----------------------------- server-side filter ---------------------------- */
 async function maybeFetchWithFilters(){
-  // Only when all three filters chosen
-  if (!filtersActive.value) { allEvents.value = []; return }
+  if (!filtersActive.value || !calendarEnabled.value) { allEvents.value = []; return }
 
   try{
     loading.value = true
@@ -227,16 +376,13 @@ async function maybeFetchWithFilters(){
       programmaticTTChange.value = false
     }
 
-    const evts = filteredEvents.value
-    const first = evts.slice().sort((a,b)=>+a.start - +b.start)[0]
-    initialDate.value = first ? new Date(first.start) : new Date()
-    currentWeekStart.value = startOfWeek(initialDate.value)
-    widenCalendarWindow(evts)
-    await forceLayout()
+    // Keep current week unless a specific focus is requested.
+    await refreshLayoutKeepFocus()
+    widenCalendarWindow(filteredEvents.value)
   }catch(e){
-    // If server says “No time slots available…”, we still want a quiet empty calendar.
     if (String(e?.message || '').toLowerCase().includes('no time slots available')) {
       allEvents.value = []
+      await refreshLayoutKeepFocus()
       return
     }
     showNotification(e?.message || 'Failed to load time slots', 'error')
@@ -252,8 +398,7 @@ async function loadAllSlotsUnfiltered(){
     if (!slotRes.success) throw slotRes.error
     const { slots } = slotRes.data || {}
     allEvents.value = buildEventsFromSlots(slots || [])
-  }catch(e){
-    // Unfiltered is only used when no filters selected; errors here shouldn’t be noisy either.
+  }catch{
     allEvents.value = []
   }finally{
     loading.value = false
@@ -340,28 +485,41 @@ async function saveEditor(){
   if (!draft.value.roomId){ formError.value = 'Please choose a room.'; return }
   if (draft.value.end <= draft.value.start){ formError.value = 'End time must be after start time.'; return }
 
-  const sameDay = (a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()
-  const overlaps = (as,ae,bs,be)=> as<be && bs<ae
-  const hit = filteredEvents.value.find(ev =>
-    ev.id !== (isEditing.value ? editingSlotId.value : undefined) &&
-    ev.roomId === draft.value.roomId &&
-    sameDay(ev.start, draft.value.start) &&
-    overlaps(ev.start, ev.end, draft.value.start, draft.value.end)
-  )
-  if (hit){ formError.value = `Conflicts with "${hit.title}" in ${hit.roomName}.`; return }
+  // stay on the week being edited/created
+  desiredFocusDate.value = startOfWeek(draft.value.start)
 
   try{
     if (isEditing.value && editingSlotId.value!=null){
       const res = await updateSlotOnServer(editingSlotId.value, draft.value)
       if (!res.success) throw res.error
+
+      replaceEventLocal({
+        ...(allEvents.value.find(e => String(e.id)===String(editingSlotId.value)) || {}),
+        ...draft.value,
+        id: editingSlotId.value,
+        timeTableId: selectedTimeTableId.value
+      })
       showNotification('Time slot updated.', 'success')
     }else{
       const res = await createSlotOnServer(selectedTimeTableId.value, draft.value)
       if (!res.success) throw res.error
+
+      const created = eventsFromCreateResponse(res.data)
+      if (created.length){
+        created.forEach(ev => replaceEventLocal({ ...ev, timeTableId: ev.timeTableId ?? selectedTimeTableId.value }))
+      }else{
+        replaceEventLocal({
+          ...draft.value,
+          id: `tmp-${Date.now()}`,
+          timeTableId: selectedTimeTableId.value
+        })
+      }
       showNotification('Time slot created.', 'success')
     }
-    showEditor.value = false; draft.value = null
-    await load()
+
+    showEditor.value = false
+    draft.value = null
+    await refreshLayoutKeepFocus()
   }catch(e){
     const msg = e?.message || (isEditing.value ? 'Failed to update time slot' : 'Failed to create time slot')
     formError.value = msg; showNotification(msg, 'error')
@@ -372,42 +530,53 @@ function cancelEditor(){ showEditor.value = false; draft.value = null; formError
 async function onEventChange(payload){
   const ev = payload?.event ?? payload
   const slotId = Number(ev?.id)
-  if (!slotId || Number.isNaN(slotId)){ await load(); return false }
-  const stored = allEvents.value.find(e => String(e.id) === String(slotId))
-  const updated = { ...(stored || ev), id: slotId, start:new Date(ev.start), end:ensureMinDuration(new Date(ev.start), new Date(ev.end)) }
+  if (!slotId || Number.isNaN(slotId)){
+    showNotification('Cannot update: missing slot id from server yet.', 'error')
+    return false
+  }
+
+  const updated = {
+    ...(allEvents.value.find(e => String(e.id) === String(slotId)) || {}),
+    ...ev,
+    id: slotId,
+    start:new Date(ev.start),
+    end:ensureMinDuration(new Date(ev.start), new Date(ev.end)),
+    timeTableId: selectedTimeTableId.value
+  }
+
+  desiredFocusDate.value = startOfWeek(updated.start)
+
   try{
     const res = await updateSlotOnServer(slotId, updated)
     if (!res.success) throw res.error
+
+    replaceEventLocal(updated)
     showNotification('Time slot updated.', 'success')
-    await load(); return true
+    await refreshLayoutKeepFocus()
+    return true
   }catch(e){
     showNotification(e?.message || 'Failed to update time slot', 'error')
-    await load(); return false
+    return false
   }
 }
 async function onEventDelete(ev){
   if (!selectedTimeTableId.value) return false
+  // keep focus on the current week even if it becomes empty
+  desiredFocusDate.value = new Date(currentWeekStart.value)
   try{
     const res = await deleteSlotOnServer(selectedTimeTableId.value, Number(ev.id))
     if (!res.success) throw res.error
+    removeEventLocal(ev.id)
     showNotification('Time slot deleted.', 'success')
-    await load(); return true
+    await refreshLayoutKeepFocus()
+    return true
   }catch(e){
     showNotification(e?.message || 'Failed to delete time slot', 'error')
     return false
   }
 }
 
-/* --------------------------- clone week when empty --------------------------- */
-function isoWeekStart(year, week){
-  const simple = new Date(year, 0, 1 + (week-1)*7)
-  const dow = simple.getDay() || 7
-  const monday = new Date(simple)
-  monday.setDate(simple.getDate() - (dow-1))
-  monday.setHours(0,0,0,0)
-  return monday
-}
-
+/* --------------------------- clone when empty --------------------------- */
 const customCloneYear = ref(new Date().getFullYear())
 const customCloneWeek = ref(1)
 
@@ -424,9 +593,12 @@ async function cloneFromWeek(sourceWeekStart){
     for (const ev of src){
       const s = new Date(ev.start); const e = new Date(ev.end)
       s.setDate(s.getDate() + deltaDays); e.setDate(e.getDate() + deltaDays)
-
       const res = await createSlotOnServer(selectedTimeTableId.value, { ...ev, start:s, end:e })
       if (res.success) {
+        const newEvents = eventsFromCreateResponse(res.data)
+        if (newEvents.length){
+          newEvents.forEach(ne => replaceEventLocal({ ...ne, timeTableId: ne.timeTableId ?? selectedTimeTableId.value }))
+        }
         created++
       } else if (res.error?.status === 422 && /time conflict/i.test(res.error?.message || '')) {
         conflicts++
@@ -435,17 +607,14 @@ async function cloneFromWeek(sourceWeekStart){
       }
     }
 
-    if (created && !conflicts && !failed) {
-      showNotification(`Cloned ${created} slot(s).`, 'success')
-    } else {
-      const parts = []
-      if (created) parts.push(`${created} created`)
-      if (conflicts) parts.push(`${conflicts} skipped (conflicts)`)
-      if (failed) parts.push(`${failed} failed`)
-      showNotification(parts.join(', ') + '.', conflicts || failed ? 'warning' : 'success')
-    }
+    const parts = []
+    if (created) parts.push(`${created} created`)
+    if (conflicts) parts.push(`${conflicts} skipped (conflicts)`)
+    if (failed) parts.push(`${failed} failed`)
+    showNotification(parts.join(', ') || 'Nothing cloned.', conflicts || failed ? 'warning' : 'success')
 
-    await load()
+    desiredFocusDate.value = new Date(currentWeekStart.value)
+    await refreshLayoutKeepFocus()
   } finally {
     loading.value = false
   }
@@ -461,13 +630,12 @@ const newTableDesc = ref('Time table for selected group.')
 async function createTimeTableUI(name, description, groupId){ return await apiCreateTimeTable({ name, description, group_id: groupId }) }
 async function deleteTimeTableUI(tableId){ return await apiDeleteTimeTable(tableId) }
 async function doCreateTable(){
-  if (!newTableName.value.trim() || filterGroupId.value == null){
-    showNotification('Name and Group are required.', 'error'); return
-  }
+  if (!filterGroupId.value){ showNotification('Pick a group first.', 'error'); return }
   const res = await createTimeTableUI(newTableName.value.trim(), newTableDesc.value.trim(), Number(filterGroupId.value))
   if (!res.success){ showNotification(res.error?.message || 'Failed to create time table', 'error'); return }
   showCreateTable.value = false
   await refreshTimeTables()
+  await maybeFetchWithFilters()
   showNotification('Time table created.', 'success')
 }
 async function doDeleteTable(){
@@ -476,6 +644,7 @@ async function doDeleteTable(){
   const res = await deleteTimeTableUI(id)
   if (!res.success){ showNotification(res.error?.message || 'Failed to delete time table', 'error'); return }
   await refreshTimeTables()
+  await maybeFetchWithFilters()
   showNotification('Time table deleted.', 'success')
 }
 
@@ -484,33 +653,25 @@ async function load(){
   loading.value = true; error.value = null
   try{
     await loadRefLists()
+    await refreshTimeTables()
 
-    // If filters are not chosen yet, show an empty calendar quietly.
-    if (!filtersActive.value) {
+    if (!calendarEnabled.value){
       allEvents.value = []
       return
     }
 
-    await refreshTimeTables()
     await maybeFetchWithFilters()
 
-    const evts = filteredEvents.value
-    const first = evts.slice().sort((a,b)=>+a.start - +b.start)[0]
-    initialDate.value = first ? new Date(first.start) : new Date()
-    currentWeekStart.value = startOfWeek(initialDate.value)
-    widenCalendarWindow(evts)
-    await forceLayout()
+    // Keep whichever week we already computed (today by default)
+    await jumpTo(currentWeekStart.value)
+    widenCalendarWindow(filteredEvents.value)
   }catch(e){
     error.value = e?.message || 'Failed to load'
     allEvents.value = []
   }finally{ loading.value = false }
 }
 
-onMounted(async () => {
-  await load()
-  // If absolutely nothing selected, optionally preload unfiltered events:
-  // await loadAllSlotsUnfiltered()  // <- keep commented to respect “empty table” preference
-})
+onMounted(load)
 </script>
 
 <template>
@@ -523,7 +684,7 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- Filters: Year -> Program -> Semester -> Group (no time-table dropdown) -->
+    <!-- Filters -->
     <div class="flex flex-wrap gap-3 items-center">
       <select v-model="yearLabel" class="pill-select" :disabled="loading">
         <option :value="null" disabled>Year</option>
@@ -553,8 +714,31 @@ onMounted(async () => {
 
     <div v-if="error" class="text-red-600 text-sm">{{ error }}</div>
 
+    <!-- No-table / disabled calendar banner -->
+    <div v-if="!calendarEnabled" class="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-800">
+      <template v-if="tableState.reason === 'filters-incomplete'">
+        <b>Select Program → Semester → Group</b> to view or create a timetable.
+      </template>
+      <template v-else-if="tableState.reason === 'no-group-available'">
+        <b>No groups available</b> for the selected Program/Semester. Please create a group first, then create a timetable.
+      </template>
+      <template v-else-if="tableState.reason === 'create-failed' || tableState.noTableForCriteria">
+        No time table found for this selection.
+        <button
+          v-if="tableState.canCreate"
+          class="ml-2 inline-flex items-center px-3 py-1.5 rounded bg-blue-600 text-white"
+          @click="showCreateTable = true"
+        >
+          Create one
+        </button>
+      </template>
+      <template v-else>
+        No timetable available.
+      </template>
+    </div>
+
     <!-- Empty-week clone banner -->
-    <div v-if="weekIsEmpty" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 flex flex-wrap items-center gap-3">
+    <div v-if="calendarEnabled && weekIsEmpty" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 flex flex-wrap items-center gap-3">
       <span>No events this week.</span>
       <button class="px-3 py-1.5 rounded bg-amber-600 text-white" @click="cloneFromLastWeek">Clone from last week</button>
       <div class="flex items-center gap-2">
@@ -566,7 +750,10 @@ onMounted(async () => {
       </div>
     </div>
 
+    <!-- Calendar -->
     <vue-cal
+      v-if="calendarEnabled"
+      ref="cal"
       class="timetable-cal"
       default-view="week"
       :selected-date="initialDate"
@@ -604,7 +791,7 @@ onMounted(async () => {
       </template>
     </vue-cal>
 
-    <div v-if="!loading && filtersActive && !filteredEvents.length" class="text-sm text-gray-500">
+    <div v-if="calendarEnabled && !loading && !filteredEvents.length" class="text-sm text-gray-500">
       No time slots for this selection yet — double-click a cell to create one, or use the clone banner above.
     </div>
 
@@ -632,44 +819,6 @@ onMounted(async () => {
         <div class="flex justify-end gap-2">
           <button class="px-3 py-2 rounded border" @click="showCreateTable=false">Cancel</button>
           <button class="px-3 py-2 rounded bg-blue-600 text-white" @click="doCreateTable">Create</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Create/Edit slot dialog -->
-    <div v-if="showEditor" class="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-      <div class="bg-white rounded-lg shadow-lg p-5 w-full max-w-xl space-y-4">
-        <div class="text-xl font-semibold">{{ isEditing ? 'Edit' : 'Create' }} Time Slot</div>
-        <div class="text-gray-700">Day: <b>{{ draftDayLabel }}</b></div>
-
-        <div class="grid grid-cols-2 gap-4">
-          <div><label class="block text-sm mb-1">Start</label><input v-model="draftStart" type="time" class="border rounded px-3 py-2 w-full"></div>
-          <div><label class="block text-sm mb-1">End</label><input v-model="draftEnd" type="time" class="border rounded px-3 py-2 w-full"></div>
-        </div>
-
-        <div><label class="block text-sm mb-1">Teacher</label>
-          <select v-model="draftTeacherId" class="border rounded px-3 py-2 w-full">
-            <option value="">(none)</option>
-            <option v-for="t in staffOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
-          </select>
-        </div>
-
-        <div><label class="block text-sm mb-1">Room <span class="text-gray-500">(required)</span></label>
-          <select v-model="draftRoomId" class="border rounded px-3 py-2 w-full">
-            <option value="">(none)</option>
-            <option v-for="r in roomOptions" :key="r.id" :value="r.id">{{ r.name }}</option>
-          </select>
-        </div>
-
-        <div><label class="block text-sm mb-1">Remark</label>
-          <input v-model="draftRemark" class="border rounded px-3 py-2 w-full" placeholder="e.g., History - World War II" />
-        </div>
-
-        <div v-if="formError" class="text-red-600 text-sm">{{ formError }}</div>
-
-        <div class="flex justify-end gap-2">
-          <button class="px-3 py-2 rounded border" @click="cancelEditor">Cancel</button>
-          <button class="px-3 py-2 rounded bg-blue-600 text-white" @click="saveEditor">{{ isEditing ? 'Save' : 'Create' }}</button>
         </div>
       </div>
     </div>
