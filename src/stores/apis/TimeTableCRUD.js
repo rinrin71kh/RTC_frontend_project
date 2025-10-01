@@ -1,42 +1,44 @@
 // @/stores/apis/TimeTableCRUD.js
 import api from './axios.js'
 
-// ------------ result helpers ------------
+/* ------------------------------ helpers ------------------------------ */
 const ok   = (data) => ({ success: true, data })
 const fail = (error) => ({ success: false, error })
 
-// Normalize Axios errors so UI can always show API messages (e.g., 404)
 function nx(err) {
   const res = err?.response
   const status = res?.status ?? null
   const data = res?.data
-  const apiMsg =
-    (data && (data.message || data.error || data.msg)) ||
-    null
+  const apiMsg = (data && (data.message || data.error || data.msg)) || null
   const axiosMsg = err?.message || 'Request failed'
   const msg = apiMsg || (status ? `HTTP ${status}: ${axiosMsg}` : axiosMsg)
   const url = (res?.config || err?.config)?.url || null
   return { status, message: msg, data, url }
 }
 
-/* -------------------------------------------------------------------------- */
-/*                                   Slots                                    */
-/* -------------------------------------------------------------------------- */
+/* -------------------------------- Slots ----------------------------------- */
 
-async function getAllTimeSlotsPage(page = 1) {
-  return api.get(`/time_table/get_all_time_slots`, { params: { page } })
+async function getAllTimeSlotsPage(page = 1, params = {}) {
+  return api.get(`/time_table/get_all_time_slots`, { params: { page, ...params } })
 }
 
 export async function getAllTimeSlots(params = null) {
   try {
     if (params && Object.keys(params).length) {
       const { data } = await api.get(`/time_table/get_all_time_slots`, { params })
+
+      // Quiet empty results (server can send message + empty list)
+      if (Array.isArray(data?.time_slots?.data) && data.time_slots.data.length === 0) {
+        return ok({ slots: [], table: data?.time_table || null })
+      }
+
       const container = data?.time_slots || {}
       const rows = Array.isArray(container.data) ? container.data : []
       const tableMeta = data?.time_table || data?.table_table || null
       return ok({ slots: rows, table: tableMeta })
     }
 
+    // Unfiltered pagination (fallback)
     const first = await getAllTimeSlotsPage(1)
     const p = first.data?.time_slots || {}
     const rows = Array.isArray(p.data) ? p.data : []
@@ -79,9 +81,7 @@ export async function removeSlots(timeTableId, slotIds) {
   } catch (error) { return fail(nx(error)) }
 }
 
-/* -------------------------------------------------------------------------- */
-/*                         Time-table list (dropdown)                          */
-/* -------------------------------------------------------------------------- */
+/* ------------------------------ Time-tables -------------------------------- */
 
 export async function listTimeTablesFiltered({ group_id = null, semester_id = null } = {}) {
   try {
@@ -95,23 +95,30 @@ export async function listTimeTablesFiltered({ group_id = null, semester_id = nu
 
     let res = await api.get(url, { params })
     let j = res.data
-    items.push(...((j?.time_tables?.data || []).map(t => ({
+
+    // Normalize “No time tables found …” to empty list
+    const pageItems = Array.isArray(j?.time_tables?.data) ? j.time_tables.data : []
+    items.push(...pageItems.map(t => ({
       id: t.id, name: t.name, description: t.description || '', group_id: t.group_id ?? null
-    }))))
+    })))
     let next = j?.time_tables?.next_page_url || null
 
     while (next && guard < 50) {
       res = await api.get(next)
       j = res.data
-      items.push(...((j?.time_tables?.data || []).map(t => ({
+      const page = Array.isArray(j?.time_tables?.data) ? j.time_tables.data : []
+      items.push(...page.map(t => ({
         id: t.id, name: t.name, description: t.description || '', group_id: t.group_id ?? null
-      }))))
+      })))
       next = j?.time_tables?.next_page_url || null
       guard++
     }
 
     return ok(items)
-  } catch (error) { return fail(nx(error)) }
+  } catch (error) {
+    if (/no time tables found/i.test(error?.response?.data?.message || '')) return ok([])
+    return fail(nx(error))
+  }
 }
 
 export async function createTimeTable({ name, description, group_id }) {
@@ -128,16 +135,31 @@ export async function deleteTimeTable(tableId) {
   } catch (error) { return fail(nx(error)) }
 }
 
-/* -------------------------------------------------------------------------- */
-/*                        Reference lists (filters & editor)                   */
-/* -------------------------------------------------------------------------- */
+/* --------------------------- Reference lists ------------------------------- */
 
-export async function listDepartments() {
+export async function listPrograms() {
   try {
-    const { data } = await api.get(`/managements/get_all_department`)
-    const list = Array.isArray(data?.all_department) ? data.all_department : []
-    return ok(list.map(d => ({
-      id: d.id, name: d.department_name, description: d.description || ''
+    const { data } = await api.get(`/managements/get_all_program`)
+    const list = Array.isArray(data?.programs) ? data.programs : []
+    return ok(list.map(p => ({
+      id: p.id,
+      name: p.program_name,
+      department_id: p.department_id ?? null
+    })))
+  } catch (error) { return fail(nx(error)) }
+}
+
+export async function listSemestersByProgram(programId) {
+  try {
+    const { data } = await api.get(`/managements/get_semesters_by_program/${programId}`)
+    const list = Array.isArray(data?.semesters) ? data.semesters : []
+    return ok(list.map(s => ({
+      id: s.id,
+      name: s.semester_key || `Semester ${s.semester_number}`,
+      number: s.semester_number,
+      program_id: s.program_id ?? null,
+      academic_year_id: s.academic_year_id ?? null,
+      year_label: s.academic_year?.year_label ?? null,
     })))
   } catch (error) { return fail(nx(error)) }
 }
@@ -156,36 +178,8 @@ export async function listGroups() {
   } catch (error) { return fail(nx(error)) }
 }
 
-export async function listSemesters() {
-  try {
-    const { data } = await api.get(`/managements/get_all_semesters`)
-    const list = Array.isArray(data?.semesters?.data) ? data.semesters.data : []
-    return ok(list.map(s => ({
-      id: s.id,
-      name: s.semester_key || `Semester ${s.semester_number}`,
-      number: s.semester_number,
-      program_id: s.program_id ?? null,
-      academic_year_id: s.academic_year_id ?? null,
-      year_label: s.academic_year?.year_label ?? null,
-    })))
-  } catch (error) { return fail(nx(error)) }
-}
-
-export async function listPrograms() {
-  try {
-    const { data } = await api.get(`/managements/get_all_program`)
-    const list = Array.isArray(data?.programs) ? data.programs : []
-    return ok(list.map(p => ({
-      id: p.id,
-      name: p.program_name,
-      department_id: p.department_id ?? null
-    })))
-  } catch (error) { return fail(nx(error)) }
-}
-
 export async function listStaff() {
   try {
-    // Keep using users endpoint; filter strictly for role name 'Teacher' and role_key 'Staff'
     const { data } = await api.get(`/users/get_all_users`, { params: { role: 'Staff' } })
     const list = Array.isArray(data?.users?.data) ? data.users.data : []
     const staff = list
@@ -206,9 +200,7 @@ export async function listRooms() {
   } catch (error) { return fail(nx(error)) }
 }
 
-/* -------------------------------------------------------------------------- */
-/*                              Utilities (payload)                           */
-/* -------------------------------------------------------------------------- */
+/* ------------------------------- Utilities -------------------------------- */
 
 export function eventToSlot(ev, subjectId = 1) {
   const sH = String(ev.start.getHours()).padStart(2,'0')

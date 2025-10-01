@@ -282,12 +282,12 @@
                     <label class="block text-sm text-gray-600 mb-1">Department <span class="text-red-500">*</span></label>
                     <div class="relative">
                       <select
-                        v-model="form.department_id"
+                        v-model.number="form.department_id"
                         class="w-full rounded-md border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         @change="onDepartmentChange"
                       >
                         <option value="">Select Department</option>
-                        <option v-for="d in deptOptions" :key="d.value" :value="String(d.value)">
+                        <option v-for="d in availableDepartments" :key="d.value" :value="d.value">
                           {{ d.label }}
                         </option>
                       </select>
@@ -376,7 +376,8 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { X, ChevronDown, Info, User } from "lucide-vue-next";
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
 import { useFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
-import { normalizeDateToYMD } from "@/stores/global/normalizedDate.js"; // ✅ use same normalizer as Teacher
+import { normalizeDateToYMD } from "@/stores/global/normalizedDate.js";
+import { HeadOfDepartmentCRUD } from "@/stores/apis/HeadOfDepartmentCRUD.js";
 
 // Props
 const props = defineProps({
@@ -407,19 +408,46 @@ const deptOptions = computed(() => {
     // normalize external composable too
     return departmentOptions.value.map(o => ({
       label: o.label ?? o.name ?? String(o.value ?? o.id ?? ''),
-      value: String(o.value ?? o.id ?? ''),
+      value: Number(o.value ?? o.id ?? 0),
     }));
   }
   return (props.departments || []).map(d => ({
     label: d.department_name || d.name,
-    value: String(d.id),               // ← make it a string
+    value: Number(d.id),               // ← make it a number
   }));
 });
 
+// IDs of departments that already have a head (excluding the one we're editing)
+const takenDepartmentIds = computed(() => {
+  const currentUserId = props.hod?.user_id ?? props.hod?.id ?? null;
+  const set = new Set(
+    (hods.value || [])
+      .filter(h => (h.user_id ?? h.id) !== currentUserId) // exclude current HOD
+      .map(h => h.head_department?.id ?? h.department_id)
+      .filter(id => id != null)
+      .map(Number)
+  );
+  return set;
+});
+
+// Final list for dropdown: all departments minus "taken", but always include current
+const availableDepartments = computed(() => {
+  const curId = Number(form.value.department_id || NaN);
+  return (deptOptions.value || []).filter(d => {
+    if (Number(d.value) === curId) return true; // keep current selection visible
+    return !takenDepartmentIds.value.has(Number(d.value));
+  });
+});
+
+
 function onDepartmentChange() {
-  const idStr = form.value.department_id;
-  const idNum = idStr ? Number(idStr) : '';
-  setDepartment(idNum);
+  const deptId = form.value.department_id;
+  console.log('🏢 Department changed:', { 
+    deptId, 
+    type: typeof deptId,
+    formDepartmentId: form.value.department_id 
+  });
+  setDepartment(deptId);
 }
 
 // Provinces
@@ -450,7 +478,7 @@ const blank = () => ({
   start_year: "",
   end_year: "",
   department: "",
-  department_id: "",
+  department_id: null,
   position: "",
   experience_years: 0,
   academic_year: "2024-2025",
@@ -487,6 +515,7 @@ watch(
       h.department_id ??
       h.user_detail?.department_id ??
       h.hod_detail?.department_id ??
+      h.head_department?.id ?? 
       NaN
     );
 
@@ -523,7 +552,7 @@ watch(
       degree: h.degree ?? "",
 
       // department (keep both id & name)
-      department_id: Number.isFinite(depId) ? String(depId) : "",
+      department_id: Number.isFinite(depId) ? depId : null,
       department:
         h.department ||
         h.department_name ||
@@ -548,7 +577,16 @@ watch(
 );
 
 // Ensure departments loaded
-onMounted(() => { loadDepartments?.(); });
+const hods = ref([]); // ✅ NEW
+
+onMounted(async () => {
+  await loadDepartments?.();
+
+  // Load all current HODs to know which departments are already owned
+  const res = await HeadOfDepartmentCRUD.getAllHODs();
+  hods.value = Array.isArray(res?.data) ? res.data : [];
+});
+
 
 // Methods
 const closeModal = () => {
@@ -556,54 +594,39 @@ const closeModal = () => {
 };
 
 const saveChanges = () => {
-  const f = form.value;
-  const full_name = f.khmer_name || f.full_name || f.latin_name || "";
+  const formData = { ...form.value };
 
-  const payload = {
-    id: props.hod?.id ?? props.hod?.user_id,
+  // Ensure we include the original HOD ID for update
+  formData.id = formData.id || props.hod?.id || props.hod?.user_id;
+  formData.user_id = formData.user_id || props.hod?.user_id || props.hod?.id;
 
-    khmer_name: f.khmer_name,
-    latin_name: f.latin_name,
-    full_name,
-    first_name: (f.latin_name || "").split(" ").slice(1).join(" "),
-    last_name:  (f.latin_name || "").split(" ")[0] || "",
+  // keep full_name in sync
+  if (formData.khmer_name) formData.full_name = formData.khmer_name;
+  else if (formData.latin_name) formData.full_name = formData.latin_name;
 
-    gender: toGenderCode(f.gender),
+  // date normalization
+  formData.date_of_birth = normalizeDateToYMD(formData.date_of_birth);
+  formData.join_rtc = normalizeDateToYMD(formData.join_rtc);
 
-    // ✅ send normalized dates (YYYY-MM-DD) like Teacher
-    date_of_birth: normalizeDateToYMD(f.date_of_birth) || null,
-    join_rtc:      normalizeDateToYMD(f.join_rtc) || null,
-    start_year:    normalizeDateToYMD(f.start_year) || null,
-    end_year:      normalizeDateToYMD(f.end_year) || null,
+  // phone alias
+  if (!formData.phone_number && formData.phone) {
+    formData.phone_number = formData.phone;
+  }
 
-    phone_number: f.phone,
-    origin: f.origin || null,
+  // if uploading a file, don't send a data URL in photo_url
+  if (formData.file instanceof File && typeof formData.photo_url === "string" && formData.photo_url.startsWith("data:")) {
+    delete formData.photo_url;
+  }
 
-    place_of_birth: f.place_of_birth || null,
-    current_address: f.current_address || null,
-    permanent_address: f.permanent_address || null,
-    bio: f.bio || null,
+  console.log("EditHODModal submitting:", {
+    id: formData.id,
+    user_id: formData.user_id,
+    department_id: formData.department_id,
+    department_id_type: typeof formData.department_id,
+    department_id_number: Number(formData.department_id),
+  });
 
-    graduate_year: f.graduate_year || null,
-    graduate_from: f.graduate_from || null,
-    degree: f.degree || null,
-
-    department_id: f.department_id ? Number(f.department_id) : null,
-    // department: f.department || null,
-    position: f.position || null,
-    status: f.status || "Active",
-    active: !!f.active,
-
-    // ✅ image behavior like Teacher:
-    // if new file chosen -> send File (CRUD will do multipart)
-    // else send profile_picture (URL string) and DO NOT send base64
-    profile_picture: f.profile_picture || undefined,
-    file: null,
-
-    // do not send: id_card, email
-  };
-
-  emit("save", payload);
+  emit("save", formData);
   closeModal();
 };
 
