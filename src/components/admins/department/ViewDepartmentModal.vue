@@ -1,4 +1,4 @@
-<!-- ViewDepartmentModal.vue (drop-in) -->
+<!-- ViewDepartmentModal.vue (drop-in, filtered HODs) -->
 <template>
   <transition name="fade">
     <div v-if="modelValue" class="fixed inset-0 z-[9999] flex items-center justify-center">
@@ -41,9 +41,16 @@
                 <div>
                   <div class="text-xs text-gray-500">Head of Department</div>
                   <div v-if="!editMode" class="text-sm font-medium text-gray-900">{{ hodResolved }}</div>
-                  <select v-else v-model="form.hodUserId" class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <!-- ✅ use filteredHods and v-model.number -->
+                  <select
+                    v-else
+                    v-model.number="form.hodUserId"
+                    class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
                     <option :value="''">Not Assigned</option>
-                    <option v-for="h in hods" :key="h.value" :value="h.value">{{ h.label }}</option>
+                    <option v-for="h in filteredHods" :key="h.value" :value="h.value">
+                      {{ h.label }}
+                    </option>
                   </select>
                   <p v-if="editMode && unassignWarning" class="text-xs text-amber-600 mt-1">
                     Clearing HOD won’t unassign (no API for unassign).
@@ -99,36 +106,17 @@
                     </td>
                     <td class="px-4 py-2 text-sm">
                       <div class="flex items-center gap-2">
-                        <!-- View -->
-                        <button
-                          class="inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 px-2.5 py-1.5 transition-colors"
-                          title="View"
-                          @click="openViewSubDept(row)"
-                        >
+                        <button class="inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 px-2.5 py-1.5" title="View" @click="openViewSubDept(row)">
                           <Eye class="size-4" />
                         </button>
-
-                        <!-- Edit -->
-                        <button
-                          class="inline-flex items-center justify-center rounded-md border border-blue-200 text-blue-600 hover:bg-blue-50 px-2.5 py-1.5 transition-colors"
-                          title="Edit"
-                          @click="openEditSubDept(row)"
-                        >
+                        <button class="inline-flex items-center justify-center rounded-md border border-blue-200 text-blue-600 hover:bg-blue-50 px-2.5 py-1.5" title="Edit" @click="openEditSubDept(row)">
                           <Pencil class="size-4" />
                         </button>
-
-                        <!-- Delete (inline confirm, no dialog component) -->
-                        <button
-                          type="button"
-                          class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
-                          title="Delete"
-                          @click="askDelete(row)"
-                        >
+                        <button type="button" class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5" title="Delete" @click="askDelete(row)">
                           <Trash2 class="size-4" />
                         </button>
                       </div>
                     </td>
-
                   </tr>
                   <tr v-if="!subDepts.length">
                     <td colspan="5" class="px-4 py-6 text-center text-gray-500 text-sm">No sub-departments found</td>
@@ -186,9 +174,9 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import api from '@/stores/apis/axios'          // ✅ token-aware axios
+import api from '@/stores/apis/axios'
 import CreateSubDepartmentModal from './CreateSubDepartmentModal.vue'
 import { Eye, Pencil, Trash2 } from 'lucide-vue-next'
 
@@ -215,8 +203,43 @@ const dept = computed(() => detail.value ?? props.department ?? null)
 /* Original snapshot for change detection */
 const original = reactive({ name:'', description:'', hodUserId:'' })
 
-/* HOD list for edit dropdown */
-const hods = ref([])
+/* RAW HOD list (from API), plus filtered computed list */
+const rawHeads = ref([]) // [{id, name, head_department|null}, ...]
+const filteredHods = computed(() => {
+  const d = dept.value
+  const depId = d?.id != null ? String(d.id) : ''
+  const currentHeadId =
+    d?.head_of_department?.id != null ? String(d.head_of_department.id)
+    : (d?.department_head_id != null ? String(d.department_head_id) : '')
+
+  const out = []
+  for (const u of rawHeads.value || []) {
+    const free = u && u.head_department === null
+    const isCurrentOfThis =
+      currentHeadId &&
+      String(u?.id) === currentHeadId &&
+      u?.head_department &&
+      String(u.head_department.id) === depId
+
+    if (free || isCurrentOfThis) {
+      out.push({
+        value: Number(u.id),
+        label: isCurrentOfThis ? `${u.name || 'Current Head'} (current)` : (u.name || `User ${u.id}`)
+      })
+    }
+  }
+  // dedupe & sort (current first)
+  const seen = new Set()
+  const uniq = out.filter(o => (seen.has(o.value) ? false : (seen.add(o.value), true)))
+  uniq.sort((a, b) => {
+    const ac = a.label.endsWith('(current)')
+    const bc = b.label.endsWith('(current)')
+    if (ac && !bc) return -1
+    if (!ac && bc) return 1
+    return a.label.localeCompare(b.label)
+  })
+  return uniq
+})
 
 /* Sub-departments list */
 const subDepts = ref([])
@@ -275,7 +298,13 @@ const hodResolved = computed(() => {
 
 /* UI helpers */
 function onClose(){ emit('update:modelValue', false) }
-function enableEdit(){ editMode.value = true; copyIntoForm(dept.value); ensureHodsLoaded(); errors.name = '' }
+function enableEdit(){
+  editMode.value = true
+  copyIntoForm(dept.value)
+  // load and filter heads specifically for this dept
+  loadHeads()
+  errors.name = ''
+}
 function cancelEdit(){ editMode.value = false }
 
 /* Edit form & change detection */
@@ -293,8 +322,8 @@ const unassignWarning = computed(() =>
 
 function copyIntoForm(d){
   const headId =
-    d?.head_of_department?.id ? String(d.head_of_department.id)
-    : (d?.department_head_id != null ? String(d.department_head_id) : '')
+    d?.head_of_department?.id ? Number(d.head_of_department.id)
+    : (d?.department_head_id != null ? Number(d.department_head_id) : '')
 
   form.id          = d?.id ?? null
   form.name        = d?.name ?? ''
@@ -312,10 +341,9 @@ async function saveDepartment(){
   errors.name = form.name ? '' : 'Name is required'
   if (errors.name) return
 
-  // Nothing changed => close and emit current detail so list can still normalize
   if (!changedCore.value && !changedHod.value) {
     editMode.value = false
-    emit('saved', buildEmitPayload(detail.value, hods.value, form.hodUserId))
+    emit('saved', buildEmitPayload(detail.value, filteredHods.value, form.hodUserId))
     return
   }
 
@@ -323,7 +351,6 @@ async function saveDepartment(){
   const warnings = []
 
   try {
-    // 1) Core fields (only if changed)
     if (changedCore.value) {
       try {
         await api.put(`/managements/update_department/${form.id}`, {
@@ -342,7 +369,6 @@ async function saveDepartment(){
       }
     }
 
-    // 2) HOD (only if changed & provided) — unassign not supported
     if (changedHod.value && form.hodUserId) {
       try {
         await api.post(`/managements/assign_head/${form.id}`, { user_id: Number(form.hodUserId) })
@@ -353,13 +379,10 @@ async function saveDepartment(){
 
     if (warnings.length) alert(`Saved with warnings:\n- ${warnings.join('\n- ')}`)
 
-    // Refresh detail to get latest HOD object etc.
     await fetchDepartmentDetail(form.id)
     editMode.value = false
     errors.name = ''
-
-    // Emit payload so listing can patch instantly
-    emit('saved', buildEmitPayload(detail.value, hods.value, form.hodUserId))
+    emit('saved', buildEmitPayload(detail.value, filteredHods.value, form.hodUserId))
   } catch (e) {
     alert(`Save failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`)
   } finally {
@@ -371,7 +394,7 @@ async function saveDepartment(){
 function buildEmitPayload(d, hodOptions, selectedHodId) {
   if (!d) return null
   const fallbackLabel = (() => {
-    const opt = hodOptions.find(h => String(h.value) === String(selectedHodId))
+    const opt = (hodOptions || []).find(h => String(h.value) === String(selectedHodId))
     return opt?.label || (selectedHodId ? `User ${selectedHodId}` : 'Not Assigned')
   })()
   const headObj = d.head_of_department
@@ -421,48 +444,39 @@ async function fetchDepartmentDetail(id){
     subDepts.value = []
   }
 }
-async function ensureHodsLoaded(){
-  if (hods.value.length) return
+async function loadHeads(){
   try {
     const { data } = await api.get('/users/get_all_head')
-    const users = Array.isArray(data?.users) ? data.users : []
-    hods.value = users.map(u => ({ value: String(u.id), label: u.name || `User ${u.id}` }))
+    rawHeads.value = Array.isArray(data?.users) ? data.users : []
   } catch (e) {
     console.error('[ViewDepartmentModal] get_all_head error:', e)
-    hods.value = []
+    rawHeads.value = []
   }
 }
 async function refreshSubDepts(){ await fetchDepartmentDetail(dept.value?.id) }
 
-/* Delete sub-department */
-async function doDelete(){
-  const row = confirmRow.value
-  if (!row?.id) return
-  deleting.value = true
-  try {
-    await api.delete(`/managements/delete_sub_department/${row.id}`)
-    subDepts.value = subDepts.value.filter(r => r.id !== row.id)
-    confirming.value = false
-  } catch (e) {
-    alert(`Delete failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`)
-  } finally {
-    deleting.value = false
-  }
-}
-
 /* Open/close + react to department change */
-watch(() => props.modelValue, (open) => {
-  if (open) fetchDepartmentDetail(props.department?.id ?? route.params.deptId)
-  else editMode.value = false
+watch(() => props.modelValue, async (open) => {
+  if (open) {
+    await fetchDepartmentDetail(props.department?.id ?? route.params.deptId)
+    // pre-load heads for read-only label; editing loads again in enableEdit
+    await loadHeads()
+  } else {
+    editMode.value = false
+  }
 })
-watch(() => props.department?.id, () => { if (props.modelValue) fetchDepartmentDetail(props.department?.id) })
+watch(() => props.department?.id, async () => {
+  if (props.modelValue) {
+    await fetchDepartmentDetail(props.department?.id)
+    await loadHeads()
+  }
+})
 
 /* ESC to close (only parent) */
 function onKey(e){ if (e.key === 'Escape') (editMode.value ? cancelEdit() : onClose()) }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
-
 
 <style scoped>
 .fade-enter-active, .fade-leave-active { transition: opacity .2s; }
