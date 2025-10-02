@@ -272,13 +272,13 @@ const closeAddToNewGroupModal = () => {
 const handleAddSave = async (studentData) => {
   try {
     // The modal already created the student via the composable
-    // Just add to local data and show success message
-    rows.value.unshift(studentData);
-    console.log("Student added to local data successfully");
+    // Refresh the entire student list to ensure proper data synchronization
+    await loadStudents();
+    console.log("Student list refreshed successfully");
     showNotification("Student created successfully!", 'success');
   } catch (error) {
-    console.error("Error adding student to local data:", error);
-    showNotification("Error adding student to list", 'error');
+    console.error("Error refreshing student list:", error);
+    showNotification("Error refreshing student list", 'error');
   }
   closeAddModal();
 };
@@ -302,11 +302,8 @@ const handleEditSave = async (updatedStudent) => {
       updatedStudent
     );
     if (result.success) {
-      // Update local data
-      const index = rows.value.findIndex((s) => s.id === updatedStudent.id);
-      if (index !== -1) {
-        rows.value[index] = result.data;
-      }
+      // Refresh the entire student list to ensure proper data synchronization
+      await loadStudents();
       showNotification("Student updated successfully!", 'success');
       closeEditModal();
     } else {
@@ -581,14 +578,17 @@ const remove = async (row) => {
     // Use user_id for deletion instead of id
     const result = await StudentCRUD.deleteStudent(row.user_id || row.id);
     if (result.success) {
-      // Remove from local data
-      rows.value = rows.value.filter((r) => r.id !== row.id);
+      // Refresh the entire student list to ensure proper data synchronization
+      await loadStudents();
+      showNotification("Student deleted successfully!", 'success');
       console.log("Student deleted successfully");
     } else {
       console.error("Failed to delete student:", result.error);
+      showNotification(result.message || 'Failed to delete student', 'error');
     }
   } catch (error) {
     console.error("Error deleting student:", error);
+    showNotification('Error deleting student. Please try again.', 'error');
   }
 };
 

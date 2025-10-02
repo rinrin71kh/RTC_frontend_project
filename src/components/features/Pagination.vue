@@ -1,7 +1,7 @@
 <template>
-  <div class="flex items-center justify-center gap-2">
+  <div class="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
     <!-- Results Info -->
-    <div class="text-sm text-gray-600">
+    <div class="text-xs sm:text-sm text-gray-600 order-2 sm:order-1">
       Showing
       <span class="font-medium">{{ displayStart }}</span
       >–<span class="font-medium">{{ displayEnd }}</span>
@@ -11,10 +11,10 @@
     </div>
 
     <!-- Pagination Controls -->
-    <div class="flex items-center gap-1">
+    <div class="flex items-center gap-1 sm:gap-2 order-1 sm:order-2">
       <!-- First Page -->
       <button
-        class="min-w-9 h-9 px-3 rounded-lg bg-white border border-gray-300 text-gray-700 disabled:opacity-50 hover:bg-gray-50 transition-colors"
+        class="min-w-8 sm:min-w-9 h-8 sm:h-9 px-2 sm:px-3 rounded-lg bg-white border border-gray-300 text-gray-700 disabled:opacity-50 hover:bg-gray-50 transition-colors text-xs sm:text-sm"
         :disabled="currentPage === 1"
         @click="goToPage(1)"
         :title="firstPageTitle"
@@ -24,19 +24,20 @@
 
       <!-- Previous Page -->
       <button
-        class="min-w-9 h-9 px-3 rounded-lg bg-white border border-gray-300 text-gray-700 disabled:opacity-50 hover:bg-gray-50 transition-colors"
+        class="min-w-8 sm:min-w-9 h-8 sm:h-9 px-2 sm:px-3 rounded-lg bg-white border border-gray-300 text-gray-700 disabled:opacity-50 hover:bg-gray-50 transition-colors text-xs sm:text-sm"
         :disabled="currentPage === 1"
         @click="goToPage(currentPage - 1)"
         :title="previousPageTitle"
       >
-        Prev
+        <span class="hidden sm:inline">Prev</span>
+        <span class="sm:hidden">‹</span>
       </button>
 
       <!-- Page Numbers -->
       <button
         v-for="pageNum in visiblePages"
         :key="pageNum"
-        class="min-w-9 h-9 px-3 rounded-lg text-sm transition-colors"
+        class="min-w-8 sm:min-w-9 h-8 sm:h-9 px-2 sm:px-3 rounded-lg text-xs sm:text-sm transition-colors"
         :class="
           pageNum === currentPage
             ? 'bg-blue-600 text-white'
@@ -50,17 +51,18 @@
 
       <!-- Next Page -->
       <button
-        class="min-w-9 h-9 px-3 rounded-lg bg-white border border-gray-300 text-gray-700 disabled:opacity-50 hover:bg-gray-50 transition-colors"
+        class="min-w-8 sm:min-w-9 h-8 sm:h-9 px-2 sm:px-3 rounded-lg bg-white border border-gray-300 text-gray-700 disabled:opacity-50 hover:bg-gray-50 transition-colors text-xs sm:text-sm"
         :disabled="currentPage === totalPages"
         @click="goToPage(currentPage + 1)"
         :title="nextPageTitle"
       >
-        Next
+        <span class="hidden sm:inline">Next</span>
+        <span class="sm:hidden">›</span>
       </button>
 
       <!-- Last Page -->
       <button
-        class="min-w-9 h-9 px-3 rounded-lg bg-white border border-gray-300 text-gray-700 disabled:opacity-50 hover:bg-gray-50 transition-colors"
+        class="min-w-8 sm:min-w-9 h-8 sm:h-9 px-2 sm:px-3 rounded-lg bg-white border border-gray-300 text-gray-700 disabled:opacity-50 hover:bg-gray-50 transition-colors text-xs sm:text-sm"
         :disabled="currentPage === totalPages"
         @click="goToPage(totalPages)"
         :title="lastPageTitle"
@@ -73,7 +75,7 @@
         v-if="showPageSizeSelector"
         :value="pageSize"
         @change="changePageSize($event.target.value)"
-        class="ml-2 rounded-lg border border-gray-300 text-sm px-2 py-1.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+        class="ml-1 sm:ml-2 rounded-lg border border-gray-300 text-xs sm:text-sm px-2 py-1.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 min-w-16 sm:min-w-20"
         :title="pageSizeTitle"
       >
         <option v-for="size in pageSizeOptions" :key="size" :value="size">
@@ -176,7 +178,11 @@ const visiblePages = computed(() => {
   const pages = [];
   const total = totalPages.value;
   const current = props.currentPage;
-  const maxVisible = props.maxVisiblePages;
+  
+  // Responsive max visible pages based on screen size
+  // Use fewer pages on mobile for better UX
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
+  const maxVisible = isMobile ? Math.min(3, props.maxVisiblePages) : props.maxVisiblePages;
 
   if (total <= maxVisible) {
     // Show all pages if total is less than max visible
@@ -271,10 +277,16 @@ select:focus {
 
 /* Ensure consistent button sizing */
 button {
-  min-height: 36px;
+  min-height: 32px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+@media (min-width: 640px) {
+  button {
+    min-height: 36px;
+  }
 }
 
 /* Smooth transitions */
@@ -297,33 +309,123 @@ button.bg-blue-600:hover {
   background-color: #2563eb;
 }
 
-/* Responsive adjustments */
+/* Mobile-first responsive design */
 @media (max-width: 640px) {
-  .flex {
-    flex-direction: column;
-    gap: 0.75rem;
+  /* Compact spacing and sizing for mobile */
+  .min-w-8 {
+    min-width: 2rem;
   }
-
-  .text-sm {
+  
+  /* Stack layout on very small screens */
+  .pagination-container {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  
+  /* Ensure text is centered on mobile */
+  .text-xs {
     text-align: center;
   }
-
-  button,
-  select {
-    font-size: 0.875rem;
-  }
-
-  .min-w-9 {
-    min-width: 2rem;
+  
+  /* Reduce padding for mobile controls */
+  .pagination-controls {
+    padding: 0 8px;
   }
 }
 
 @media (max-width: 480px) {
-  /* Hide page numbers on very small screens, keep only prev/next */
-  button:not(:first-child):not(:nth-child(2)):not(:nth-last-child(2)):not(
-      :last-child
-    ) {
+  /* Hide first/last page buttons on very small screens */
+  button:first-child,
+  button:last-child {
     display: none;
+  }
+  
+  /* Show fewer page numbers */
+  .visible-pages {
+    max-width: 120px;
+    overflow: hidden;
+  }
+  
+  /* Compact select dropdown */
+  select {
+    font-size: 12px;
+    padding: 4px 8px;
+    min-width: 60px;
+  }
+}
+
+@media (max-width: 360px) {
+  /* Ultra-compact for very small devices */
+  button {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  
+  /* Stack everything vertically */
+  .flex {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  /* Full width controls */
+  .pagination-controls {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Improved touch targets for mobile */
+@media (max-width: 640px) {
+  button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  select {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+}
+
+/* Enhanced visual feedback */
+button:active {
+  transform: scale(0.95);
+}
+
+select:active {
+  transform: scale(0.98);
+}
+
+/* Loading state support */
+.pagination-loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  button {
+    border-width: 2px;
+  }
+  
+  button.bg-blue-600 {
+    background-color: #1e40af;
+    border-color: #1e40af;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  button,
+  select {
+    transition: none;
+  }
+  
+  button:active {
+    transform: none;
   }
 }
 </style>

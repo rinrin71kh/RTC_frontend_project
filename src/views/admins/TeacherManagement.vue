@@ -1,34 +1,34 @@
 <template>
-  <div class="flex flex-col gap-4 py-5">
+  <div class="flex flex-col gap-4 py-3 sm:py-5">
     <!-- Top bar -->
     <div
-      class="flex flex-col md:flex-row md:items-center md:justify-between px-5"
+      class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-3 sm:px-5"
     >
       <!-- Search -->
-      <div class="relative max-w-md w-full">
+      <div class="relative w-full sm:max-w-md">
         <input
           v-model="search"
           type="text"
-          placeholder="Search"
-          class="w-full rounded-xl border border-gray-300 pl-10 pr-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="Search teachers..."
+          class="w-full rounded-xl border border-gray-300 pl-10 pr-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
         />
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-          <Search />
+          <Search class="w-4 h-4" />
         </span>
       </div>
 
-      <!-- Button -->
-      <div class="flex flex-col md:flex-row md:items-center gap-3">
+      <!-- Button Section -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-auto">
         <!-- Selected count indicator -->
-        <div v-if="selectedIds.length > 0" class="text-sm text-gray-600 font-medium">
+        <div v-if="selectedIds.length > 0" class="text-xs sm:text-sm text-gray-600 font-medium order-3 sm:order-1 text-center sm:text-left">
           {{ selectedIds.length }} teacher{{ selectedIds.length > 1 ? 's' : '' }} selected
         </div>
 
-        <div class="flex gap-3">
+        <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 order-1 sm:order-2">
           <!--Add teacher-->
           <button
             @click="openAdd"
-            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 hover:bg-blue-700 transition"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-[#235AA6] text-white px-3 sm:px-4 py-2.5 hover:bg-blue-700 transition text-sm font-medium"
           >
             <Plus class="w-4 h-4" />
             Add Teacher
@@ -37,7 +37,7 @@
           <!-- Export -->
           <button
             @click="exportCsv"
-            class="self-start md:self-auto inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white text-gray-700 px-4 py-2.5 hover:bg-gray-50 transition"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white text-gray-700 px-3 sm:px-4 py-2.5 hover:bg-gray-50 transition text-sm font-medium"
           >
             <Download class="w-4 h-4" />
             Export
@@ -53,34 +53,38 @@
     />
 
     <!-- Teacher Table -->
-    <div class="overflow-x-auto px-5">
-      <TeacherTable
-        :teachers="pagedRows"
-        :selected-ids="selectedIds"
-        :sort-field="currentSortField"
-        :sort-direction="currentSortDirection"
-        :columns="tableColumns"
-        :loading="loading"
-        :show-selection="true"
-        @view="view"
-        @edit="edit"
-        @delete="remove"
-        @select="handleRowSelect"
-        @selectAll="handleSelectAll"
-        @sort="handleSort"
-      />
+    <div class="overflow-x-auto px-3 sm:px-5">
+      <div class="min-w-full">
+        <TeacherTable
+          :teachers="pagedRows"
+          :selected-ids="selectedIds"
+          :sort-field="currentSortField"
+          :sort-direction="currentSortDirection"
+          :columns="tableColumns"
+          :loading="loading"
+          :show-selection="true"
+          @view="view"
+          @edit="edit"
+          @delete="remove"
+          @select="handleRowSelect"
+          @selectAll="handleSelectAll"
+          @sort="handleSort"
+        />
+      </div>
     </div>
 
     <!-- Pagination -->
-    <Pagination
-      v-model:current-page="page"
-      v-model:page-size="pageSize"
-      :total-items="filteredRows.length"
-      :page-size-options="[10, 25, 50, 100]"
-      item-label="teachers"
-      @page-change="handlePageChange"
-      @page-size-change="handlePageSizeChange"
-    />
+    <div class="px-3 sm:px-5">
+      <Pagination
+        v-model:current-page="page"
+        v-model:page-size="pageSize"
+        :total-items="filteredRows.length"
+        :page-size-options="[10, 25, 50, 100]"
+        item-label="teachers"
+        @page-change="handlePageChange"
+        @page-size-change="handlePageSizeChange"
+      />
+    </div>
 
     <!-- Add Teacher Modal -->
     <AddTeacherModal
@@ -120,6 +124,7 @@ import TeacherTable from "@/components/admins/TeacherManagement/TeacherTable.vue
 import Pagination from "@/components/features/Pagination.vue";
 import { TeacherCRUD } from "@/stores/apis/TeacherCRUD.js";
 import { useFilteredByDepartment, useProgramsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
+import { showNotification } from "@/lib/notifications.js";
 
 /** ------- Load teacher data from API ------- */
 const rows = ref([]);
@@ -249,14 +254,16 @@ const handleAddSave = async (teacherData) => {
   try {
     const result = await TeacherCRUD.createTeacher(teacherData);
     if (result.success) {
-      console.log("Teacher created successfully");
+      showNotification('Teacher created successfully!', 'success');
       // Reload teachers from server
       await loadTeachers();
     } else {
       console.error("Failed to create teacher:", result.error);
+      showNotification(result.message || 'Failed to create teacher', 'error');
     }
   } catch (error) {
     console.error("Error creating teacher:", error);
+    showNotification('Error creating teacher. Please try again.', 'error');
   }
   closeAddModal();
 };
@@ -272,57 +279,10 @@ const closeEditModal = () => {
 };
 
 const handleEditSave = async (updatedTeacher) => {
-  try {
-    // --- normalize IDs (accept number, string, or nested { id }) ---
-    updatedTeacher.department_id = Number(
-      updatedTeacher.department_id ??
-      updatedTeacher.department?.id ??
-      ""
-    ) || null;
-
-    updatedTeacher.program_id = Number(
-      updatedTeacher.program_id ??
-      updatedTeacher.program?.id ??
-      updatedTeacher.programId ?? // in case your form used programId
-      ""
-    ) || null;
-
-    updatedTeacher.sub_department_id = Number(
-      updatedTeacher.sub_department_id ??
-      updatedTeacher.sub_department?.id ??
-      updatedTeacher.section?.id ??
-      ""
-    ) || null;
-
-    // (optional) trim email/phone, etc.
-    if (typeof updatedTeacher.email === "string") {
-      updatedTeacher.email = updatedTeacher.email.trim() || null;
-    }
-    if (typeof updatedTeacher.phone_number === "string") {
-      updatedTeacher.phone_number = updatedTeacher.phone_number.trim() || null;
-    }
-
-    console.log("➡️ normalized updateTeacher payload:", {
-      id: updatedTeacher.id,
-      department_id: updatedTeacher.department_id,
-      program_id: updatedTeacher.program_id,
-      sub_department_id: updatedTeacher.sub_department_id,
-      // include anything else you care about
-    });
-
-    const result = await TeacherCRUD.updateTeacher(updatedTeacher.id, updatedTeacher);
-
-    if (result.success) {
-      console.log("Teacher updated successfully");
-      await loadTeachers();
-    } else {
-      console.error("Failed to update teacher:", result.error);
-    }
-  } catch (error) {
-    console.error("Error updating teacher:", error);
-  } finally {
-    closeEditModal();
-  }
+  // The modal now handles the API call and notifications
+  // We just need to refresh the data and close the modal
+  await loadTeachers();
+  closeEditModal();
 };
 
 
@@ -381,14 +341,14 @@ const handleClearFilters = () => {
 /** ------- Selection ------- */
 const selectedIds = ref([]);
 
-// Table configuration
+// Table configuration with responsive columns
 const tableColumns = ref([
-  { key: "id_card", label: "ID", visible: true, sortable: true },
-  { key: "khmer_name", label: "Khmer Name", visible: true, sortable: true },  
-  { key: "latin_name", label: "Latin Name", visible: true, sortable: true },
-  { key: "email", label: "Email", visible: true, sortable: true },
-  { key: "phone_number", label: "Phone", visible: true, sortable: false },
-  { key: "department", label: "Department", visible: true, sortable: true },
+  { key: "id_card", label: "ID", visible: true, sortable: true, width: "w-20 sm:w-24" },
+  { key: "khmer_name", label: "Khmer Name", visible: true, sortable: true, width: "min-w-32 sm:min-w-40" },  
+  { key: "latin_name", label: "Latin Name", visible: true, sortable: true, width: "min-w-32 sm:min-w-40" },
+  { key: "email", label: "Email", visible: true, sortable: true, width: "min-w-40 sm:min-w-48", hideOnMobile: true },
+  { key: "phone_number", label: "Phone", visible: true, sortable: false, width: "min-w-28 sm:min-w-32", hideOnMobile: true },
+  { key: "department", label: "Department", visible: true, sortable: true, width: "min-w-28 sm:min-w-36" },
 ]);
 
 // Sorting state
@@ -525,14 +485,16 @@ const remove = async (row) => {
   try {
     const result = await TeacherCRUD.deleteTeacher(row.id);
     if (result.success) {
-      console.log("Teacher deleted successfully");
+      showNotification('Teacher deleted successfully!', 'success');
       // Reload teachers from server
       await loadTeachers();
     } else {
       console.error("Failed to delete teacher:", result.error);
+      showNotification(result.message || 'Failed to delete teacher', 'error');
     }
   } catch (error) {
     console.error("Error deleting teacher:", error);
+    showNotification('Error deleting teacher. Please try again.', 'error');
   }
 };
 
@@ -571,9 +533,82 @@ function exportCsv() {
 </script>
 
 <style scoped>
-@media (max-width: 768px) {
-  table {
+/* Mobile-first responsive design */
+@media (max-width: 640px) {
+  /* Hide certain table columns on mobile */
+  :deep(.table-email-column),
+  :deep(.table-phone-column) {
+    display: none;
+  }
+  
+  /* Smaller table text on mobile */
+  :deep(.teacher-table) {
+    font-size: 14px;
+  }
+  
+  /* Compact table cells */
+  :deep(.teacher-table td),
+  :deep(.teacher-table th) {
+    padding: 8px 4px;
+  }
+  
+  /* Stack action buttons in table rows */
+  :deep(.table-actions) {
+    flex-direction: column;
+    gap: 4px;
+  }
+  
+  /* Smaller action buttons */
+  :deep(.table-action-btn) {
+    padding: 4px 8px;
     font-size: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Medium tablet adjustments */
+  :deep(.teacher-table) {
+    font-size: 13px;
+  }
+  
+  /* Reduce table cell padding */
+  :deep(.teacher-table td),
+  :deep(.teacher-table th) {
+    padding: 10px 6px;
+  }
+}
+
+/* Responsive table wrapper */
+.overflow-x-auto {
+  /* Ensure horizontal scroll on small screens */
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Responsive modals */
+@media (max-width: 640px) {
+  :deep(.modal-content) {
+    margin: 10px;
+    max-height: calc(100vh - 20px);
+  }
+  
+  :deep(.modal-header) {
+    padding: 16px;
+  }
+  
+  :deep(.modal-body) {
+    padding: 16px;
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+  }
+  
+  :deep(.modal-footer) {
+    padding: 16px;
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  :deep(.modal-footer button) {
+    width: 100%;
   }
 }
 </style>
