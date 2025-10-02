@@ -377,7 +377,7 @@ import { X, ChevronDown, Info, User } from "lucide-vue-next";
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
 import { useFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
 import { normalizeDateToYMD } from "@/stores/global/normalizedDate.js";
-import { HeadOfDepartmentCRUD } from "@/stores/apis/HeadOfDepartmentCRUD.js";
+import HODCRUD from "@/stores/apis/HeadOfDepartmentCRUD.js";
 
 // Props
 const props = defineProps({
@@ -583,7 +583,7 @@ onMounted(async () => {
   await loadDepartments?.();
 
   // Load all current HODs to know which departments are already owned
-  const res = await HeadOfDepartmentCRUD.getAllHODs();
+  const res = await HODCRUD.getAllHODs();
   hods.value = Array.isArray(res?.data) ? res.data : [];
 });
 
