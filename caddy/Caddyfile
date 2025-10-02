@@ -1,8 +1,8 @@
 # caddy/Caddyfile
 # Primary site (auto HTTPS via Let's Encrypt)
-app.rtc-btb.camai.kh.com, www.app.rtc-btb.camai.kh.com {
+app.rtc-bb.camai.kh.com, www.app.rtc-bb.camai.kh.com {
 	# Optional: email for ACME (also set via env)
-	acme_email admin@app.rtc-btb.camai.kh.com
+	acme_email admin@app.rtc-bb.camai.kh.com
 
 	# Reverse proxy to your Nginx container
 	route {
@@ -23,6 +23,6 @@ app.rtc-btb.camai.kh.com, www.app.rtc-btb.camai.kh.com {
 }
 
 # Optional: redirect bare domain to subdomain
-rtc-btb.camai.kh.com {
-	redir https://app.rtc-btb.camai.kh.com{uri} 308
+rtc-bb.camai.kh.com {
+	redir https://app.rtc-bb.camai.kh.com{uri} 308
 }
