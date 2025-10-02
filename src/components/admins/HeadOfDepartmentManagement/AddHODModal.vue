@@ -21,13 +21,18 @@
               <div class="flex flex-col items-center">
                 <label
                   class="relative w-32 h-40 border-2 border-gray-300 rounded-sm overflow-hidden bg-gray-50 cursor-pointer hover:border-blue-400 hover:bg-gray-100 transition-colors">
-                  <input type="file" accept="image/*" class="hidden" @change="onPhotoChange" />
-                  <div v-if="!newHOD.photo_url"
-                       class="absolute inset-0 flex flex-col items-center justify-center text-gray-500">
+                  <input
+                    ref="fileInputRef"
+                    type="file"
+                    accept="image/*"
+                    @change="onPickHodImage"
+                    class="hidden"
+                  />
+                  <div v-if="!previewUrl" class="absolute inset-0 flex flex-col items-center justify-center text-gray-500">
                     <Plus class="w-8 mb-2" />
                     <span class="text-xs text-center">Upload photo</span>
                   </div>
-                  <img v-else :src="newHOD.photo_url" alt="Preview" class="w-full h-full object-cover" />
+                  <img v-else :src="previewUrl" alt="Preview" class="w-full h-full object-cover" />
                 </label>
               </div>
 
@@ -41,19 +46,6 @@
                   </div>
 
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <!-- Latin Name -->
-                    <div>
-                      <label class="block text-sm text-gray-600 mb-1">
-                        Name Latin <span class="text-red-500">*</span>
-                      </label>
-                      <input
-                        v-model.trim="newHOD.latin_name"
-                        type="text"
-                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Enter name in Latin"
-                      />
-                      <p v-if="errors.latin_name" class="mt-1 text-xs text-red-600">{{ errors.latin_name }}</p>
-                    </div>
 
                     <!-- Khmer Name -->
                     <div>
@@ -67,6 +59,20 @@
                         placeholder="Enter name in Khmer"
                       />
                       <p v-if="errors.khmer_name" class="mt-1 text-xs text-red-600">{{ errors.khmer_name }}</p>
+                    </div>
+
+                    <!-- Latin Name -->
+                    <div>
+                      <label class="block text-sm text-gray-600 mb-1">
+                        Name Latin <span class="text-red-500">*</span>
+                      </label>
+                      <input
+                        v-model.trim="newHOD.latin_name"
+                        type="text"
+                        class="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Enter name in Latin"
+                      />
+                      <p v-if="errors.latin_name" class="mt-1 text-xs text-red-600">{{ errors.latin_name }}</p>
                     </div>
 
                     <!-- Gender -->
@@ -198,7 +204,7 @@
 
 
 <script setup>
-import { reactive, onMounted, onBeforeUnmount, computed } from "vue";
+import { reactive, onMounted, onBeforeUnmount, computed, ref } from "vue";
 import { ChevronDown, Info, Plus, X } from "lucide-vue-next";
 import { useFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
 import { useFormValidate } from "@/stores/global/useFormValidate";
@@ -244,10 +250,31 @@ async function reloadDepts() {
   try { await dept.load(); } catch {/* surfaced via deptErrorString */}
 }
 
+/** Image preview (blob URL like Teacher) */
+const fileInputRef = ref(null);
+const previewUrl = ref("");
+
+function revokePreview() {
+  if (previewUrl.value?.startsWith("blob:")) URL.revokeObjectURL(previewUrl.value);
+  previewUrl.value = "";
+}
+
+function onPickHodImage(e) {
+  const f = e.target?.files?.[0] || null;
+  revokePreview();
+  if (f) {
+    previewUrl.value = URL.createObjectURL(f);
+  }
+  // keep both for create + UI parity with Teacher
+  newHOD.file = f;
+  // keep string only if not a File (we show previewUrl anyway)
+  newHOD.profile_picture = f ? "" : newHOD.profile_picture;
+}
+
 /** Form state */
 const newHOD = reactive({
-  photo_url: "",
-  file: null,
+  profile_picture: "", // string URL (server) or empty; preview uses previewUrl
+  file: null,          // File for upload
   latin_name: "",
   khmer_name: "",
   gender: "",
@@ -262,10 +289,10 @@ const { errors, clearErrors, validateFields } = useFormValidate();
 const hodValidationSchema = {
   latin_name: ["required", "latin"],
   khmer_name: ["required", "khmer"],
-  phone: ["required","phone"],               // optional field but must be valid if present
+  phone: ["required", "phone"],
   gender: ["required"],
   date_of_birth: ["required", "dateOfBirth"],
-  department_id: ["required"],    // injected from selectedDepartmentId
+  department_id: ["required"], // injected from selectedDepartmentId
 };
 
 /** Lifecycle */
@@ -273,12 +300,16 @@ onMounted(async () => {
   await reloadDepts();
   window.addEventListener("keydown", onEsc);
 });
-onBeforeUnmount(() => window.removeEventListener("keydown", onEsc));
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onEsc);
+  revokePreview();
+});
 
 /** Handlers */
 function resetForm() {
+  resetHodImage();
   Object.assign(newHOD, {
-    photo_url: "",
+    profile_picture: "",
     file: null,
     latin_name: "",
     khmer_name: "",
@@ -291,10 +322,12 @@ function resetForm() {
   dept.setDepartment("");
   clearErrors();
 }
+
 function closeAdd() {
   emit("close");
   resetForm();
 }
+
 function saveHOD() {
   clearErrors();
 
@@ -323,8 +356,8 @@ function saveHOD() {
     department_id: Number(selectedDepartmentId.value),
     status: newHOD.status,
     active: newHOD.active,
-    file: newHOD.file || undefined,
-    photo_url: newHOD.file ? undefined : newHOD.photo_url || undefined,
+    file: newHOD.file || undefined,                           // send File for create
+    profile_picture: newHOD.file ? undefined : (newHOD.profile_picture || undefined), // string URL if no file
   };
 
   emit("save", hodData);
@@ -336,15 +369,6 @@ function onPhoneInput(e) {
   newHOD.phone = digits;
 }
 
-
-function onPhotoChange(e) {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  newHOD.file = file;
-  const reader = new FileReader();
-  reader.onload = () => (newHOD.photo_url = String(reader.result || ""));
-  reader.readAsDataURL(file);
-}
 function onEsc(e) {
   if (e.key === "Escape") closeAdd();
 }

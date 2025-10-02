@@ -83,30 +83,44 @@
                     <div class="flex flex-col items-center">
                       <div class="w-32 h-40 bg-gray-100 border rounded-lg overflow-hidden mb-2">
                         <img
-                          v-if="form.photo_url"
-                          :src="form.photo_url"
-                          alt="HOD Photo"
+                          v-if="currentImageSrc"
+                          :src="currentImageSrc"
+                          :alt="hod?.full_name || hod?.latin_name || 'HOD Photo'"
                           class="w-full h-full object-cover"
                         />
                         <div v-else class="w-full h-full flex items-center justify-center text-gray-400">
                           <User class="w-12 h-12" />
                         </div>
                       </div>
+
+                      <!-- important: :key lets us reset the input after Clear -->
                       <input
+                        :key="fileInputKey"
+                        ref="fileEl"
                         type="file"
                         accept="image/*"
-                        @change="onPhotoChange"
                         class="hidden"
-                        id="photo-upload"
-                        ref="fileInput"
+                        @change="onPhotoChange"
                       />
-                      <button
-                        type="button"
-                        @click="$refs.fileInput.click()"
-                        class="px-3 py-1.5 text-xs bg-gray-200 rounded-md transition-colors"
-                      >
-                        Choose a file
-                      </button>
+
+                      <div class="flex items-center gap-2">
+                        <button
+                          type="button"
+                          @click="fileEl?.click()"
+                          class="px-3 py-1.5 text-xs bg-gray-200 rounded-md transition-colors"
+                        >
+                          Choose a file
+                        </button>
+
+                        <button
+                          v-if="previewUrl || typeof form.profile_picture === 'string' || hod?.profile_picture"
+                          type="button"
+                          @click="clearPhoto"
+                          class="px-3 py-1.5 text-xs bg-gray-100 rounded-md transition-colors"
+                        >
+                          Clear
+                        </button>
+                      </div>
                     </div>
 
                     <!-- Fields -->
@@ -268,12 +282,12 @@
                     <label class="block text-sm text-gray-600 mb-1">Department <span class="text-red-500">*</span></label>
                     <div class="relative">
                       <select
-                        v-model="form.department_id"
+                        v-model.number="form.department_id"
                         class="w-full rounded-md border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-                        @change="setDepartment(form.department_id)"
+                        @change="onDepartmentChange"
                       >
                         <option value="">Select Department</option>
-                        <option v-for="d in departmentOptions" :key="d.value" :value="String(d.value)">
+                        <option v-for="d in availableDepartments" :key="d.value" :value="d.value">
                           {{ d.label }}
                         </option>
                       </select>
@@ -361,7 +375,9 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { X, ChevronDown, Info, User } from "lucide-vue-next";
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
-import { useFilteredByDepartment } from "@/stores/global/FilterByDepartment.js"; // ✅ add .js
+import { useFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
+import { normalizeDateToYMD } from "@/stores/global/normalizedDate.js";
+import HODCRUD from "@/stores/apis/HeadOfDepartmentCRUD.js";
 
 // Props
 const props = defineProps({
@@ -386,17 +402,53 @@ const {
   load: loadDepartments,
 } = useFilteredByDepartment({ immediate: true });
 
-/** Single source of truth for department select options.
- *  Prefer composable options; fallback to props.departments. */
+/** Fallback options if composable list empty */
 const deptOptions = computed(() => {
   if (Array.isArray(departmentOptions?.value) && departmentOptions.value.length) {
-    return departmentOptions.value;
+    // normalize external composable too
+    return departmentOptions.value.map(o => ({
+      label: o.label ?? o.name ?? String(o.value ?? o.id ?? ''),
+      value: Number(o.value ?? o.id ?? 0),
+    }));
   }
   return (props.departments || []).map(d => ({
     label: d.department_name || d.name,
-    value: d.id,
+    value: Number(d.id),               // ← make it a number
   }));
 });
+
+// IDs of departments that already have a head (excluding the one we're editing)
+const takenDepartmentIds = computed(() => {
+  const currentUserId = props.hod?.user_id ?? props.hod?.id ?? null;
+  const set = new Set(
+    (hods.value || [])
+      .filter(h => (h.user_id ?? h.id) !== currentUserId) // exclude current HOD
+      .map(h => h.head_department?.id ?? h.department_id)
+      .filter(id => id != null)
+      .map(Number)
+  );
+  return set;
+});
+
+// Final list for dropdown: all departments minus "taken", but always include current
+const availableDepartments = computed(() => {
+  const curId = Number(form.value.department_id || NaN);
+  return (deptOptions.value || []).filter(d => {
+    if (Number(d.value) === curId) return true; // keep current selection visible
+    return !takenDepartmentIds.value.has(Number(d.value));
+  });
+});
+
+
+function onDepartmentChange() {
+  const deptId = form.value.department_id;
+  console.log('🏢 Department changed:', { 
+    deptId, 
+    type: typeof deptId,
+    formDepartmentId: form.value.department_id 
+  });
+  setDepartment(deptId);
+}
 
 // Provinces
 const provinces = computed(() =>
@@ -426,24 +478,18 @@ const blank = () => ({
   start_year: "",
   end_year: "",
   department: "",
-  department_id: "",   // ✅ ensure present
+  department_id: null,
   position: "",
   experience_years: 0,
   academic_year: "2024-2025",
-  photo_url: "",
-  file: null,
+  photo_url: "",   // used only for preview/UI
+  profile_picture: null, // original server URL (if any)
+  file: null,      // File when user picks new image
 });
 
 const form = ref(blank());
 
-/** Utils */
-const pad = (n) => (n < 10 ? `0${n}` : `${n}`);
-function toInputDate(d) {
-  if (!d) return "";
-  const dt = new Date(d);
-  if (isNaN(dt)) return "";
-  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
-}
+/** Utils kept (gender code) */
 function fromGenderCode(g) {
   if (!g) return "";
   if (g === "M") return "Male";
@@ -469,6 +515,7 @@ watch(
       h.department_id ??
       h.user_detail?.department_id ??
       h.hod_detail?.department_id ??
+      h.head_department?.id ?? 
       NaN
     );
 
@@ -484,12 +531,12 @@ watch(
       latin_name: h.latin_name ?? "",
       full_name: h.khmer_name ?? h.full_name ?? h.latin_name ?? "",
 
-      // gender/date normalization
+      // gender/date normalization (✅ use shared normalizer)
       gender: fromGenderCode(h.gender),
-      date_of_birth: toInputDate(h.date_of_birth || h.dob),
-      join_rtc:      toInputDate(h.join_rtc || h.hire_date || h.appointment_date),
-      start_year:    toInputDate(h.start_year),
-      end_year:      toInputDate(h.end_year),
+      date_of_birth: normalizeDateToYMD(h.date_of_birth || h.dob),
+      join_rtc:      normalizeDateToYMD(h.join_rtc || h.hire_date || h.appointment_date),
+      start_year:    normalizeDateToYMD(h.start_year),
+      end_year:      normalizeDateToYMD(h.end_year),
 
       // misc
       place_of_birth: h.place_of_birth ?? "",
@@ -505,7 +552,7 @@ watch(
       degree: h.degree ?? "",
 
       // department (keep both id & name)
-      department_id: Number.isFinite(depId) ? String(depId) : "",
+      department_id: Number.isFinite(depId) ? depId : null,
       department:
         h.department ||
         h.department_name ||
@@ -518,18 +565,28 @@ watch(
       experience_years: h.experience_years ?? 0,
       academic_year: h.academic_year ?? "2024-2025",
 
+      // image: server URL for display; file stays null until user picks new
       photo_url: h.photo_url || h.profile_picture || h.user_detail?.profile_picture || "",
-      file: null,
+      profile_picture: (h.profile_picture || h.photo_url || h.user_detail?.profile_picture || "") || null,
     };
 
-    // Keep composable in sync so any dependent lists remain correct
+    // Keep composable in sync
     if (Number.isFinite(depId)) setDepartment(depId); else setDepartment("");
   },
   { immediate: true }
 );
 
-// Ensure departments loaded (extra safe even though immediate: true)
-onMounted(() => { loadDepartments?.(); });
+// Ensure departments loaded
+const hods = ref([]); // ✅ NEW
+
+onMounted(async () => {
+  await loadDepartments?.();
+
+  // Load all current HODs to know which departments are already owned
+  const res = await HODCRUD.getAllHODs();
+  hods.value = Array.isArray(res?.data) ? res.data : [];
+});
+
 
 // Methods
 const closeModal = () => {
@@ -537,51 +594,39 @@ const closeModal = () => {
 };
 
 const saveChanges = () => {
-  const f = form.value;
+  const formData = { ...form.value };
 
-  const full_name = f.khmer_name || f.full_name || f.latin_name || "";
+  // Ensure we include the original HOD ID for update
+  formData.id = formData.id || props.hod?.id || props.hod?.user_id;
+  formData.user_id = formData.user_id || props.hod?.user_id || props.hod?.id;
 
-  const payload = {
-    id: props.hod?.id ?? props.hod?.user_id,
+  // keep full_name in sync
+  if (formData.khmer_name) formData.full_name = formData.khmer_name;
+  else if (formData.latin_name) formData.full_name = formData.latin_name;
 
-    khmer_name: f.khmer_name,
-    latin_name: f.latin_name,
-    full_name,
-    first_name: (f.latin_name || "").split(" ").slice(1).join(" "),
-    last_name:  (f.latin_name || "").split(" ")[0] || "",
+  // date normalization
+  formData.date_of_birth = normalizeDateToYMD(formData.date_of_birth);
+  formData.join_rtc = normalizeDateToYMD(formData.join_rtc);
 
-    gender: toGenderCode(f.gender),
+  // phone alias
+  if (!formData.phone_number && formData.phone) {
+    formData.phone_number = formData.phone;
+  }
 
-    date_of_birth: f.date_of_birth || null,
-    join_rtc:      f.join_rtc || null,
-    start_year:    f.start_year || null,
-    end_year:      f.end_year || null,
+  // if uploading a file, don't send a data URL in photo_url
+  if (formData.file instanceof File && typeof formData.photo_url === "string" && formData.photo_url.startsWith("data:")) {
+    delete formData.photo_url;
+  }
 
-    phone_number: f.phone,
-    origin: f.origin || null,
+  console.log("EditHODModal submitting:", {
+    id: formData.id,
+    user_id: formData.user_id,
+    department_id: formData.department_id,
+    department_id_type: typeof formData.department_id,
+    department_id_number: Number(formData.department_id),
+  });
 
-    place_of_birth: f.place_of_birth || null,
-    current_address: f.current_address || null,
-    permanent_address: f.permanent_address || null,
-    bio: f.bio || null,
-
-    graduate_year: f.graduate_year || null,
-    graduate_from: f.graduate_from || null,
-    degree: f.degree || null,
-
-    department_id: f.department_id ? Number(f.department_id) : null, // ✅ numeric id
-    department: f.department || null, // optional label if your UI wants it
-    position: f.position || null,
-    status: f.status || "Active",
-    active: !!f.active,
-
-    file: f.file || undefined,
-    photo_url: f.file ? undefined : (f.photo_url || undefined),
-
-    // do not send: id_card, email
-  };
-
-  emit("save", payload);
+  emit("save", formData);
   closeModal();
 };
 
@@ -593,14 +638,64 @@ const promoteHOD = () => {
   });
 };
 
-const onPhotoChange = (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  form.value.file = file;
-  const reader = new FileReader();
-  reader.onload = () => (form.value.photo_url = reader.result);
-  reader.readAsDataURL(file);
-};
+const fileEl = ref(null);
+const fileInputKey = ref(0);   // NEW: to reset <input type="file">
+const previewUrl = ref("");
+
+// Revoke any old blob URL to avoid leaks
+function releaseBlob() {
+  if (previewUrl.value && previewUrl.value.startsWith("blob:")) {
+    URL.revokeObjectURL(previewUrl.value);
+  }
+  previewUrl.value = "";
+}
+
+const STORAGE_BASE = "https://ccunlms.com/api_smis_hospital/storage/";
+
+const currentImageSrc = computed(() => {
+  if (previewUrl.value) return previewUrl.value;
+
+  const v = form.value.profile_picture ?? form.value.photo_url ?? "";
+  if (!v) return "";
+
+  // If it's a File, don't use it as src (previewUrl covers this case).
+  if (v instanceof File) return "";
+
+  if (v.startsWith("http") || v.startsWith("data:")) return v;
+  return STORAGE_BASE + v.replace(/^\/+/, "");
+});
+
+
+function onPhotoChange(e) {
+  const file = e.target?.files?.[0] || null;
+  releaseBlob();
+  if (file) {
+    form.value.profile_picture = file;                          // NEW image stored here
+    previewUrl.value = URL.createObjectURL(file);
+  } else {
+    // No new file → keep whatever URL we had (photo_url or existing string)
+    previewUrl.value = "";
+    if (typeof form.value.photo_url === "string") {
+      form.value.profile_picture = form.value.photo_url;        // keep original
+    } else if (typeof form.value.profile_picture !== "string") {
+      form.value.profile_picture = null;
+    }
+  }
+}
+
+function clearPhoto() {
+  releaseBlob();
+  previewUrl.value = "";
+  // revert to original URL if we had one; otherwise null
+  form.value.profile_picture = form.value.photo_url || null;
+  fileInputKey.value += 1; // resets the file input cleanly
+}
+
+// When modal closes, clean up blob URL
+onBeforeUnmount(releaseBlob);
+watch(() => props.modelValue, (open) => {
+  if (!open) releaseBlob();
+});
 
 const onEsc = (ev) => { if (ev.key === "Escape") closeModal(); };
 onMounted(() => window.addEventListener("keydown", onEsc));

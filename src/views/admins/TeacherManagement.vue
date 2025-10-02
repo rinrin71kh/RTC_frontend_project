@@ -53,21 +53,23 @@
     />
 
     <!-- Teacher Table -->
-    <TeacherTable
-      :teachers="pagedRows"
-      :selected-ids="selectedIds"
-      :sort-field="currentSortField"
-      :sort-direction="currentSortDirection"
-      :columns="tableColumns"
-      :loading="loading"
-      :show-selection="true"
-      @view="view"
-      @edit="edit"
-      @delete="remove"
-      @select="handleRowSelect"
-      @selectAll="handleSelectAll"
-      @sort="handleSort"
-    />
+    <div class="overflow-x-auto px-5">
+      <TeacherTable
+        :teachers="pagedRows"
+        :selected-ids="selectedIds"
+        :sort-field="currentSortField"
+        :sort-direction="currentSortDirection"
+        :columns="tableColumns"
+        :loading="loading"
+        :show-selection="true"
+        @view="view"
+        @edit="edit"
+        @delete="remove"
+        @select="handleRowSelect"
+        @selectAll="handleSelectAll"
+        @sort="handleSort"
+      />
+    </div>
 
     <!-- Pagination -->
     <Pagination

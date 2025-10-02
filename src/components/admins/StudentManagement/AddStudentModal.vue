@@ -75,19 +75,6 @@
                   >
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
-                        {{$t('name_latin')}}
-                      </label>
-                      <input
-                        v-model="newStudent.latin_name"
-                        type="text"
-                        class="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-                        :class="{ 'border-red-500 focus:ring-red-500': errors.latin_name }"
-                        :placeholder="$t('enter_name_latin')"
-                      />
-                      <p v-if="errors.latin_name" class="text-red-500 text-xs mt-1">{{ errors.latin_name }}</p>
-                    </div>
-                    <div>
-                      <label class="block text-sm text-gray-600 mb-1">
                         {{$t('name_khmer')}}
                       </label>
                       <input
@@ -98,6 +85,19 @@
                         :placeholder="$t('enter_name_khmer')"
                       />
                       <p v-if="errors.khmer_name" class="text-red-500 text-xs mt-1">{{ errors.khmer_name }}</p>
+                    </div>
+                    <div>
+                      <label class="block text-sm text-gray-600 mb-1">
+                        {{$t('name_latin')}}
+                      </label>
+                      <input
+                        v-model="newStudent.latin_name"
+                        type="text"
+                        class="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                        :class="{ 'border-red-500 focus:ring-red-500': errors.latin_name }"
+                        :placeholder="$t('enter_name_latin')"
+                      />
+                      <p v-if="errors.latin_name" class="text-red-500 text-xs mt-1">{{ errors.latin_name }}</p>
                     </div>
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -467,12 +467,13 @@ const saveStudent = async () => {
     latin_name: newStudent.latin_name,
     khmer_name: newStudent.khmer_name,
     phone_number: newStudent.phone_number,
-    // email: newStudent.email,
     gender: newStudent.gender,
     date_of_birth: newStudent.date_of_birth,
     department_id: newStudent.department_id,
     program: newStudent.program_id,
+    program_id: newStudent.program_id,
     section: newStudent.sub_department_id,
+    sub_department_id: newStudent.sub_department_id,
     academic_year: newStudent.academic_year,
     profile_picture: newStudent.profile_picture,
     start_year: newStudent.start_year,
@@ -506,7 +507,6 @@ const saveStudent = async () => {
     khmer_name: newStudent.khmer_name,
     gender: newStudent.gender,
     date_of_birth: newStudent.date_of_birth,
-    email: newStudent.email,
     phone_number: newStudent.phone_number,
     department_id: newStudent.department_id,
     sub_department_id: newStudent.sub_department_id,

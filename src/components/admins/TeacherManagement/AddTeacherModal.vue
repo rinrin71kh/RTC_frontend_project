@@ -69,24 +69,6 @@
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"
-                        >Name Latin <span class="text-red-500">*</span></label
-                      >
-                      <input
-                        v-model="newTeacher.latin_name"
-                        type="text"
-                        :class="[
-                          'w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500',
-                          errors.latin_name ? 'border-red-500 focus:ring-red-500' : ''
-                        ]"
-                        placeholder="Enter name in Latin"
-                        required
-                      />
-                      <p v-if="errors.latin_name" class="text-xs text-red-500 mt-1">
-                        {{ errors.latin_name }}
-                      </p>
-                    </div>
-                    <div>
-                      <label class="block text-sm text-gray-600 mb-1"
                         >Name Khmer <span class="text-red-500">*</span></label
                       >
                       <input
@@ -101,6 +83,24 @@
                       />
                       <p v-if="errors.khmer_name" class="text-xs text-red-500 mt-1">
                         {{ errors.khmer_name }}
+                      </p>
+                    </div>
+                    <div>
+                      <label class="block text-sm text-gray-600 mb-1"
+                        >Name Latin <span class="text-red-500">*</span></label
+                      >
+                      <input
+                        v-model="newTeacher.latin_name"
+                        type="text"
+                        :class="[
+                          'w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500',
+                          errors.latin_name ? 'border-red-500 focus:ring-red-500' : ''
+                        ]"
+                        placeholder="Enter name in Latin"
+                        required
+                      />
+                      <p v-if="errors.latin_name" class="text-xs text-red-500 mt-1">
+                        {{ errors.latin_name }}
                       </p>
                     </div>
                     <div>
@@ -192,20 +192,6 @@
                     <h2>Professional Information</h2>
                   </div>
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <!-- Academic Year (Disabled but shows current) -->
-                    <div>
-                      <label class="block text-sm text-gray-600 mb-1">
-                        Academic Year
-                      </label>
-                      <input
-                        v-model="newTeacher.academic_year"
-                        type="text"
-                        disabled
-                        class="w-full rounded-lg border px-3 py-2 text-sm bg-gray-100 text-gray-700 cursor-not-allowed"
-                        :placeholder="getCurrentAcademicYear()"
-                      />
-                    </div>
-
                     <!-- Department -->
                     <div>
                       <label class="block text-sm text-gray-600 mb-1"

@@ -44,20 +44,22 @@
     />
 
     <!-- HOD Table -->
-    <HODTable
-      :hods="pagedRows"
-      :loading="loading"
-      :selected-ids="selectedIds"
-      :columns="tableColumns"
-      :sort-field="currentSortField"
-      :sort-direction="currentSortDirection"
-      @view="view"
-      @edit="edit"
-      @delete="remove"
-      @select="handleRowSelect"
-      @selectAll="handleSelectAll"
-      @sort="handleSort"
-    />
+    <div class="overflow-x-auto px-5">
+      <HODTable
+        :hods="pagedRows"
+        :loading="loading"
+        :selected-ids="selectedIds"
+        :columns="tableColumns"
+        :sort-field="currentSortField"
+        :sort-direction="currentSortDirection"
+        @view="view"
+        @edit="edit"
+        @delete="remove"
+        @select="handleRowSelect"
+        @selectAll="handleSelectAll"
+        @sort="handleSort"
+      />
+    </div>
 
     <!-- Pagination -->
     <Pagination
@@ -155,9 +157,9 @@ function normalizeRow(u) {
     u.department_name ||
     u.department?.name ||
     u.department?.department_name ||
+    (typeof u.department === 'string' && u.department.trim() ? u.department : '') ||
     (Number.isFinite(department_id) ? deptMap.value[department_id] : "") ||
-    u.department || // legacy string if present
-    "";
+    "No Department Assigned";
 
   const phone_number = u.phone_number ?? u.phone ?? "";
   const id_card = u.id_card ?? u.employee_id ?? u.id ?? "";
@@ -233,7 +235,17 @@ const closeEditModal = () => {
 
 const handleEditSave = async (updatedHOD) => {
   try {
-    const result = await HODCRUD.updateHOD(updatedHOD.id, updatedHOD);
+    // Use the HOD ID from the updated data or fall back to selectedHOD
+    const hodId = updatedHOD.id || updatedHOD.user_id || selectedHOD.value?.id || selectedHOD.value?.user_id;
+    
+    console.log('🔍 HOD Update - Using ID:', hodId, 'from data:', {
+      updatedHOD_id: updatedHOD.id,
+      updatedHOD_user_id: updatedHOD.user_id,
+      selected_id: selectedHOD.value?.id,
+      selected_user_id: selectedHOD.value?.user_id
+    });
+    
+    const result = await HODCRUD.updateHOD(hodId, updatedHOD);
     if (result.success) {
       showNotification('HOD updated successfully', 'success');
       await loadHODs();

@@ -37,7 +37,6 @@ export function useFormValidate() {
     sub_department_id: 'Section',
     position: 'Position',
     gender: 'Gender',
-    email: 'Email',
     id_card: 'ID Card',
     address: 'Address',
     grade: 'Grade',
@@ -64,16 +63,6 @@ export function useFormValidate() {
       if (!value || (typeof value === 'string' && value.trim() === '')) {
         const displayName = getFieldDisplayName(fieldName)
         return `${displayName} is required`
-      }
-      return null
-    },
-
-    // Email validation
-    email: (value) => {
-      if (!value) return null // Skip if empty (use required separately)
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-      if (!emailRegex.test(value)) {
-        return 'Please enter a valid email address'
       }
       return null
     },
@@ -269,7 +258,6 @@ export function useFormValidate() {
   const studentValidationSchema = {
     latin_name: ['required', 'latin'],
     khmer_name: ['required', 'khmer'],
-    email: ['required', 'email'],
     phone_number: ['required', 'phone'],
     gender: ['required'],
     date_of_birth: ['required', 'dateOfBirth'],

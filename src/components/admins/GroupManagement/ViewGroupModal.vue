@@ -50,12 +50,10 @@
             </div>
           </div>
           <div>
-            <span class="font-medium text-gray-700">Students:</span>
+            <span class="font-medium text-gray-700">Semester:</span>
             <div class="mt-1 flex items-center gap-2">
-              <span class="text-gray-900 font-semibold text-lg">{{ studentCount }}</span>
-              <span class="text-gray-500 text-xs">
-                {{ studentCount === 1 ? 'student' : 'students' }}
-              </span>
+              <span class="text-gray-900 font-semibold text-lg">{{ semesterLabel }}</span>
+              <span v-if="semesterDates" class="text-gray-500 text-xs">{{ semesterDates }}</span>
             </div>
           </div>
         </div>
@@ -225,6 +223,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { getSemestersByProgram } from "@/stores/global/SemesterByProgram";
 
 // Props
 const props = defineProps({
@@ -251,6 +250,46 @@ const studentsList = ref([]);
 const loading = ref(false);
 const removingStudents = ref([]);
 const isRemoving = ref(false); // Prevent multiple simultaneous removals
+
+// ref for resolved semester
+const resolvedSemester = ref(null)
+
+// --- add below your existing refs ---
+const semesterSource = computed(() => props.group?.semester || resolvedSemester.value || null)
+
+const semesterLabel = computed(() => {
+  const g = props.group || {}
+  const s = semesterSource.value
+  return (
+    s?.semester_key ||
+    (s?.semester_number ? `Semester ${s.semester_number}` : null) ||
+    g.semester_key ||
+    (g.semester_number ? `Semester ${g.semester_number}` : null) ||
+    (g.semester_id ? `Semester ${g.semester_id}` : '—')
+  )
+})
+
+const semesterDates = computed(() => {
+  const s = semesterSource.value
+  return (s?.start_date && s?.end_date) ? `${s.start_date} → ${s.end_date}` : ''
+})
+
+// Resolve semester object when we only have ids
+const resolveSemesterForGroup = async () => {
+  const g = props.group
+  if (!g?.program_id || !g?.semester_id) {
+    resolvedSemester.value = null
+    return
+  }
+  try {
+    const list = await getSemestersByProgram(g.program_id)
+    const arr = Array.isArray(list) ? list : (list?.semesters || [])
+    resolvedSemester.value = arr.find(s => Number(s.id) === Number(g.semester_id)) || null
+  } catch {
+    resolvedSemester.value = null
+  }
+}
+
 
 // Computed properties for dynamic data resolution
 const resolvedGroupData = computed(() => {
@@ -407,15 +446,17 @@ const removeStudentFromGroup = (student) => {
 // Watch for modal open/close and group changes
 watch(
   () => [props.isOpen, props.group],
-  ([isOpen, group]) => {
+  async ([isOpen, group]) => {
     if (isOpen && group) {
-      loadGroupStudents();
+      await Promise.all([loadGroupStudents(), resolveSemesterForGroup()])
     } else if (!isOpen) {
-      resetData();
+      resetData()
+      resolvedSemester.value = null
     }
   },
   { immediate: true }
-);
+)
+
 </script>
 
 <style scoped>
