@@ -349,10 +349,11 @@
                 Promote Teacher
               </button>
               <button
-                class="px-4 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a94] transition-colors"
+                class="px-4 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a94] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 @click="saveChanges"
+                :disabled="saving"
               >
-                Update
+                {{ saving ? 'Updating...' : 'Update' }}
               </button>
             </div>
           </div>
@@ -369,6 +370,8 @@ import { X, ChevronDown, Info, User } from "lucide-vue-next";
 import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
 import { normalizeDateToYMD } from "@/stores/apis/TeacherCRUD";
 import { useFilteredByDepartment, useProgramsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
+import { TeacherCRUD } from "@/stores/apis/TeacherCRUD.js";
+import { showNotification } from "@/lib/notifications.js";
 
 // turn any date-ish value into input-friendly "YYYY-MM-DD" (or '')
 const toDateInputValue = (v) => normalizeDateToYMD(v) || "";
@@ -415,6 +418,9 @@ const topTab = ref("general"); // 'general' | 'academic'
 const basicOpen = ref(true);
 const moreOpen = ref(true);
 const innerTab = ref("contact");
+
+// Loading state for save operation
+const saving = ref(false);
 
 // Tab configuration
 const moreTabs = [
@@ -544,35 +550,90 @@ const closeModal = () => {
   emit("update:modelValue", false);
 };
 
-const saveChanges = () => {
-  const formData = { ...form.value };
+const saveChanges = async () => {
+  saving.value = true;
+  
+  try {
+    const formData = { ...form.value };
 
-  // keep full_name in sync
-  if (formData.khmer_name) formData.full_name = formData.khmer_name;
-  else if (formData.latin_name) formData.full_name = formData.latin_name;
+    // Ensure we have the teacher ID for update
+    const teacherId = formData.id || formData.user_id || props.teacher?.id || props.teacher?.user_id;
+    
+    if (!teacherId) {
+      showNotification('Teacher ID not found. Please try again.', 'error');
+      return;
+    }
 
-  // date normalization
-  formData.date_of_birth = toApiDate(formData.date_of_birth);
-  formData.join_rtc      = toApiDate(formData.join_rtc);
+    // keep full_name in sync
+    if (formData.khmer_name) formData.full_name = formData.khmer_name;
+    else if (formData.latin_name) formData.full_name = formData.latin_name;
 
-  // phone alias
-  if (!formData.phone_number && formData.phone) {
-    formData.phone_number = formData.phone;
+    // date normalization
+    formData.date_of_birth = toApiDate(formData.date_of_birth);
+    formData.join_rtc      = toApiDate(formData.join_rtc);
+
+    // phone alias
+    if (!formData.phone_number && formData.phone) {
+      formData.phone_number = formData.phone;
+    }
+
+    // if uploading a file, don't send a data URL in photo_url
+    if (formData.file instanceof File && typeof formData.photo_url === "string" && formData.photo_url.startsWith("data:")) {
+      delete formData.photo_url;
+    }
+
+    // Normalize IDs (accept number, string, or nested { id })
+    formData.department_id = Number(
+      formData.department_id ??
+      formData.department?.id ??
+      ""
+    ) || null;
+
+    formData.program_id = Number(
+      formData.program_id ??
+      formData.program?.id ??
+      formData.programId ??
+      ""
+    ) || null;
+
+    formData.sub_department_id = Number(
+      formData.sub_department_id ??
+      formData.sub_department?.id ??
+      formData.section?.id ??
+      ""
+    ) || null;
+
+    // Trim email/phone
+    if (typeof formData.email === "string") {
+      formData.email = formData.email.trim() || null;
+    }
+    if (typeof formData.phone_number === "string") {
+      formData.phone_number = formData.phone_number.trim() || null;
+    }
+
+    console.log("EditTeacherModal submitting:", {
+      id: teacherId,
+      department_id: formData.department_id,
+      program_id: formData.program_id,
+      sub_department_id: formData.sub_department_id,
+    });
+
+    const result = await TeacherCRUD.updateTeacher(teacherId, formData);
+
+    if (result.success) {
+      showNotification('Teacher updated successfully!', 'success');
+      emit("save", result.data); // Emit the updated data to parent for refresh
+      closeModal();
+    } else {
+      console.error("Failed to update teacher:", result.message);
+      showNotification(result.message || 'Failed to update teacher', 'error');
+    }
+  } catch (error) {
+    console.error("Error updating teacher:", error);
+    showNotification('Error updating teacher. Please try again.', 'error');
+  } finally {
+    saving.value = false;
   }
-
-  // if uploading a file, don't send a data URL in photo_url
-  if (formData.file instanceof File && typeof formData.photo_url === "string" && formData.photo_url.startsWith("data:")) {
-    delete formData.photo_url;
-  }
-
-  console.log("EditTeacherModal submitting:", {
-    department_id: formData.department_id,
-    program_id: formData.program_id,
-    sub_department_id: formData.sub_department_id,
-  });
-
-  emit("save", formData);
-  closeModal();
 };
 
 const promoteTeacher = () => {

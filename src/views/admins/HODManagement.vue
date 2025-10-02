@@ -1,39 +1,43 @@
 <template>
-  <div class="flex flex-col gap-4 py-5">
+  <div class="flex flex-col gap-4 py-3 sm:py-5">
     <!-- Top bar -->
     <div
-      class="flex flex-col md:flex-row md:items-center md:justify-between px-5"
+      class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-3 sm:px-5"
     >
       <!-- Search -->
-      <div class="relative max-w-md w-full">
+      <div class="relative w-full sm:max-w-md">
         <input
           v-model="search"
           type="text"
-          placeholder="Search HODs"
-          class="w-full rounded-xl border border-gray-300 pl-10 pr-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="Search HODs..."
+          class="w-full rounded-xl border border-gray-300 pl-10 pr-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
         />
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-          <Search />
+          <Search class="w-4 h-4" />
         </span>
       </div>
 
-      <!-- Button -->
-      <div class="flex flex-col md:flex-row md:items-center gap-3">
-        <button
-          @click="openAdd"
-          class="flex items-center gap-2 px-4 py-2 bg-[#235AA6] text-white rounded-lg hover:bg-[#1e4a94] transition-colors"
-        >
-          <Plus class="w-4 h-4" />
-          Add HOD
-        </button>
-        <button
-          @click="exportCsv"
-          class="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors"
-        >
-          <Download class="w-4 h-4" />
-          Export
-        </button>
-        
+      <!-- Button Section -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-auto">
+        <div class="flex flex-col sm:flex-row gap-2 sm:gap-3">
+          <!-- Add HOD -->
+          <button
+            @click="openAdd"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 bg-[#235AA6] text-white rounded-lg hover:bg-[#1e4a94] transition-colors text-sm font-medium"
+          >
+            <Plus class="w-4 h-4" />
+            Add HOD
+          </button>
+          
+          <!-- Export -->
+          <button
+            @click="exportCsv"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors text-sm font-medium"
+          >
+            <Download class="w-4 h-4" />
+            Export
+          </button>
+        </div>
       </div>
     </div>
 
@@ -44,32 +48,36 @@
     />
 
     <!-- HOD Table -->
-    <div class="overflow-x-auto px-5">
-      <HODTable
-        :hods="pagedRows"
-        :loading="loading"
-        :selected-ids="selectedIds"
-        :columns="tableColumns"
-        :sort-field="currentSortField"
-        :sort-direction="currentSortDirection"
-        @view="view"
-        @edit="edit"
-        @delete="remove"
-        @select="handleRowSelect"
-        @selectAll="handleSelectAll"
-        @sort="handleSort"
-      />
+    <div class="overflow-x-auto px-3 sm:px-5">
+      <div class="min-w-full">
+        <HODTable
+          :hods="pagedRows"
+          :loading="loading"
+          :selected-ids="selectedIds"
+          :columns="tableColumns"
+          :sort-field="currentSortField"
+          :sort-direction="currentSortDirection"
+          @view="view"
+          @edit="edit"
+          @delete="remove"
+          @select="handleRowSelect"
+          @selectAll="handleSelectAll"
+          @sort="handleSort"
+        />
+      </div>
     </div>
 
     <!-- Pagination -->
-    <Pagination
-      :current-page="page"
-      :page-size="pageSize"
-      :total-items="filteredRows.length"
-      :total-pages="Math.ceil(filteredRows.length / pageSize)"
-      @page-change="handlePageChange"
-      @page-size-change="handlePageSizeChange"
-    />
+    <div class="px-3 sm:px-5">
+      <Pagination
+        :current-page="page"
+        :page-size="pageSize"
+        :total-items="filteredRows.length"
+        :total-pages="Math.ceil(filteredRows.length / pageSize)"
+        @page-change="handlePageChange"
+        @page-size-change="handlePageSizeChange"
+      />
+    </div>
 
     <!-- Add HOD Modal -->
     <AddHODModal
@@ -234,29 +242,9 @@ const closeEditModal = () => {
 };
 
 const handleEditSave = async (updatedHOD) => {
-  try {
-    // Use the HOD ID from the updated data or fall back to selectedHOD
-    const hodId = updatedHOD.id || updatedHOD.user_id || selectedHOD.value?.id || selectedHOD.value?.user_id;
-    
-    console.log('🔍 HOD Update - Using ID:', hodId, 'from data:', {
-      updatedHOD_id: updatedHOD.id,
-      updatedHOD_user_id: updatedHOD.user_id,
-      selected_id: selectedHOD.value?.id,
-      selected_user_id: selectedHOD.value?.user_id
-    });
-    
-    const result = await HODCRUD.updateHOD(hodId, updatedHOD);
-    if (result.success) {
-      showNotification('HOD updated successfully', 'success');
-      await loadHODs();
-    } else {
-      console.error("Failed to update HOD:", result.message);
-      showNotification(result.message || 'Failed to update HOD', 'error');
-    }
-  } catch (error) {
-    console.error("Error updating HOD:", error);
-    showNotification('Error updating HOD', 'error');
-  }
+  // The modal now handles the API call and notifications
+  // We just need to refresh the data and close the modal
+  await loadHODs();
   closeEditModal();
 };
 
@@ -303,13 +291,14 @@ const handleClearFilters = () => {
 /** ------- Selection ------- */
 const selectedIds = ref([]);
 
+// Table configuration with responsive columns
 const tableColumns = ref([
-  { key: "id_card", label: "ID", visible: true, sortable: true },
-  { key: "khmer_name", label: "Khmer Name", visible: true, sortable: true },
-  { key: "latin_name", label: "Latin Name", visible: true, sortable: true },
-  { key: "email", label: "Email", visible: true, sortable: true },
-  { key: "phone_number", label: "Phone", visible: true, sortable: false },
-  { key: "department", label: "Department", visible: true, sortable: true },
+  { key: "id_card", label: "ID", visible: true, sortable: true, width: "w-20 sm:w-24" },
+  { key: "khmer_name", label: "Khmer Name", visible: true, sortable: true, width: "min-w-32 sm:min-w-40" },
+  { key: "latin_name", label: "Latin Name", visible: true, sortable: true, width: "min-w-32 sm:min-w-40" },
+  { key: "email", label: "Email", visible: true, sortable: true, width: "min-w-40 sm:min-w-48", hideOnMobile: true },
+  { key: "phone_number", label: "Phone", visible: true, sortable: false, width: "min-w-28 sm:min-w-32", hideOnMobile: true },
+  { key: "department", label: "Department", visible: true, sortable: true, width: "min-w-28 sm:min-w-36" },
 ]);
 
 /** ------- Sorting ------- */
@@ -474,13 +463,82 @@ function exportCsv() {
 </script>
 
 <style scoped>
-@media (max-width: 768px) {
-  table {
-    font-size: 0.875rem;
+/* Mobile-first responsive design */
+@media (max-width: 640px) {
+  /* Hide certain table columns on mobile */
+  :deep(.table-email-column),
+  :deep(.table-phone-column) {
+    display: none;
   }
   
-  .overflow-x-auto {
-    -webkit-overflow-scrolling: touch;
+  /* Smaller table text on mobile */
+  :deep(.hod-table) {
+    font-size: 14px;
+  }
+  
+  /* Compact table cells */
+  :deep(.hod-table td),
+  :deep(.hod-table th) {
+    padding: 8px 4px;
+  }
+  
+  /* Stack action buttons in table rows */
+  :deep(.table-actions) {
+    flex-direction: column;
+    gap: 4px;
+  }
+  
+  /* Smaller action buttons */
+  :deep(.table-action-btn) {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Medium tablet adjustments */
+  :deep(.hod-table) {
+    font-size: 13px;
+  }
+  
+  /* Reduce table cell padding */
+  :deep(.hod-table td),
+  :deep(.hod-table th) {
+    padding: 10px 6px;
+  }
+}
+
+/* Responsive table wrapper */
+.overflow-x-auto {
+  /* Ensure horizontal scroll on small screens */
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Responsive modals */
+@media (max-width: 640px) {
+  :deep(.modal-content) {
+    margin: 10px;
+    max-height: calc(100vh - 20px);
+  }
+  
+  :deep(.modal-header) {
+    padding: 16px;
+  }
+  
+  :deep(.modal-body) {
+    padding: 16px;
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+  }
+  
+  :deep(.modal-footer) {
+    padding: 16px;
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  :deep(.modal-footer button) {
+    width: 100%;
   }
 }
 </style>

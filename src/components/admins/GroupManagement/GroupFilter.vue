@@ -15,251 +15,198 @@
     </div>
 
     <!-- Filter Pills -->
-    <div class="flex flex-wrap items-center gap-3">
-      <!-- Academic Year Filter -->
-      <div class="relative">
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
-          @click="toggleDropdown('academic_year')"
-        >
-          <span class="text-sm font-medium">
-            {{ selectedAcademicYear || 'Academic Year' }}
-          </span>
-          <ChevronDown 
-            class="w-4 h-4 transition-transform duration-200" 
-            :class="{ 'rotate-180': activeDropdown === 'academic_year' }" 
-          />
-        </button>
-        
-        <div
-          v-if="activeDropdown === 'academic_year'"
-          class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
-        >
-          <ul class="py-1 max-h-60 overflow-auto">
-            <li>
-              <button
-                type="button"
-                class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                @click="selectFilter('academic_year', '')"
-              >
-                All Years
-              </button>
-            </li>
-            <li v-for="year in academicYears" :key="year">
-              <button
-                type="button"
-                class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                @click="selectFilter('academic_year', year)"
-              >
-                {{ year }}
-              </button>
-            </li>
-            <li v-if="academicYears.length === 0" class="px-3 py-2 text-sm text-gray-500 italic">
-              No academic years available
-            </li>
-          </ul>
+    <div class="flex flex-wrap justify-between items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Academic Year Filter -->
+        <div class="relative">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
+            @click="toggleDropdown('academic_year')"
+          >
+            <span class="text-sm font-medium">
+              {{ selectedAcademicYear || 'Academic Year' }}
+            </span>
+            <ChevronDown 
+              class="w-4 h-4 transition-transform duration-200" 
+              :class="{ 'rotate-180': activeDropdown === 'academic_year' }" 
+            />
+          </button>
+          
+          <div
+            v-if="activeDropdown === 'academic_year'"
+            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
+          >
+            <ul class="py-1 max-h-60 overflow-auto">
+              <li>
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('academic_year', '')"
+                >
+                  All Years
+                </button>
+              </li>
+              <li v-for="year in academicYears" :key="year">
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('academic_year', year)"
+                >
+                  {{ year }}
+                </button>
+              </li>
+              <li v-if="academicYears.length === 0" class="px-3 py-2 text-sm text-gray-500 italic">
+                No academic years available
+              </li>
+            </ul>
+          </div>
         </div>
-      </div>
 
-      <!-- Department Filter -->
-      <div class="relative">
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
-          @click="toggleDropdown('department')"
-        >
-          <span class="text-sm font-medium">
-            {{ selectedDepartment || 'Department' }}
-          </span>
-          <ChevronDown 
-            class="w-4 h-4 transition-transform duration-200" 
-            :class="{ 'rotate-180': activeDropdown === 'department' }" 
-          />
-        </button>
-        
-        <div
-          v-if="activeDropdown === 'department'"
-          class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
-        >
-          <ul class="py-1 max-h-60 overflow-auto">
-            <li>
-              <button
-                type="button"
-                class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                @click="selectFilter('department', '')"
-              >
-                All Departments
-              </button>
-            </li>
-            <li v-for="dept in departments" :key="dept">
-              <button
-                type="button"
-                class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                @click="selectFilter('department', dept)"
-              >
-                {{ dept }}
-              </button>
-            </li>
-            <li v-if="departments.length === 0" class="px-3 py-2 text-sm text-gray-500 italic">
-              {{ loading ? 'Loading departments...' : 'No departments available' }}
-            </li>
-          </ul>
+        <!-- Department Filter -->
+        <div class="relative">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
+            @click="toggleDropdown('department')"
+          >
+            <span class="text-sm font-medium">
+              {{ selectedDepartment || 'Department' }}
+            </span>
+            <ChevronDown 
+              class="w-4 h-4 transition-transform duration-200" 
+              :class="{ 'rotate-180': activeDropdown === 'department' }" 
+            />
+          </button>
+          
+          <div
+            v-if="activeDropdown === 'department'"
+            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
+          >
+            <ul class="py-1 max-h-60 overflow-auto">
+              <li>
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('department', '')"
+                >
+                  All Departments
+                </button>
+              </li>
+              <li v-for="dept in departments" :key="dept">
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('department', dept)"
+                >
+                  {{ dept }}
+                </button>
+              </li>
+              <li v-if="departments.length === 0" class="px-3 py-2 text-sm text-gray-500 italic">
+                {{ loading ? 'Loading departments...' : 'No departments available' }}
+              </li>
+            </ul>
+          </div>
         </div>
-      </div>
 
-      <!-- Program Filter -->
-      <div class="relative">
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
-          @click="toggleDropdown('program')"
-        >
-          <span class="text-sm font-medium">
-            {{ selectedProgram || 'Program' }}
-          </span>
-          <ChevronDown 
-            class="w-4 h-4 transition-transform duration-200" 
-            :class="{ 'rotate-180': activeDropdown === 'program' }" 
-          />
-        </button>
-        
-        <div
-          v-if="activeDropdown === 'program'"
-          class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
-        >
-          <ul class="py-1 max-h-60 overflow-auto">
-            <li>
-              <button
-                type="button"
-                class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                @click="selectFilter('program', '')"
-              >
-                All Programs
-              </button>
-            </li>
-            <li v-for="program in programs" :key="program">
-              <button
-                type="button"
-                class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                @click="selectFilter('program', program)"
-              >
-                {{ program }}
-              </button>
-            </li>
-            <li v-if="programs.length === 0" class="px-3 py-2 text-sm text-gray-500 italic">
-              {{ selectedDepartment ? 'No programs for this department' : (loading ? 'Loading programs...' : 'No programs available') }}
-            </li>
-          </ul>
+        <!-- Program Filter -->
+        <div class="relative">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
+            @click="toggleDropdown('program')"
+          >
+            <span class="text-sm font-medium">
+              {{ selectedProgram || 'Program' }}
+            </span>
+            <ChevronDown 
+              class="w-4 h-4 transition-transform duration-200" 
+              :class="{ 'rotate-180': activeDropdown === 'program' }" 
+            />
+          </button>
+          
+          <div
+            v-if="activeDropdown === 'program'"
+            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
+          >
+            <ul class="py-1 max-h-60 overflow-auto">
+              <li>
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('program', '')"
+                >
+                  All Programs
+                </button>
+              </li>
+              <li v-for="program in programs" :key="program">
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('program', program)"
+                >
+                  {{ program }}
+                </button>
+              </li>
+              <li v-if="programs.length === 0" class="px-3 py-2 text-sm text-gray-500 italic">
+                {{ selectedDepartment ? 'No programs for this department' : (loading ? 'Loading programs...' : 'No programs available') }}
+              </li>
+            </ul>
+          </div>
         </div>
-      </div>
 
-      <!-- Section Filter -->
-      <div class="relative">
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
-          @click="toggleDropdown('section')"
-        >
-          <span class="text-sm font-medium">
-            {{ selectedSection || 'Section' }}
-          </span>
-          <ChevronDown 
-            class="w-4 h-4 transition-transform duration-200" 
-            :class="{ 'rotate-180': activeDropdown === 'section' }" 
-          />
-        </button>
-        
-        <div
-          v-if="activeDropdown === 'section'"
-          class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
-        >
-          <ul class="py-1 max-h-60 overflow-auto">
-            <li>
-              <button
-                type="button"
-                class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                @click="selectFilter('section', '')"
-              >
-                All Sections
-              </button>
-            </li>
-            <li v-for="section in sections" :key="section">
-              <button
-                type="button"
-                class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                @click="selectFilter('section', section)"
-              >
-                {{ section }}
-              </button>
-            </li>
-            <li v-if="sections.length === 0" class="px-3 py-2 text-sm text-gray-500 italic">
-              {{ loading ? 'Loading sections...' : 'No sections available' }}
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- Shift Filter -->
-      <div class="relative">
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
-          @click="toggleDropdown('shift')"
-        >
-          <span class="text-sm font-medium">
-            {{ selectedShift || 'Shift' }}
-          </span>
-          <ChevronDown 
-            class="w-4 h-4 transition-transform duration-200" 
-            :class="{ 'rotate-180': activeDropdown === 'shift' }" 
-          />
-        </button>
-        
-        <div
-          v-if="activeDropdown === 'shift'"
-          class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
-        >
-          <ul class="py-1 max-h-60 overflow-auto">
-            <li>
-              <button
-                type="button"
-                class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                @click="selectFilter('shift', '')"
-              >
-                All Shifts
-              </button>
-            </li>
-            <li v-for="shift in shifts" :key="shift">
-              <button
-                type="button"
-                class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-                @click="selectFilter('shift', shift)"
-              >
-                {{ shift }}
-              </button>
-            </li>
-            <li v-if="shifts.length === 0" class="px-3 py-2 text-sm text-gray-500 italic">
-              No shifts available
-            </li>
-          </ul>
+        <!-- Section Filter -->
+        <div class="relative">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
+            @click="toggleDropdown('section')"
+          >
+            <span class="text-sm font-medium">
+              {{ selectedSection || 'Section' }}
+            </span>
+            <ChevronDown 
+              class="w-4 h-4 transition-transform duration-200" 
+              :class="{ 'rotate-180': activeDropdown === 'section' }" 
+            />
+          </button>
+          
+          <div
+            v-if="activeDropdown === 'section'"
+            class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
+          >
+            <ul class="py-1 max-h-60 overflow-auto">
+              <li>
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('section', '')"
+                >
+                  All Sections
+                </button>
+              </li>
+              <li v-for="section in sections" :key="section">
+                <button
+                  type="button"
+                  class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                  @click="selectFilter('section', section)"
+                >
+                  {{ section }}
+                </button>
+              </li>
+              <li v-if="sections.length === 0" class="px-3 py-2 text-sm text-gray-500 italic">
+                {{ loading ? 'Loading sections...' : 'No sections available' }}
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
 
       <button 
         @click="clearAllFilters" 
-        class="text-sm text-gray-600 hover:text-gray-900"
+        class="ml-6 text-sm text-gray-600 hover:text-gray-900"
       >
         Clear
-      </button>
-
-      <button 
-        @click="handleRefresh" 
-        :disabled="loading"
-        class="ml-2 inline-flex items-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-sm"
-      >
-        <div v-if="loading" class="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
-        {{ loading ? 'Loading...' : 'Refresh' }}
       </button>
     </div>
   </div>
@@ -431,16 +378,6 @@ const clearAllFilters = () => {
 
 const handleSearchChange = () => {
   // Debounce could be added here if needed
-};
-
-const handleRefresh = async () => {
-  emit('refresh');
-  // Refresh composable data
-  await Promise.all([
-    getAllDepartments(),
-    getAllPrograms(),
-    getAllSections()
-  ]);
 };
 
 // Watch for prop changes
