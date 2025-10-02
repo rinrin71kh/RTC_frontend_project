@@ -128,9 +128,7 @@
         <table class="w-full">
           <thead class="bg-gray-50 border-b border-gray-200">
             <tr>
-              <th class="px-4 py-3">
-                <input type="checkbox" class="rounded border-gray-300" @change="toggleSelectAll" />
-              </th>
+          
               <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Subject Code</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Subject Name</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Credit</th>
@@ -143,9 +141,7 @@
           </thead>
           <tbody class="divide-y">
             <tr v-for="s in subjects" :key="s.id" class="hover:bg-gray-50">
-              <td class="px-4 py-3">
-                <input type="checkbox" v-model="selectedIds" :value="s.id" class="rounded border-gray-300" />
-              </td>
+             
 
               <td class="px-4 py-3 text-sm text-gray-900">{{ s.__code || '-' }}</td>
 
