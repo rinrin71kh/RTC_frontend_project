@@ -4,8 +4,9 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: rtc-battambang-nginx
-    ports:
-      - "80:80"
+    expose:
+      - "80"
+      - "443"
     restart: always
   caddy:
     image: caddy:2.8
