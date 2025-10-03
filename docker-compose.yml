@@ -6,26 +6,9 @@ services:
     container_name: rtc-battambang-nginx
     expose:
       - "80"
-      - "443"
     restart: always
-  caddy:
-    image: caddy:2.8
-    container_name: caddy
-    ports:
-      - "80:80" # required for HTTP-01 challenge + redirect
-      - "443:443" # HTTPS
-    volumes:
-      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data # certs auto-stored here
-      - caddy_config:/config
-    environment:
-      # optional but recommended for ACME registration
-      - ACME_AGREE=true
-      - EMAIL=${ACME_EMAIL:-admin@your-domain.com}
-    depends_on:
-      - web
-    restart: always
-
-volumes:
-  caddy_data:
-  caddy_config:
+    networks:
+      - rtc_net
+networks:
+  rtc_net:
+    external: true
