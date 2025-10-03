@@ -111,7 +111,7 @@ onMounted(async () => {
     profile.id = data.user.user_detail?.id_card || ''
     profile.program = data.user.user_detail?.program?.program_name || ''
     profile.grade = data.user.user_detail?.grade || ''
-    profile.department = data.user.user_detail?.department?.department_name || ''
+    profile.department = data.user.user_detail?.department?.department_name || '' 
     profile.promotion = data.promotion?.[0]?.name || ''
     profile.subDepartment = data.user.user_detail?.sub_department?.name || ''
   } catch (err) {

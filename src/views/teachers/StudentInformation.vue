@@ -15,7 +15,7 @@
       </div>
     </div>
 
-    <!-- Student Table Component --> 
+    <!-- Student Table Component -->
     <StudentTable
       :students="filteredStudents"
       :selected-ids="selectedStudents"
@@ -29,26 +29,16 @@
       @selectAll="updateAllSelected"
       @sort="handleSort"
     />
-
-    <!-- Add Modal Component -->
-    <ViewStudentModal 
-      v-if="showViewModal"
-      :student="selectedStudent"
-      @close="showViewModal = false"
-    />
   </div>
 </template>
 
 <script>
-import StudentTable from '@/components/admins/StudentManagement/StudentTable.vue'
-import ViewStudentModal from '@/components/admins/StudentManagement/ViewStudentModal.vue'
-import { showNotification } from '@/lib/notifications'
+import StudentTable from '@/components/admins/StudentManagement/StudentTable.vue';
 
 export default {
   name: 'StudentManagement',
   components: {
     StudentTable,
-    ViewStudentModal
   },
   data() {
     return {
@@ -56,9 +46,6 @@ export default {
       selectedStudents: [],
       sortField: '',
       sortDirection: 'asc',
-      showViewModal: false,
-      selectedStudent: null,
-      loading: false,
       students: [
         {
           id: '#10933',
@@ -73,7 +60,7 @@ export default {
           phone_number: '123-456-7890',
           email: 'piseth@example.com',
           academic_year: '2023-2024',
-          program_id: 'prog_001'
+          program_id: 'prog_001',
         },
         {
           id: '#10934',
@@ -88,7 +75,7 @@ export default {
           phone_number: '987-654-3210',
           email: 'dara@example.com',
           academic_year: '2023-2024',
-          program_id: 'prog_002'
+          program_id: 'prog_002',
         },
         {
           id: '#10935',
@@ -103,84 +90,46 @@ export default {
           phone_number: '555-123-4567',
           email: 'sok@example.com',
           academic_year: '2023-2024',
-          program_id: 'prog_003'
-        }
-      ]
-    }
+          program_id: 'prog_003',
+        },
+      ],
+    };
   },
   computed: {
     filteredStudents() {
       return this.students
-        .filter((student) => {
-          const searchLower = this.searchQuery.toLowerCase()
-          return (
+        .filter(
+          (student) =>
             student.id_card.includes(this.searchQuery) ||
-            student.khmer_name.toLowerCase().includes(searchLower) ||
-            student.latin_name.toLowerCase().includes(searchLower)
-          )
-        })
+            student.khmer_name.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+            student.latin_name.toLowerCase().includes(this.searchQuery.toLowerCase())
+        )
         .sort((a, b) => {
-          if (!this.sortField) return 0
-          const valueA = a[this.sortField] || ''
-          const valueB = b[this.sortField] || ''
-          const direction = this.sortDirection === 'asc' ? 1 : -1
-          return valueA.toString().localeCompare(valueB.toString()) * direction
-        })
-    }
+          if (!this.sortField) return 0;
+          const valueA = a[this.sortField] || '';
+          const valueB = b[this.sortField] || '';
+          const direction = this.sortDirection === 'asc' ? 1 : -1;
+          return valueA.toString().localeCompare(valueB.toString()) * direction;
+        });
+    },
   },
   methods: {
-    async viewProfile(id) {
-      try {
-        this.loading = true
-        this.selectedStudent = this.students.find(student => student.id === id)
-        
-        if (!this.selectedStudent) {
-          throw new Error('Student not found')
-        }
-
-        this.showViewModal = true
-      } catch (error) {
-        console.error('Error viewing profile:', error)
-        showNotification('Failed to load student profile', 'error')
-      } finally {
-        this.loading = false
-      }
+    viewProfile(id) {
+      alert(`Viewing profile for ID: ${id}`);
+      // TODO: Replace with router.push or modal open for profile view
     },
-
     updateSelected(selectedIds) {
-      this.selectedStudents = selectedIds
+      this.selectedStudents = selectedIds;
     },
-
     updateAllSelected(selectedIds) {
-      this.selectedStudents = selectedIds
+      this.selectedStudents = selectedIds;
     },
-
     handleSort({ field, direction }) {
-      this.sortField = field
-      this.sortDirection = direction
+      this.sortField = field;
+      this.sortDirection = direction;
     },
-
-    async exportStudents() {
-      try {
-        if (this.selectedStudents.length === 0) {
-          showNotification('Please select students to export', 'warning')
-          return
-        }
-
-        // TODO: Implement export functionality
-        showNotification('Export feature coming soon', 'info')
-      } catch (error) {
-        console.error('Export error:', error)
-        showNotification('Failed to export data', 'error')
-      }
-    },
-
-    closeViewModal() {
-      this.showViewModal = false
-      this.selectedStudent = null
-    }
-  }
-}
+  },
+};
 </script>
 
 <style scoped>
