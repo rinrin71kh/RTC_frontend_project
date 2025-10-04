@@ -9,6 +9,10 @@ export default defineConfig(({ mode }) => {
   const apiTarget = env.VITE_API_TARGET_URL // set this in .env.local or .env.development
 
   return {
+
+    // Set base to your repo name if deploying to GitHub Pages
+    base: '/RTC-Project-Frontend/',
+
     plugins: [vue()],
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
