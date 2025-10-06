@@ -46,7 +46,7 @@
       <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white">
         <ListTable
           :key="columnsKey"
-          :data="programRows"
+          :data="pagedRows"
           :loading="searching"
           :show-selection="false"
           :selected-ids="[]"
@@ -68,14 +68,14 @@
           @delete="askDelete($event)"
           @sort="onSort"
         >
-          <!-- Program name (always wrap on small screens) -->
+          <!-- Program -->
           <template #column-program_name="{ value }">
             <span class="font-semibold text-gray-900 whitespace-normal break-words leading-snug">
               {{ value || '—' }}
             </span>
           </template>
 
-          <!-- Department badge -->
+          <!-- Department -->
           <template #column-department_id="{ value }">
             <span class="inline-flex items-center px-2 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium">
               {{ getDepartmentName(value) }}
@@ -95,6 +95,19 @@
           </template>
         </ListTable>
       </div>
+    </div>
+
+    <!-- Pagination (uses your component API exactly) -->
+    <div class="px-3 sm:px-5">
+      <Pagination
+        v-model:current-page="page"
+        v-model:page-size="pageSize"
+        :total-items="programs.length"
+        :page-size-options="[5, 10, 25, 50, 100]"
+        item-label="Programs"
+        @page-change="handlePageChange"
+        @page-size-change="handlePageSizeChange"
+      />
     </div>
 
     <!-- Create -->
@@ -146,11 +159,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import api from '@/stores/apis/axios'
 import AddProgramModal from '@/components/admins/program/AddProgramModal.vue'
 import UpdateProgramModal from '@/components/admins/program/UpdateProgramModal.vue'
 import ListTable from '@/components/features/ListTable.vue'
+import Pagination from '@/components/features/Pagination.vue'
 import Filter from '@/components/features/Filter.vue'
 import { useFilteredByDepartment } from '@/stores/global/FilterByDepartment.js'
 import { Plus, X, Search } from 'lucide-vue-next'
@@ -163,7 +177,7 @@ const openCreate = ref(false)
 const openEdit = ref(false)
 const editingProgram = ref(null)
 
-/* programs */
+/* programs (filtered dataset) */
 const programs = ref([])
 
 /* departments lookup */
@@ -179,9 +193,12 @@ const selectedDeptLabel = ref('All')
 const sortField = ref('')
 const sortDirection = ref('asc')
 
-/* ---------- Responsive columns (desktop vs phone) ---------- */
-const isPhone = ref(false) // <= 768px
+/* pagination */
+const page = ref(1)
+const pageSize = ref(25)
 
+/* responsive columns */
+const isPhone = ref(false) // <= 768px
 const columnsDesktop = [
   { key: 'id', label: 'ID', visible: true, sortable: true },
   { key: 'program_name', label: 'Program', visible: true, sortable: true },
@@ -194,11 +211,10 @@ const columnsPhone = [
   { key: 'program_name', label: 'Program', visible: true, sortable: true },
   { key: 'department_id', label: 'Department', visible: true, sortable: true },
 ]
-
 const columns = computed(() => (isPhone.value ? columnsPhone : columnsDesktop))
 const columnsKey = computed(() => `cols-${isPhone.value ? 'phone' : 'desktop'}`)
 
-/* Filter component setup */
+/* Filter component */
 const programFilterDefinitions = computed(() => {
   const deptNames = departmentOptions.value.map(d => d.department_name || d.name)
   return [{ key: 'department', label: 'Department', options: ['All', ...deptNames] }]
@@ -206,8 +222,11 @@ const programFilterDefinitions = computed(() => {
 const initialProgramFilters = computed(() => ({ department: 'All' }))
 const filterKey = computed(() => `program-filter-${departmentOptions.value.length}`)
 
-/* rows */
-const programRows = computed(() => programs.value)
+/* page slice */
+const pagedRows = computed(() => {
+  const start = (page.value - 1) * pageSize.value
+  return programs.value.slice(start, start + pageSize.value)
+})
 
 /* helpers */
 function buildDeptIndexFromPrograms(list) {
@@ -260,6 +279,7 @@ async function fetchCatalog() {
     const list = await apiListAllPrograms()
     programs.value = list
     buildDeptIndexFromPrograms(list)
+    page.value = 1
   } finally { searching.value = false }
 }
 function deptLabelToId(label) {
@@ -281,6 +301,7 @@ async function applyFiltersToList() {
     programs.value = list
     buildDeptIndexFromPrograms(list)
     applySort()
+    page.value = 1
   } catch (e) {
     console.error('applyFiltersToList failed:', e)
   } finally {
@@ -298,7 +319,12 @@ function handleClearFilters() {
 function handleFilterChange() {}
 
 /* sorting */
-function onSort({ field, direction }) { sortField.value = field; sortDirection.value = direction; applySort() }
+function onSort({ field, direction }) {
+  sortField.value = field
+  sortDirection.value = direction
+  applySort()
+  page.value = 1
+}
 function applySort() {
   const f = sortField.value; const dir = sortDirection.value
   if (!f) return
@@ -330,7 +356,17 @@ async function onUpdated() { openEdit.value = false; await applyFiltersToList() 
 /* debounce search */
 let t; function debouncedFetch(){ clearTimeout(t); t = setTimeout(() => applyFiltersToList(), 300) }
 
-/* media query watcher (desktop vs phone) */
+/* pagination handlers (events from Pagination.vue) */
+function handlePageChange() { /* no-op, slicing done in computed */ }
+function handlePageSizeChange() { page.value = 1 }
+
+/* keep page valid when list length or size changes */
+watch(() => programs.value.length, () => {
+  if ((page.value - 1) * pageSize.value >= programs.value.length) page.value = 1
+})
+watch(pageSize, () => { page.value = 1 })
+
+/* media query watcher */
 function attachMQ() {
   const mqPhone = window.matchMedia('(max-width: 768px)')
   const update = () => { isPhone.value = !!mqPhone.matches }
@@ -338,8 +374,6 @@ function attachMQ() {
   mqPhone.addEventListener?.('change', update) || mqPhone.addListener?.(update)
   return () => mqPhone.removeEventListener?.('change', update) || mqPhone.removeListener?.(update)
 }
-
-/* mount */
 let detachMQ = null
 onMounted(async () => {
   await fetchCatalog()
@@ -349,38 +383,27 @@ onUnmounted(() => { if (detachMQ) detachMQ() })
 </script>
 
 <style scoped>
-/* Smooth mobile scrolling */
 .overflow-x-auto { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
-
-/* Default table behavior */
 :deep(table) { table-layout: auto; }
 
 /* Phones (≤768px) */
 @media (max-width: 768px) {
-  /* Force horizontal scroll rather than squish */
   :deep(table) { min-width: 900px; }
 
-  /* Keep first (ID) sticky on the left */
   :deep(thead th:first-child),
   :deep(tbody td:first-child) {
     position: sticky; left: 0; background: #fff; z-index: 2;
     width: 56px; min-width: 56px; box-shadow: 2px 0 0 rgba(0,0,0,.04);
   }
-
-  /* Keep last (Action) sticky on the right */
   :deep(thead th:last-child),
   :deep(tbody td:last-child) {
     position: sticky; right: 0; background: #fff; z-index: 2;
     width: 78px; min-width: 78px; box-shadow: -2px 0 0 rgba(0,0,0,.04);
   }
-
-  /* ✅ Program wraps fully so long names don’t clip */
   :deep(thead th:nth-child(2)),
   :deep(tbody td:nth-child(2)) {
     white-space: normal; word-break: break-word; line-height: 1.25;
   }
-
-  /* Make Department compact to save space */
   :deep(thead th:nth-child(3)),
   :deep(tbody td:nth-child(3)) {
     white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
@@ -390,20 +413,16 @@ onUnmounted(() => { if (detachMQ) detachMQ() })
 /* Tablets (769px–1180px) */
 @media (min-width: 769px) and (max-width: 1180px) {
   :deep(table) { min-width: 1080px; }
-
   :deep(thead th:first-child),
   :deep(tbody td:first-child) {
     position: sticky; left: 0; background: #fff; z-index: 2;
     width: 64px; min-width: 64px; box-shadow: 2px 0 0 rgba(0,0,0,.04);
   }
-
   :deep(thead th:last-child),
   :deep(tbody td:last-child) {
     position: sticky; right: 0; background: #fff; z-index: 2;
     width: 84px; min-width: 84px; box-shadow: -2px 0 0 rgba(0,0,0,.04);
   }
-
-  /* Program can wrap if needed */
   :deep(thead th:nth-child(2)),
   :deep(tbody td:nth-child(2)) {
     white-space: normal; word-break: break-word;
