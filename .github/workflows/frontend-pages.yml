@@ -20,6 +20,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Full history so we can pull/reset when running manually
+          fetch-depth: 0
+
+      # Only do this when the workflow is started manually
+      - name: Pull latest main (manual runs only)
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          git fetch origin main
+          git checkout main
+          git reset --hard origin/main
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -45,7 +56,7 @@ jobs:
             cp dist/index.html dist/404.html
           fi
 
-      # NEW: required for Pages deployments
+      # Required for GitHub Pages deployments
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
