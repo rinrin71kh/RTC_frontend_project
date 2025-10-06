@@ -1,43 +1,48 @@
 <template>
-  <div class="flex flex-wrap items-center gap-3 px-5">
-    <div v-for="f in filterDefinitions" :key="f.key" class="relative">
-      <!-- pill as trigger -->
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-2 py-1.5 cursor-pointer hover:bg-gray-50"
-        @click="toggleDropdown(f.key)"
-      >
-        <span class="text-sm font-bold">
-          {{ currentFilters[f.key] === "All" ? f.label : currentFilters[f.key] }}
-        </span>
-        <ChevronDown
-          class="transition-transform duration-200"
-          :class="{ 'rotate-180': activeDropdown === f.key }"
-        />
-      </button>
+  <div class="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-3 px-3 sm:px-5">
+    <!-- Mobile: Stack filters vertically, Desktop: Horizontal wrap -->
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
+      <div v-for="f in filterDefinitions" :key="f.key" class="relative">
+        <!-- pill as trigger -->
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 sm:gap-2 bg-white border border-gray-300 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 cursor-pointer hover:bg-gray-50 text-xs sm:text-sm min-w-0"
+          @click="toggleDropdown(f.key)"
+        >
+          <span class="font-medium sm:font-bold truncate max-w-[120px] sm:max-w-none">
+            {{ currentFilters[f.key] === "All" ? f.label : currentFilters[f.key] }}
+          </span>
+          <ChevronDown
+            class="transition-transform duration-200 w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0"
+            :class="{ 'rotate-180': activeDropdown === f.key }"
+          />
+        </button>
 
-      <!-- dropdown menu -->
-      <div
-        v-if="activeDropdown === f.key"
-        class="absolute left-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
-      >
-        <ul class="py-1 max-h-60 overflow-auto">
-          <li v-for="opt in f.options" :key="opt">
-            <button
-              type="button"
-              class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
-              @click="selectOption(f.key, opt)"
-            >
-              {{ opt }}
-            </button>
-          </li>
-        </ul>
+        <!-- dropdown menu -->
+        <div
+          v-if="activeDropdown === f.key"
+          class="absolute left-0 sm:left-auto sm:right-0 mt-1 w-40 sm:w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-20"
+        >
+          <ul class="py-1 max-h-48 sm:max-h-60 overflow-auto">
+            <li v-for="opt in f.options" :key="opt">
+              <button
+                type="button"
+                class="w-full text-left px-3 py-2 text-xs sm:text-sm hover:bg-gray-100 truncate"
+                @click="selectOption(f.key, opt)"
+                :title="opt"
+              >
+                {{ opt }}
+              </button>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
 
+    <!-- Clear button with responsive positioning -->
     <button
       @click="clearFilters"
-      class="ml-auto text-sm text-gray-600 hover:text-gray-900"
+      class="text-xs sm:text-sm text-gray-600 hover:text-gray-900 mt-2 sm:mt-0 sm:ml-auto px-2 py-1 self-start sm:self-center"
     >
       {{ clearButtonText }}
     </button>
@@ -46,7 +51,7 @@
 
 <script setup>
 import { ChevronDown } from "lucide-vue-next";
-import { ref, reactive, watch, onMounted } from "vue";
+import { ref, reactive, watch, onMounted, onUnmounted } from "vue";
 
 /** Props */
 const props = defineProps({
@@ -128,6 +133,13 @@ const currentFilters = reactive(initializeFilters());
 /** Methods */
 const toggleDropdown = (key) => {
   activeDropdown.value = activeDropdown.value === key ? null : key;
+};
+
+// Click outside handler to close dropdowns
+const handleClickOutside = (event) => {
+  if (!event.target.closest('.relative')) {
+    activeDropdown.value = null;
+  }
 };
 
 const selectOption = (key, value) => {
@@ -213,9 +225,16 @@ watch(() => props.initialFilters, (newInitial, oldInitial) => {
 onMounted(() => {
   try {
     emit("update:filters", { ...currentFilters });
+    // Add click outside listener
+    document.addEventListener('click', handleClickOutside);
   } catch (error) {
     console.warn("Error emitting initial filters:", error);
   }
+});
+
+// Cleanup event listener
+onUnmounted(() => {
+  document.removeEventListener('click', handleClickOutside);
 });
 
 // Expose methods and state for parent component access

@@ -358,10 +358,11 @@
                 Promote HOD
               </button>
               <button
-                class="px-4 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a94] transition-colors"
+                class="px-4 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a94] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 @click="saveChanges"
+                :disabled="saving"
               >
-                Update
+                {{ saving ? 'Updating...' : 'Update' }}
               </button>
             </div>
           </div>
@@ -378,6 +379,7 @@ import provincesData from "@/db/CambodiaAdministrationArea/provinces.json";
 import { useFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
 import { normalizeDateToYMD } from "@/stores/global/normalizedDate.js";
 import HODCRUD from "@/stores/apis/HeadOfDepartmentCRUD.js";
+import { showNotification } from "@/lib/notifications.js";
 
 // Props
 const props = defineProps({
@@ -394,6 +396,9 @@ const emit = defineEmits(["update:modelValue", "save", "promote"]);
 const topTab = ref("general");
 const basicOpen = ref(true);
 const moreOpen = ref(true);
+
+// Loading state for save operation
+const saving = ref(false);
 
 /** Departments composable */
 const {
@@ -593,41 +598,73 @@ const closeModal = () => {
   emit("update:modelValue", false);
 };
 
-const saveChanges = () => {
-  const formData = { ...form.value };
+const saveChanges = async () => {
+  saving.value = true;
+  
+  try {
+    const formData = { ...form.value };
 
-  // Ensure we include the original HOD ID for update
-  formData.id = formData.id || props.hod?.id || props.hod?.user_id;
-  formData.user_id = formData.user_id || props.hod?.user_id || props.hod?.id;
+    // Ensure we include the original HOD ID for update
+    formData.id = formData.id || props.hod?.id || props.hod?.user_id;
+    formData.user_id = formData.user_id || props.hod?.user_id || props.hod?.id;
 
-  // keep full_name in sync
-  if (formData.khmer_name) formData.full_name = formData.khmer_name;
-  else if (formData.latin_name) formData.full_name = formData.latin_name;
+    // keep full_name in sync
+    if (formData.khmer_name) formData.full_name = formData.khmer_name;
+    else if (formData.latin_name) formData.full_name = formData.latin_name;
 
-  // date normalization
-  formData.date_of_birth = normalizeDateToYMD(formData.date_of_birth);
-  formData.join_rtc = normalizeDateToYMD(formData.join_rtc);
+    // date normalization
+    formData.date_of_birth = normalizeDateToYMD(formData.date_of_birth);
+    formData.join_rtc = normalizeDateToYMD(formData.join_rtc);
 
-  // phone alias
-  if (!formData.phone_number && formData.phone) {
-    formData.phone_number = formData.phone;
+    // phone alias
+    if (!formData.phone_number && formData.phone) {
+      formData.phone_number = formData.phone;
+    }
+
+    // if uploading a file, don't send a data URL in photo_url
+    if (formData.file instanceof File && typeof formData.photo_url === "string" && formData.photo_url.startsWith("data:")) {
+      delete formData.photo_url;
+    }
+
+    console.log("EditHODModal submitting:", {
+      id: formData.id,
+      user_id: formData.user_id,
+      department_id: formData.department_id,
+      department_id_type: typeof formData.department_id,
+      department_id_number: Number(formData.department_id),
+    });
+
+    // Use the HOD ID from the form data or fall back to selected HOD
+    const hodId = formData.id || formData.user_id;
+    
+    if (!hodId) {
+      showNotification('HOD ID not found. Please try again.', 'error');
+      return;
+    }
+    
+    console.log('🔍 HOD Update - Using ID:', hodId, 'from data:', {
+      formData_id: formData.id,
+      formData_user_id: formData.user_id,
+      hod_id: props.hod?.id,
+      hod_user_id: props.hod?.user_id
+    });
+    
+    const result = await HODCRUD.updateHOD(hodId, formData);
+    
+    if (result.success) {
+      showNotification('HOD updated successfully!', 'success');
+      emit("save", result.data); // Emit the updated data to parent for refresh
+      closeModal();
+    } else {
+      console.error("Failed to update HOD:", result.message);
+      showNotification(result.message || 'Failed to update HOD', 'error');
+    }
+  } catch (error) {
+    console.error("Error updating HOD:", error);
+    showNotification('Error updating HOD. Please try again.', 'error');
+  } finally {
+    saving.value = false;
   }
-
-  // if uploading a file, don't send a data URL in photo_url
-  if (formData.file instanceof File && typeof formData.photo_url === "string" && formData.photo_url.startsWith("data:")) {
-    delete formData.photo_url;
-  }
-
-  console.log("EditHODModal submitting:", {
-    id: formData.id,
-    user_id: formData.user_id,
-    department_id: formData.department_id,
-    department_id_type: typeof formData.department_id,
-    department_id_number: Number(formData.department_id),
-  });
-
-  emit("save", formData);
-  closeModal();
 };
 
 const promoteHOD = () => {

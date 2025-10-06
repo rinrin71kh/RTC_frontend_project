@@ -23,15 +23,17 @@
     </div>
 
     <!-- Pagination -->
-    <Pagination
-      v-model:current-page="currentPage"
-      v-model:page-size="pageSize"
-      :total-items="filteredGroups.length"
-      :page-size-options="[10, 25, 50, 100]"
-      item-label="groups"
-      @page-change="handlePageChange"
-      @page-size-change="handlePageSizeChange"
-    />
+    <div class="px-3 sm:px-5">
+      <Pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :total-items="filteredGroups.length"
+        :page-size-options="[ 5, 10, 25, 50, 100]"
+        item-label="groups"
+        @page-change="handlePageChange"
+        @page-size-change="handlePageSizeChange"
+      />
+    </div>
 
     <!-- View Group Modal -->
     <ViewGroupModal
@@ -263,22 +265,15 @@ const closeViewModal = () => {
   selectedGroup.value = null;
 };
 
-const handleStudentRemoved = (data) => {
-  // Find and update group immediately - no async operations
-  const group = groups.value.find(g => g.id === data.groupId);
-  
-  if (group) {
-    // Update arrays efficiently
-    if (group.student_ids) {
-      group.student_ids = group.student_ids.filter(id => id !== data.studentId);
-    }
-    if (group.students) {
-      group.students = group.students.filter(s => s.id !== data.studentId && s.id_card !== data.studentId);
-    }
+const handleStudentRemoved = async (data) => {
+  try {
+    // Refresh data from server to ensure accurate counts and student lists
+    await loadGroups();
+    showNotification(`${data.studentName} removed`, 'success');
+  } catch (error) {
+    console.error("Error refreshing groups after student removal:", error);
+    showNotification("Student removed but failed to refresh data", 'error');
   }
-  
-  // Immediate notification
-  showNotification(`${data.studentName} removed`, 'success');
 };
 
 const editGroup = (group) => {
@@ -302,11 +297,8 @@ const handleUpdateGroup = async (updatedGroup) => {
 
     const result = await GroupCRUD.updateGroup(id, updatedGroup);
     if (result.success) {
-      const idx = groups.value.findIndex(g => g.id === id);
-      if (idx !== -1) {
-        // keep local list in sync; prefer `name` but fall back to `group_name`
-        groups.value[idx] = { ...groups.value[idx], ...updatedGroup, name: updatedGroup.name ?? updatedGroup.group_name };
-      }
+      // Refresh data from server instead of local manipulation
+      await loadGroups();
       showNotification(`Group "${updatedGroup.name ?? updatedGroup.group_name}" updated successfully`, 'success');
       closeEditModal();
     } else {
@@ -331,8 +323,8 @@ const deleteGroup = async (group) => {
   try {
     const result = await GroupCRUD.deleteGroup(group.id);
     if (result.success) {
-      // Remove from local array
-      groups.value = groups.value.filter((g) => g.id !== group.id);
+      // Refresh data from server instead of local manipulation
+      await loadGroups();
       showNotification(`Group "${group.name}" deleted successfully`, 'success');
       console.log("Deleted group:", group);
     } else {
