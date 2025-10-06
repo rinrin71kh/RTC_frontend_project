@@ -106,7 +106,6 @@ const teacherFilterDefinitions = computed(() => {
   return [
     { key: "academic_year", label: "Academic Year", options: ["All", "2022-2023", "2023-2024", "2024-2025"] },
     { key: "department", label: "Department", options: departmentFilterOptions.value },
-    { key: "program",    label: "Program",    options: programOptions.value },
     { key: "origin",     label: "Origin",     options: originOptions.value },
     { key: "gender",     label: "Gender",     options: ["All", "Male", "Female"] },
   ];

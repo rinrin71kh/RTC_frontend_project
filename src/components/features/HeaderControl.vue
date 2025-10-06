@@ -23,9 +23,9 @@
           <img 
             :src="profile.photo 
               ? `https://ccunlms.com/api_smis_hospital/storage/${profile.photo}` 
-              : '/src/assets/default-avatar.png'"
+              : image"
             alt="Profile photo"
-            class="w-12 h-12 rounded-full"
+            class="w-12 h-12 object-cover rounded-full"
           />
 
           <p class="text-white">{{ profile.name }}</p>
@@ -44,8 +44,8 @@
               class="flex items-center gap-3 w-full px-4 py-3 text-black"
             >
               <img 
-                :src="profile.photo ? `https://ccunlms.com/api_smis_hospital/storage/${profile.photo}`:''"
-                alt="Profile Photo" class="w-12 h-12 rounded-full" />
+                :src="profile.photo ? `https://ccunlms.com/api_smis_hospital/storage/${profile.photo}` : image"
+                alt="Profile Photo" class="w-12 h-12 object-cover rounded-full" />
               <span>
                 <template v-if="authStore.userRole === 'student'">Student Profile</template>
                 <template v-else-if="authStore.userRole === 'teacher'">Teacher Profile</template>
@@ -77,7 +77,7 @@ import { Bell, LogOut } from "lucide-vue-next";
 import { getStudentProfile } from '@/stores/Student/StudentProfile';
 // import { getTeacherProfile } from '@/stores/Teacher/TeacherProfile';
 // import { getHodProfile } from '@/stores/Hod/HodProfile';
-
+import image from '@/assets/default-avatar.png';
 const { t, locale } = useI18n();
 const router = useRouter();
 const route = useRoute();
