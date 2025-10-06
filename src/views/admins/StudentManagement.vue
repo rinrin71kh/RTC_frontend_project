@@ -109,7 +109,7 @@
         v-model:current-page="page"
         v-model:page-size="pageSize"
         :total-items="filteredRows.length"
-        :page-size-options="[10, 25, 50, 100]"
+        :page-size-options="[ 5, 10, 25, 50, 100]"
         :item-label="t('students')"
         @page-change="handlePageChange"
         @page-size-change="handlePageSizeChange"
