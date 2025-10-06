@@ -68,42 +68,14 @@
           @delete="askDelete($event)"
           @sort="onSort"
         >
-          <!-- Program cell (desktop/tablet = name; tiny phones = name/department toggle) -->
-          <template #column-program_name="{ value, row }">
-            <div v-if="!isTiny" class="font-semibold text-gray-900 break-words">
+          <!-- Program name (always wrap on small screens) -->
+          <template #column-program_name="{ value }">
+            <span class="font-semibold text-gray-900 whitespace-normal break-words leading-snug">
               {{ value || '—' }}
-            </div>
-
-            <div v-else class="w-full">
-              <div class="flex items-start justify-between gap-2">
-                <!-- Wrap name over multiple lines -->
-                <div class="font-semibold text-gray-900 whitespace-normal break-words leading-snug">
-                  {{ value || '—' }}
-                </div>
-
-                <!-- Toggle button only when department exists -->
-                <button
-                  v-if="getDepartmentName(row?.department_id) && getDepartmentName(row?.department_id) !== '—'"
-                  class="flex-shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md border text-gray-600 hover:bg-gray-50"
-                  :aria-label="programCellMode(row.id) === 'name' ? 'Show department' : 'Show name'"
-                  @click="toggleProgramCell(row.id)"
-                >
-                  <span v-if="programCellMode(row.id) === 'name'">›</span>
-                  <span v-else>‹</span>
-                </button>
-              </div>
-
-              <!-- Inline department view on tiny mode -->
-              <div
-                v-if="programCellMode(row.id) === 'dept'"
-                class="mt-1 inline-flex items-center px-2 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium"
-              >
-                {{ getDepartmentName(row?.department_id) }}
-              </div>
-            </div>
+            </span>
           </template>
 
-          <!-- Department badge (hidden on tiny because we show it in Program cell) -->
+          <!-- Department badge -->
           <template #column-department_id="{ value }">
             <span class="inline-flex items-center px-2 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium">
               {{ getDepartmentName(value) }}
@@ -194,7 +166,7 @@ const editingProgram = ref(null)
 /* programs */
 const programs = ref([])
 
-/* departments */
+/* departments lookup */
 const { departmentOptions } = useFilteredByDepartment({ immediate: true })
 const deptIndex = ref(new Map())
 
@@ -207,9 +179,9 @@ const selectedDeptLabel = ref('All')
 const sortField = ref('')
 const sortDirection = ref('asc')
 
-/* ---------- Responsive columns ---------- */
-const isPhone = ref(false)      // <= 768px
-const isTiny  = ref(false)      // <= 400px (Galaxy S8+, etc.)
+/* ---------- Responsive columns (desktop vs phone) ---------- */
+const isPhone = ref(false) // <= 768px
+
 const columnsDesktop = [
   { key: 'id', label: 'ID', visible: true, sortable: true },
   { key: 'program_name', label: 'Program', visible: true, sortable: true },
@@ -222,19 +194,9 @@ const columnsPhone = [
   { key: 'program_name', label: 'Program', visible: true, sortable: true },
   { key: 'department_id', label: 'Department', visible: true, sortable: true },
 ]
-const columnsTiny = [
-  { key: 'id', label: 'ID', visible: true, sortable: true },
-  { key: 'program_name', label: 'Program', visible: true, sortable: true }, // department hidden (inline toggle)
-]
-const columns = computed(() => (isTiny.value ? columnsTiny : (isPhone.value ? columnsPhone : columnsDesktop)))
-const columnsKey = computed(() => `cols-${isTiny.value ? 'tiny' : isPhone.value ? 'phone' : 'desktop'}-${columns.value.length}`)
 
-/* Toggle per-row (name <-> department) for tiny phones */
-const programCellState = ref({}) // { [id]: 'name' | 'dept' }
-const programCellMode = (id) => (programCellState.value[id] || 'name')
-function toggleProgramCell(id) {
-  programCellState.value[id] = programCellMode(id) === 'name' ? 'dept' : 'name'
-}
+const columns = computed(() => (isPhone.value ? columnsPhone : columnsDesktop))
+const columnsKey = computed(() => `cols-${isPhone.value ? 'phone' : 'desktop'}`)
 
 /* Filter component setup */
 const programFilterDefinitions = computed(() => {
@@ -244,7 +206,7 @@ const programFilterDefinitions = computed(() => {
 const initialProgramFilters = computed(() => ({ department: 'All' }))
 const filterKey = computed(() => `program-filter-${departmentOptions.value.length}`)
 
-/* computed rows */
+/* rows */
 const programRows = computed(() => programs.value)
 
 /* helpers */
@@ -291,7 +253,7 @@ async function apiSearchPrograms(q) {
 }
 async function apiDeleteProgram(id) { await api.delete(`/managements/remove_program/${id}`) }
 
-/* Fetch */
+/* Fetch + filters */
 async function fetchCatalog() {
   searching.value = true
   try {
@@ -300,13 +262,11 @@ async function fetchCatalog() {
     buildDeptIndexFromPrograms(list)
   } finally { searching.value = false }
 }
-
 function deptLabelToId(label) {
   if (!label || label === 'All') return ''
   const found = departmentOptions.value.find(d => (d.department_name || d.name) === label)
   return found ? S(found.id) : ''
 }
-
 async function applyFiltersToList() {
   const q = searchTerm.value.trim()
   const deptId = deptLabelToId(selectedDeptLabel.value)
@@ -327,8 +287,6 @@ async function applyFiltersToList() {
     searching.value = false
   }
 }
-
-/* Filter handlers */
 function handleFiltersUpdate(f) {
   selectedDeptLabel.value = f.department || 'All'
   applyFiltersToList()
@@ -372,23 +330,13 @@ async function onUpdated() { openEdit.value = false; await applyFiltersToList() 
 /* debounce search */
 let t; function debouncedFetch(){ clearTimeout(t); t = setTimeout(() => applyFiltersToList(), 300) }
 
-/* media queries (switch columns) */
+/* media query watcher (desktop vs phone) */
 function attachMQ() {
   const mqPhone = window.matchMedia('(max-width: 768px)')
-  const mqTiny  = window.matchMedia('(max-width: 400px)')
-  const update = () => {
-    isPhone.value = !!mqPhone.matches
-    isTiny.value  = !!mqTiny.matches
-  }
+  const update = () => { isPhone.value = !!mqPhone.matches }
   update()
-  mqPhone.addEventListener?.('change', update)
-  mqTiny.addEventListener?.('change', update)
-  if (!mqPhone.addEventListener) { mqPhone.addListener?.(update); mqTiny.addListener?.(update) }
-  return () => {
-    mqPhone.removeEventListener?.('change', update)
-    mqTiny.removeEventListener?.('change', update)
-    if (!mqPhone.removeEventListener) { mqPhone.removeListener?.(update); mqTiny.removeListener?.(update) }
-  }
+  mqPhone.addEventListener?.('change', update) || mqPhone.addListener?.(update)
+  return () => mqPhone.removeEventListener?.('change', update) || mqPhone.removeListener?.(update)
 }
 
 /* mount */
@@ -401,44 +349,63 @@ onUnmounted(() => { if (detachMQ) detachMQ() })
 </script>
 
 <style scoped>
-/* smooth scroll + avoid rubber band from parent */
+/* Smooth mobile scrolling */
 .overflow-x-auto { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 
-/* Default */
+/* Default table behavior */
 :deep(table) { table-layout: auto; }
 
-/* Sticky first/last column and smart widths */
+/* Phones (≤768px) */
 @media (max-width: 768px) {
+  /* Force horizontal scroll rather than squish */
   :deep(table) { min-width: 900px; }
 
-  :deep(thead th:first-child), :deep(tbody td:first-child) {
+  /* Keep first (ID) sticky on the left */
+  :deep(thead th:first-child),
+  :deep(tbody td:first-child) {
     position: sticky; left: 0; background: #fff; z-index: 2;
     width: 56px; min-width: 56px; box-shadow: 2px 0 0 rgba(0,0,0,.04);
   }
-  :deep(thead th:last-child), :deep(tbody td:last-child) {
+
+  /* Keep last (Action) sticky on the right */
+  :deep(thead th:last-child),
+  :deep(tbody td:last-child) {
     position: sticky; right: 0; background: #fff; z-index: 2;
     width: 78px; min-width: 78px; box-shadow: -2px 0 0 rgba(0,0,0,.04);
   }
 
-  /* Program column (2nd) wraps; others may clip */
-  :deep(thead th:nth-child(2)), :deep(tbody td:nth-child(2)) {
+  /* ✅ Program wraps fully so long names don’t clip */
+  :deep(thead th:nth-child(2)),
+  :deep(tbody td:nth-child(2)) {
     white-space: normal; word-break: break-word; line-height: 1.25;
+  }
+
+  /* Make Department compact to save space */
+  :deep(thead th:nth-child(3)),
+  :deep(tbody td:nth-child(3)) {
+    white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
   }
 }
 
-/* Tiny phones (e.g., Galaxy S8+) — fewer columns, smaller min width */
-@media (max-width: 400px) {
-  :deep(table) { min-width: 560px; }
+/* Tablets (769px–1180px) */
+@media (min-width: 769px) and (max-width: 1180px) {
+  :deep(table) { min-width: 1080px; }
 
-  :deep(thead th:first-child), :deep(tbody td:first-child) {
-    width: 52px; min-width: 52px;
-  }
-  :deep(thead th:last-child), :deep(tbody td:last-child) {
-    width: 74px; min-width: 74px;
+  :deep(thead th:first-child),
+  :deep(tbody td:first-child) {
+    position: sticky; left: 0; background: #fff; z-index: 2;
+    width: 64px; min-width: 64px; box-shadow: 2px 0 0 rgba(0,0,0,.04);
   }
 
-  /* Program wraps fully */
-  :deep(thead th:nth-child(2)), :deep(tbody td:nth-child(2)) {
+  :deep(thead th:last-child),
+  :deep(tbody td:last-child) {
+    position: sticky; right: 0; background: #fff; z-index: 2;
+    width: 84px; min-width: 84px; box-shadow: -2px 0 0 rgba(0,0,0,.04);
+  }
+
+  /* Program can wrap if needed */
+  :deep(thead th:nth-child(2)),
+  :deep(tbody td:nth-child(2)) {
     white-space: normal; word-break: break-word;
   }
 }
