@@ -23,15 +23,17 @@
     </div>
 
     <!-- Pagination -->
-    <Pagination
-      v-model:current-page="currentPage"
-      v-model:page-size="pageSize"
-      :total-items="filteredGroups.length"
-      :page-size-options="[10, 25, 50, 100]"
-      item-label="groups"
-      @page-change="handlePageChange"
-      @page-size-change="handlePageSizeChange"
-    />
+    <div class="px-3 sm:px-5">
+      <Pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :total-items="filteredGroups.length"
+        :page-size-options="[ 5, 10, 25, 50, 100]"
+        item-label="groups"
+        @page-change="handlePageChange"
+        @page-size-change="handlePageSizeChange"
+      />
+    </div>
 
     <!-- View Group Modal -->
     <ViewGroupModal
