@@ -1,26 +1,24 @@
 <!-- /src/views/admins/DepartmentManagement.vue -->
 <template>
   <div class="flex flex-col gap-4 py-5">
-    <!-- Top bar -->
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between px-5 gap-3">
+    <!-- Top bar (match Program layout) -->
+    <div class="px-3 sm:px-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
       <!-- Search -->
-      <div class="relative max-w-md w-full">
+      <div class="relative w-full md:w-[28rem]">
         <input
           v-model="search"
           type="text"
           placeholder="Search departments…"
-          class="w-full h-10 rounded-xl border border-gray-300 pl-10 pr-3 outline-none focus:ring-2 focus:ring-blue-500"
+          class="w-full h-10 rounded-xl border px-10 pr-3 outline-none focus:ring-2 focus:ring-[#235AA6]"
         />
-        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-          <Search class="w-4 h-4" />
-        </span>
+        <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
       </div>
 
       <!-- Actions -->
-      <div class="flex items-center gap-2 md:gap-3">
+      <div class="flex items-center gap-2">
         <button
           @click="onAdd"
-          class="inline-flex h-10 items-center gap-2 rounded-xl bg-[#235AA6] text-white px-4 hover:bg-[#1f4f93] transition"
+          class="h-10 inline-flex items-center gap-2 rounded-xl bg-[#235AA6] text-white px-4 font-semibold hover:bg-[#1f4f93] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#235AA6]"
         >
           <Plus class="w-4 h-4" /><span class="text-sm">Add Department</span>
         </button>
@@ -28,7 +26,7 @@
         <button
           :disabled="exporting || loading"
           @click="onExport"
-          class="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-300 bg-white text-gray-700 px-4 hover:bg-gray-50 transition disabled:opacity-60"
+          class="h-10 inline-flex items-center gap-2 rounded-xl border bg-white text-gray-700 px-4 font-semibold hover:bg-gray-50 transition disabled:opacity-60"
         >
           <Download class="w-4 h-4" /><span class="text-sm">{{ exporting ? 'Exporting…' : 'Export' }}</span>
         </button>
@@ -36,13 +34,15 @@
     </div>
 
     <!-- Error banner -->
-    <div v-if="error" class="mx-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-      {{ error }}
+    <div v-if="error" class="px-3 sm:px-5">
+      <div class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ error }}
+      </div>
     </div>
 
-    <!-- Listing -->
-    <div class="mx-5 bg-white rounded-xl border border-gray-200 overflow-hidden">
-      <div class="overflow-x-auto table-scroll">
+    <!-- Listing (match Program card style) -->
+    <div class="px-3 sm:px-5">
+      <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white">
         <table class="w-full dept-table">
           <thead class="bg-gray-50 border-b">
             <tr class="text-xs font-medium text-gray-500 uppercase">
@@ -55,7 +55,7 @@
           <tbody v-if="!loading && pagedRows.length" class="divide-y">
             <tr v-for="d in pagedRows" :key="d.id" class="hover:bg-gray-50">
               <!-- ID -->
-              <td class="px-4 py-4 sticky-left bg-white text-sm  whitespace-nowrap">{{ d.id }}</td>
+              <td class="px-4 py-4 sticky-left bg-white text-sm whitespace-nowrap">{{ d.id }}</td>
 
               <!-- Department -->
               <td class="px-6 py-4 text-sm col-name">
@@ -100,20 +100,18 @@
       </div>
     </div>
 
-    <!-- Pagination -->
-    <div class="px-5 py-2">
-      <div class="flex items-center justify-center">
-        <Pagination
-          class="mx-auto"
-          v-model:current-page="page"
-          v-model:page-size="pageSize"
-          :total-items="pagedTotal"
-          :page-size-options="[10, 25, 50, 100]"
-          item-label="departments"
-          @page-change="handlePageChange"
-          @page-size-change="handlePageSizeChange"
-        />
-      </div>
+    <!-- Pagination (identical spacing & API to Program page) -->
+    <div class="px-3 sm:px-5">
+      <Pagination
+        class="mx-auto"
+        v-model:current-page="page"
+        v-model:page-size="pageSize"
+        :total-items="pagedTotal"
+        :page-size-options="[5,10,25,50,100]"
+        item-label="Departments"
+        @page-change="handlePageChange"
+        @page-size-change="handlePageSizeChange"
+      />
     </div>
 
     <!-- Delete dialog -->
@@ -230,9 +228,7 @@ async function loadAll() {
   } catch (e) {
     error.value = e?.response?.data?.message || e?.message || 'Load failed'
     raw.value = []
-  } finally {
-    loading.value = false
-  }
+  } finally { loading.value = false }
 }
 
 async function loadSearch(q) {
@@ -246,12 +242,10 @@ async function loadSearch(q) {
   } catch (e) {
     error.value = e?.response?.data?.message || e?.message || 'Search failed'
     raw.value = []
-  } finally {
-    loading.value = false
-  }
+  } finally { loading.value = false }
 }
 
-/* Decide endpoint */
+/* Choose endpoint */
 async function load() {
   const q = search.value.trim()
   page.value = 1
@@ -262,21 +256,25 @@ onMounted(load)
 
 /* Debounce search */
 let searchTimer
-watch(search, () => {
-  clearTimeout(searchTimer)
-  searchTimer = setTimeout(load, 300)
-})
+watch(search, () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 300) })
 
-/* Pagination */
+/* Pagination (same behavior as Program page) */
 const pagedTotal = computed(() => raw.value.length)
 const pagedRows = computed(() => {
   const start = (page.value - 1) * pageSize.value
   return raw.value.slice(start, start + pageSize.value)
 })
-function handlePageChange() {}
+function handlePageChange() { /* slicing handled by computed */ }
 function handlePageSizeChange(){ page.value = 1 }
 
+/* keep page valid if data shrinks or size changes */
+watch(() => raw.value.length, () => {
+  if ((page.value - 1) * pageSize.value >= raw.value.length) page.value = 1
+})
+watch(pageSize, () => { page.value = 1 })
+
 /* Delete */
+function onAdd(){ showAdd.value = true }
 function requestDelete(d) { deletingItem.value = d; showDeleteDialog.value = true }
 function closeDeleteDialog() { showDeleteDialog.value = false; deletingItem.value = null }
 
@@ -291,9 +289,7 @@ async function confirmDelete() {
     closeDeleteDialog()
   } catch (e) {
     error.value = `Delete failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`
-  } finally {
-    deletingId.value = null
-  }
+  } finally { deletingId.value = null }
 }
 
 /* Export */
@@ -369,13 +365,13 @@ onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside, 
   text-overflow: ellipsis;
 }
 
-/* Phones / narrow (up to iPhone XR width) */
+/* Phones / narrow */
 @media (max-width: 768px) {
   .dept-table th, .dept-table td { padding-top: 10px; padding-bottom: 10px; }
-  .col-name { min-width: 320px; }   /* give name space and let it wrap */
+  .col-name { min-width: 320px; }
 }
 
-/* Very small (iPhone SE and below) */
+/* Very small */
 @media (max-width: 380px) {
   .dept-table { min-width: 0; }
   .col-name { min-width: 0; }
