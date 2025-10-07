@@ -3,7 +3,7 @@ import axios from 'axios';
 // Prefer explicit env; fall back to dev proxy only in DEV
 const API_BASE_URL =
   import.meta.env?.VITE_API_BASE_URL ||
-  (import.meta.env.DEV ? '/api' : 'https://ccunlms.com/api_smis_hospital/api');
+  (import.meta.env.DEV ? '/api' : 'https://api.rtc-bb.camai.kh/api');
 
 console.log('🌐 API Base URL:', API_BASE_URL || '(not set)');
 console.log('🌐 Environment:', import.meta.env.DEV ? 'Development (proxy)' : 'Production');

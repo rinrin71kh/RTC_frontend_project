@@ -34,7 +34,7 @@
                 <div class="w-30 h-38 mx-auto mb-3 rounded-lg flex items-center justify-center border-4 border-white shadow-lg">
                   <img 
                     v-if="teacher.photo_url || teacher.profile_picture || teacher.user_detail?.profile_picture"
-                    :src="`https://ccunlms.com/api_smis_hospital/storage/${teacher.profile_picture || teacher.photo_url || teacher.user_detail?.profile_picture}`"
+                    :src="`https://api.rtc-bb.camai.kh/storage/${teacher.profile_picture || teacher.photo_url || teacher.user_detail?.profile_picture}`"
                     :alt="teacher.full_name || teacher.latin_name"
                     class="w-full h-full rounded-lg object-cover"
                   />
@@ -240,7 +240,7 @@
               <div class="flex gap-3">
                 <button
                   @click="closeModal"
-                  class="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors font-medium"
+                  class="px-6 py-2 bg-red-500 text-white rounded-lg hover:bg-gray-600 transition-colors font-medium"
                 >
                   Close
                 </button>

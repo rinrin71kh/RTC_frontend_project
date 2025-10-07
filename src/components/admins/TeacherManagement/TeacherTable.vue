@@ -2,7 +2,6 @@
   <ListTable
     :data="teachers"
     :loading="loading"
-    :show-selection="showSelection"
     :selected-ids="selectedIds"
     :columns="columns"
     :sort-field="sortField"
@@ -21,8 +20,6 @@
     @view="$emit('view', $event)"
     @edit="$emit('edit', $event)"
     @delete="$emit('delete', $event)"
-    @select="$emit('select', $event)"
-    @selectAll="$emit('selectAll', $event)"
     @sort="$emit('sort', $event)"
   >
     <!-- ID Column Slot -->

@@ -301,7 +301,7 @@ const onImgError = (e) => {
   e.target.src = FALLBACK_IMG;      // graceful fallback
 };
 
-const STORAGE_BASE = "https://ccunlms.com/api_smis_hospital/storage/";
+const STORAGE_BASE = "https://api.rtc-bb.camai.kh/storage/";
 
 const pickFirst = (...vals) => vals.find(v => v !== undefined && v !== null && v !== "");
 const isAbsoluteUrl = (u) => /^https?:\/\//i.test(u);

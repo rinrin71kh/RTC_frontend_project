@@ -29,7 +29,7 @@
                   <div class="w-[120px] h-[140px] rounded-md overflow-hidden border bg-white">
                     <img
                       v-if="student?.profile_picture || student?.photo_url || student?.user_detail?.profile_picture"
-                      :src="`https://ccunlms.com/api_smis_hospital/storage/${student.profile_picture}`"
+                      :src="`https://api.rtc-bb.camai.kh/storage/${student.profile_picture}`"
                       class="w-full h-full object-cover"
                       alt="Student photo"
                     />
@@ -258,7 +258,7 @@
 
           <!-- Footer -->
           <div class="px-6 py-4 border-t bg-gray-50 flex justify-end shrink-0">
-            <button :class="['px-4 py-2 rounded-lg border hover:bg-gray-100', locale === 'kh' ? 'khmer-text' : '']" @click="close">{{ t('close') }}</button>
+            <button :class="['px-4 py-2 rounded-lg border bg-red-600 hover:bg-red-500 text-white', locale === 'kh' ? 'khmer-text' : '']" @click="close">{{ t('close') }}</button>
           </div>
         </div>
       </div>
