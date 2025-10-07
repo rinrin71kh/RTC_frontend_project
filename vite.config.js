@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => {
   return {
 
     // Set base to your repo name if deploying to GitHub Pages
-    base: '/RTC-Project-Frontend/',
+    base: '/',
 
     plugins: [vue()],
     resolve: {
