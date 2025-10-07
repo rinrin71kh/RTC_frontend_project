@@ -687,7 +687,7 @@ function releaseBlob() {
   previewUrl.value = "";
 }
 
-const STORAGE_BASE = "https://ccunlms.com/api_smis_hospital/storage/";
+const STORAGE_BASE = "https://api.rtc-bb.camai.kh/storage/";
 
 const currentImageSrc = computed(() => {
   if (previewUrl.value) return previewUrl.value;
