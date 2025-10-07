@@ -332,28 +332,36 @@
 
           <!-- Footer -->
           <div
-            class="px-6 py-4 border-t bg-gray-50 flex items-center justify-between"
+            class="px-4 sm:px-6 py-3 sm:py-4 border-t bg-gray-50 flex items-center justify-between"
           >
             <button
-              class="px-4 py-2 rounded-lg border hover:bg-gray-100"
+              class="px-2 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm rounded-lg border bg-red-500 text-white hover:bg-gray-100 transition-colors"
               @click="closeModal"
             >
               Cancel
             </button>
 
-            <div class="flex gap-2">
+            <div class="flex gap-1.5 sm:gap-2">
               <button
-                class="px-4 py-2 rounded-lg bg-[#FF7700] text-white hover:bg-[#e66a00] transition-colors"
+                class="px-2 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm rounded-lg bg-[#FF7700] text-white hover:bg-[#e66a00] transition-colors"
                 @click="promoteTeacher"
               >
-                Promote Teacher
+                <span class="hidden sm:inline">Promote Teacher</span>
+                <span class="sm:hidden">Promote</span>
               </button>
               <button
-                class="px-4 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a94] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                class="px-2 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a94] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 @click="saveChanges"
                 :disabled="saving"
               >
-                {{ saving ? 'Updating...' : 'Update' }}
+                <span v-if="saving">
+                  <span class="hidden sm:inline">Updating...</span>
+                  <span class="sm:hidden">Saving...</span>
+                </span>
+                <span v-else>
+                  <span class="hidden sm:inline">Update</span>
+                  <span class="sm:hidden">Save</span>
+                </span>
               </button>
             </div>
           </div>
@@ -468,7 +476,7 @@ const blank = () => ({
 
 const form = ref(blank());
 
-const STORAGE_BASE = "https://ccunlms.com/api_smis_hospital/storage/";
+const STORAGE_BASE = "https://api.rtc-bb.camai.kh/storage/";
 
 const fileEl = ref(null);       // <input type="file"> reference
 const fileInputKey = ref(0);    // to clear file input between opens

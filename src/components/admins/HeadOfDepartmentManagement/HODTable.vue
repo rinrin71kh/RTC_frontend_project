@@ -2,7 +2,6 @@
   <ListTable
     :data="hods"
     :loading="loading"
-    :show-selection="showSelection"
     :selected-ids="selectedIds"
     :columns="columns"
     :sort-field="sortField"

@@ -241,7 +241,7 @@
           <!-- footer -->
           <div class="px-6 py-4 border-t flex justify-end gap-2">
             <button
-              class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors"
+              class="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-500 transition-colors"
               @click="closeAdd"
             >
               Cancel
