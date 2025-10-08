@@ -6,23 +6,23 @@
       <div class="absolute inset-0 bg-black/40" @click="close"></div>
 
       <!-- Dialog -->
-      <div class="absolute inset-0 flex items-center justify-center p-4">
+      <div class="absolute inset-0 flex items-center justify-center p-2 sm:p-4 md:p-6">
         <div
           role="dialog"
           aria-modal="true"
-          class="w-full max-w-5xl rounded-2xl bg-white shadow-xl overflow-hidden"
+          class="w-full max-w-xs sm:max-w-lg md:max-w-2xl lg:max-w-4xl xl:max-w-5xl max-h-[80vh] sm:max-h-[85vh] rounded-xl sm:rounded-2xl bg-white shadow-xl overflow-hidden"
           @click.stop
         >
           <!-- Header -->
           <div
-            class="px-6 py-4 border-b bg-gray-50 flex items-center justify-between"
+            class="px-4 sm:px-5 md:px-6 py-3 sm:py-4 border-b bg-gray-50 flex items-center justify-between"
           >
             <div class="flex items-end gap-2">
-              <div class="text-lg tracking-wider font-bold">{{$t('student')}}</div>
+              <div class="text-base sm:text-lg md:text-xl tracking-wider font-bold">{{$t('student')}}</div>
               <span class="text-sm text-[#235AA6]">{{$t('edit_student')}}</span>
             </div>
             <button
-              class="p-2 rounded-md hover:bg-gray-100"
+              class="p-2 rounded-md hover:bg-gray-100 transition-colors"
               @click="close"
               aria-label="Close"
             >
@@ -31,12 +31,12 @@
           </div>
 
           <!-- Top Tabs -->
-          <div class="px-6 pt-4">
+          <div class="px-4 sm:px-5 md:px-6 pt-3 sm:pt-4">
             <div
               class="inline-flex rounded-lg border border-gray-200 overflow-hidden"
             >
               <button
-                class="px-4 py-2 text-sm"
+                class="px-3 sm:px-4 py-2 text-sm"
                 :class="
                   topTab === 'general'
                     ? 'bg-[#235AA6] text-white'
@@ -47,7 +47,7 @@
                 {{$t('general_information')}}
               </button>
               <button
-                class="px-4 py-2 text-sm"
+                class="px-3 sm:px-4 py-2 text-sm"
                 :class="
                   topTab === 'academic'
                     ? 'bg-[#235AA6] text-white'
@@ -61,13 +61,13 @@
           </div>
 
           <!-- Body -->
-          <div class="px-6 pb-2 pt-4 max-h-[70vh] overflow-y-auto">
+          <div class="px-4 sm:px-5 md:px-6 pb-3 sm:pb-4 pt-3 sm:pt-4 max-h-[60vh] sm:max-h-[65vh] overflow-y-auto">
             <!-- ===== General Information ===== -->
-            <section v-if="topTab === 'general'" class="space-y-6">
+            <section v-if="topTab === 'general'" class="space-y-4 sm:space-y-5 md:space-y-6">
               <!-- Basic Information (collapsible) -->
               <div>
                 <button
-                  class="w-full text-left flex items-center gap-2 font-semibold"
+                  class="w-full text-left flex items-center gap-2 font-semibold text-sm sm:text-base"
                   @click="basicOpen = !basicOpen"
                 >
                   <Info class="w-4 text-gray-500 mr-1" />
@@ -78,11 +78,11 @@
                   />
                 </button>
 
-                <div v-show="basicOpen" class="mt-3 border rounded-lg p-4">
-                  <div class="grid grid-cols-1 md:grid-cols-[160px_1fr] gap-4">
+                <div v-show="basicOpen" class="mt-3 border rounded-lg p-3 sm:p-4">
+                  <div class="grid grid-cols-1 md:grid-cols-[140px_1fr] lg:grid-cols-[160px_1fr] gap-4">
                     <!-- Photo -->
                     <div class="flex flex-col items-center">
-                      <div class="w-[120px] h-[150px] border rounded-md overflow-hidden bg-gray-100">
+                      <div class="w-[100px] h-[125px] sm:w-[120px] sm:h-[150px] border rounded-md overflow-hidden bg-gray-100">
                         <img
                           v-if="previewSrc"
                           :src="previewSrc"
@@ -98,7 +98,7 @@
                         </div>
                       </div>
                       <label
-                          class="mt-2 inline-flex items-center justify-center px-3 py-1.5 rounded-md border cursor-pointer text-sm hover:bg-gray-50"
+                          class="mt-2 inline-flex items-center justify-center px-3 py-1.5 rounded-md border cursor-pointer text-xs sm:text-sm hover:bg-gray-50"
                         >
                           <input
                             type="file"
@@ -111,7 +111,7 @@
                     </div>
 
                     <!-- Fields -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                       <div>
                         <label class="block text-sm text-gray-600 mb-1">
                           {{$t('id_card')}}
@@ -238,7 +238,7 @@
               <!-- More Information (collapsible + inner tabs) -->
               <div>
                 <button
-                  class="w-full text-left flex items-center gap-2 font-semibold"
+                  class="w-full text-left flex items-center gap-2 font-semibold text-sm sm:text-base"
                   @click="moreOpen = !moreOpen"
                 >
                   <Info class="w-4 text-gray-500 mr-1" />
@@ -251,12 +251,12 @@
 
                 <div v-show="moreOpen" class="mt-3 border rounded-lg">
                   <!-- inner tabs -->
-                  <div class="px-3 pt-3">
+                  <div class="px-3 sm:px-4 pt-3 sm:pt-4">
                     <div class="flex flex-wrap gap-2">
                       <button
                         v-for="tab in moreTabs"
                         :key="tab.key"
-                        class="px-3 py-1.5 rounded-md text-sm border"
+                        class="px-2 sm:px-3 py-1.5 rounded-md text-xs sm:text-sm border"
                         :class="
                           innerTab === tab.key
                             ? 'bg-[#235AA6] text-white border-blue-600'
@@ -269,11 +269,11 @@
                     </div>
                   </div>
 
-                  <div class="p-4">
+                  <div class="p-3 sm:p-4">
                     <!-- Contact Information -->
                     <div
                       v-if="innerTab === 'contact'"
-                      class="grid grid-cols-1 md:grid-cols-2 gap-3"
+                      class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4"
                     >
                       <div>
                         <label class="block text-sm text-gray-600 mb-1">
@@ -349,7 +349,7 @@
                     <!-- Parent Information -->
                     <div
                       v-else-if="innerTab === 'parent'"
-                      class="grid grid-cols-1 md:grid-cols-2 gap-3"
+                      class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4"
                     >
                       <div>
                         <label class="block text-sm text-gray-600 mb-1">
@@ -416,7 +416,7 @@
                     <!-- High School Information -->
                     <div
                       v-else-if="innerTab === 'highschool'"
-                      class="grid grid-cols-1 md:grid-cols-2 gap-3"
+                      class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4"
                     >
                       <div>
                         <label class="block text-sm text-gray-600 mb-1">
@@ -451,7 +451,7 @@
                     </div>
 
                     <!-- Bac II Information -->
-                    <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                       <div>
                         <label class="block text-sm text-gray-600 mb-1">
                           {{$t('grade')}}
@@ -489,9 +489,9 @@
             </section>
 
             <!-- ===== New Academic Information ===== -->
-            <section v-else class="space-y-4">
-              <div class="border rounded-lg p-4">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <section v-else class="space-y-3 sm:space-y-4">
+              <div class="border rounded-lg p-3 sm:p-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                   <div>
                     <label class="block text-sm text-gray-600 mb-1">
                       {{$t('academic_year')}} <span class="text-red-500">*</span>
@@ -650,12 +650,12 @@
 
                   <!-- Redouble checkboxes -->
                   <div class="md:col-span-2">
-                    <div class="text-sm text-gray-600 mb-1">{{$t('redouble')}}</div>
-                    <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+                    <div class="text-sm text-gray-600 mb-2">{{$t('redouble')}}</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                       <label
                         v-for="n in [1, 2, 3, 4, 5]"
                         :key="n"
-                        class="inline-flex items-center gap-2"
+                        class="inline-flex items-center gap-1 sm:gap-2"
                       >
                         <input
                           type="checkbox"
@@ -663,7 +663,7 @@
                           :value="`Red. Y${n}`"
                           class="rounded border-gray-300"
                         />
-                        <span class="text-sm">Red. Y{{ n }}</span>
+                        <span class="text-xs sm:text-sm">Red. Y{{ n }}</span>
                       </label>
                     </div>
                   </div>
@@ -705,25 +705,25 @@
 
           <!-- Footer -->
           <div
-            class="px-4 sm:px-6 py-3 sm:py-4 border-t bg-gray-50 flex items-center justify-between"
+            class="px-4 sm:px-5 md:px-6 py-3 sm:py-4 border-t bg-gray-50 flex items-center justify-between"
           >
             <button
-              class="px-2 sm:px-4 py-1.5 sm:py-2 text-sm rounded-lg border bg-red-600 hover:bg-red-500 text-white transition-colors"
+              class="px-3 sm:px-4 py-2 text-sm rounded-lg border bg-red-600 hover:bg-red-500 text-white transition-colors"
               @click="close"
             >
               {{$t('cancel')}}
             </button>
 
-            <div class="flex gap-1.5 sm:gap-2">
+            <div class="flex gap-2 sm:gap-3">
               <button
-                class="px-2 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm rounded-lg bg-[#FF7700] hover:bg-[#e66600] text-white transition-colors"
+                class="px-3 sm:px-4 py-2 text-sm rounded-lg bg-[#FF7700] hover:bg-[#e66600] text-white transition-colors"
                 @click="emitPromote"
               >
                 <span class="hidden sm:inline">{{$t('promote_student')}}</span>
                 <span class="sm:hidden">Promote</span>
               </button>
               <button
-                class="px-2 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm rounded-lg bg-[#235AA6] hover:bg-[#1e4a91] text-white transition-colors"
+                class="px-3 sm:px-4 py-2 text-sm rounded-lg bg-[#235AA6] hover:bg-[#1e4a91] text-white transition-colors"
                 @click="emitSave"
               >
                 <span class="hidden sm:inline">{{$t('update')}}</span>

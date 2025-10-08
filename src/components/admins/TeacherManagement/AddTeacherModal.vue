@@ -6,23 +6,23 @@
       <div class="absolute inset-0 bg-black/40" @click="closeAdd"></div>
 
       <!-- dialog -->
-      <div class="absolute inset-0 flex items-center justify-center p-4">
+      <div class="absolute inset-0 flex items-center justify-center p-2 sm:p-4 md:p-6">
         <div
           role="dialog"
           aria-modal="true"
-          class="w-full max-w-2xl rounded-2xl bg-white shadow-xl"
+          class="w-full max-w-xs sm:max-w-lg md:max-w-2xl lg:max-w-3xl rounded-xl sm:rounded-2xl bg-white shadow-xl max-h-[80vh] sm:max-h-[85vh] flex flex-col"
         >
           <!-- header -->
-          <div class="flex items-center justify-between px-5 py-4 border-b">
-            <h3 class="text-lg font-semibold">Add Teacher</h3>
+          <div class="flex items-center justify-between px-4 sm:px-5 md:px-6 py-3 sm:py-4 border-b shrink-0">
+            <h3 class="text-base sm:text-lg md:text-xl font-semibold">Add Teacher</h3>
             <button class="p-2 rounded-md hover:bg-gray-100" @click="closeAdd">
               <X class="w-5 h-5" />
             </button>
           </div>
 
           <!-- body -->
-          <div class="px-6 py-5 max-h-[70vh] overflow-y-auto">
-            <div class="flex flex-col items-center gap-4">
+          <div class="px-4 sm:px-5 md:px-6 py-4 sm:py-5 overflow-y-auto flex-1 min-h-0">
+            <div class="flex flex-col items-center gap-4 sm:gap-5">
               <!-- Global error display -->
               <div v-if="errors.global" class="w-full p-3 bg-red-50 border border-red-200 rounded-lg">
                 <p class="text-sm text-red-600">{{ errors.global }}</p>
@@ -31,7 +31,7 @@
               <!-- photo -->
               <div class="flex flex-col items-center">
                 <label
-                  class="relative w-32 h-40 border-2 border-gray-300 rounded-sm overflow-hidden bg-gray-50 cursor-pointer hover:border-blue-400 hover:bg-gray-100 transition-colors"
+                  class="relative w-24 h-32 sm:w-28 sm:h-36 md:w-32 md:h-40 border-2 border-gray-300 rounded-sm overflow-hidden bg-gray-50 cursor-pointer hover:border-blue-400 hover:bg-gray-100 transition-colors"
                 >
                   <input
                     type="file"
@@ -43,8 +43,8 @@
                     v-if="!newTeacher.photo_url"
                     class="absolute inset-0 flex flex-col items-center justify-center text-gray-500"
                   >
-                    <Plus class="w-8 mb-2" />
-                    <span class="text-xs text-center">Upload photo</span>
+                    <Plus class="w-6 sm:w-7 md:w-8 mb-1 sm:mb-2" />
+                    <span class="text-[10px] sm:text-xs text-center px-1">Upload photo</span>
                   </div>
                   <img
                     v-if="newTeacher.photo_url"
@@ -59,23 +59,23 @@
               </div>
 
               <!-- form fields -->
-              <div class="flex flex-col gap-4 w-full">
+              <div class="flex flex-col gap-4 sm:gap-5 w-full">
                 <!-- Personal Information -->
                 <div>
                   <div class="flex items-center font-semibold mb-3">
                     <Info class="w-4 text-gray-500 mr-1" />
-                    <h2>Personal Information</h2>
+                    <h2 class="text-sm sm:text-base">Personal Information</h2>
                   </div>
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
+                      <label class="block text-xs sm:text-sm text-gray-600 mb-1"
                         >Name Khmer <span class="text-red-500">*</span></label
                       >
                       <input
                         v-model="newTeacher.khmer_name"
                         type="text"
                         :class="[
-                          'w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500',
+                          'w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500',
                           errors.khmer_name ? 'border-red-500 focus:ring-red-500' : ''
                         ]"
                         placeholder="Enter name in Khmer"
@@ -86,14 +86,14 @@
                       </p>
                     </div>
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
+                      <label class="block text-xs sm:text-sm text-gray-600 mb-1"
                         >Name Latin <span class="text-red-500">*</span></label
                       >
                       <input
                         v-model="newTeacher.latin_name"
                         type="text"
                         :class="[
-                          'w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500',
+                          'w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500',
                           errors.latin_name ? 'border-red-500 focus:ring-red-500' : ''
                         ]"
                         placeholder="Enter name in Latin"
@@ -104,14 +104,14 @@
                       </p>
                     </div>
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
+                      <label class="block text-xs sm:text-sm text-gray-600 mb-1"
                         >Gender <span class="text-red-500">*</span></label
                       >
                       <div class="relative">
                         <select
                           v-model="newTeacher.gender"
                           :class="[
-                            'w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none',
+                            'w-full rounded-lg border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none',
                             errors.gender ? 'border-red-500 focus:ring-red-500' : ''
                           ]"
                           required
@@ -134,7 +134,7 @@
                       </p>
                     </div>
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
+                      <label class="block text-xs sm:text-sm text-gray-600 mb-1"
                         >Date of Birth
                         <span class="text-red-500">*</span></label
                       >
@@ -142,7 +142,7 @@
                         v-model="newTeacher.date_of_birth"
                         type="date"
                         :class="[
-                          'w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500',
+                          'w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500',
                           errors.date_of_birth ? 'border-red-500 focus:ring-red-500' : ''
                         ]"
                         required
@@ -152,7 +152,7 @@
                       </p>
                     </div>
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
+                      <label class="block text-xs sm:text-sm text-gray-600 mb-1"
                         >Email</label
                       >
                       <input
@@ -166,14 +166,14 @@
                       </p>
                     </div>
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
+                      <label class="block text-xs sm:text-sm text-gray-600 mb-1"
                         >Phone Number <span class="text-red-500">*</span></label
                       >
                       <input
                         v-model="newTeacher.phone"
                         type="tel"
                         :class="[
-                          'w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500',
+                          'w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500',
                           errors.phone_number ? 'border-red-500 focus:ring-red-500' : ''
                         ]"
                         placeholder="Enter phone number"
@@ -189,19 +189,19 @@
                 <div>
                   <div class="flex items-center font-semibold mb-3">
                     <Info class="w-4 text-gray-500 mr-1" />
-                    <h2>Professional Information</h2>
+                    <h2 class="text-sm sm:text-base">Professional Information</h2>
                   </div>
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div class="grid grid-cols-1 gap-3 sm:gap-4">
                     <!-- Department -->
                     <div>
-                      <label class="block text-sm text-gray-600 mb-1"
+                      <label class="block text-xs sm:text-sm text-gray-600 mb-1"
                         >Department <span class="text-red-500">*</span></label
                       >
                       <div class="relative">
                         <select
                           v-model.number="newTeacher.department_id"
                           :class="[
-                            'w-full rounded-lg border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none',
+                            'w-full rounded-lg border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none',
                             errors.department_id ? 'border-red-500 focus:ring-red-500' : ''
                           ]"
                           :disabled="departmentsLoading"
@@ -239,15 +239,15 @@
           </div>
 
           <!-- footer -->
-          <div class="px-6 py-4 border-t flex justify-end gap-2">
+          <div class="px-4 sm:px-5 md:px-6 py-3 sm:py-4 border-t flex justify-end gap-2 sm:gap-3 shrink-0">
             <button
-              class="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-500 transition-colors"
+              class="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-500 transition-colors text-sm sm:text-base"
               @click="closeAdd"
             >
               Cancel
             </button>
             <button
-              class="px-4 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a94] transition-colors"
+              class="px-4 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a94] transition-colors text-sm sm:text-base"
               @click="saveTeacher"
             >
               Save Teacher

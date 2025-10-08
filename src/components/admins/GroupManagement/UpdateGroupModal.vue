@@ -202,21 +202,21 @@ const {
   departments,           // full objects
   departmentOptions,     // simplified list for dropdown
   loading: departmentsLoading,
-} = useFilteredByDepartment({ immediate: true });
+} = useFilteredByDepartment({ immediate: false }); // Don't load immediately
 
 const {
   filtered: programsFiltered,
   rawList: allPrograms,
   loading: programsLoading,
   setDepartment: setProgramsDepartment,
-} = useProgramsFilteredByDepartment({ immediate: true });
+} = useProgramsFilteredByDepartment({ immediate: false }); // Don't load immediately
 
 const {
   filtered: sectionsFiltered,
   rawList: allSections,
   loading: sectionsLoading,
   setDepartment: setSectionsDepartment,
-} = useSectionsFilteredByDepartment({ immediate: true });
+} = useSectionsFilteredByDepartment({ immediate: false }); // Don't load immediately
 
 /* === Form (IDs only) === */
 const groupForm = ref({
@@ -301,6 +301,23 @@ const resetForm = async () => {
   const g = props.group ?? {};
   suppressDeptWatcher.value = true;            // 👈 prevent watcher from nuking fields
 
+  // Load data only when modal opens (lazy loading)
+  if (props.isOpen && (!departments.value?.length || !allPrograms.value?.length || !allSections.value?.length)) {
+    try {
+      // Load all data in parallel for better performance
+      await Promise.allSettled([
+        // Load departments if not already loaded
+        !departments.value?.length && departmentOptions.load?.(),
+        // Load programs if not already loaded  
+        !allPrograms.value?.length && programsFiltered.load?.(),
+        // Load sections if not already loaded
+        !allSections.value?.length && sectionsFiltered.load?.()
+      ].filter(Boolean));
+    } catch (error) {
+      console.warn('Some data failed to load:', error);
+    }
+  }
+
   // set department first so filters are ready
   groupForm.value.department_id = g.department_id ?? g.department?.id ?? null;
 
@@ -322,6 +339,11 @@ const resetForm = async () => {
     section_id: g.sub_department_id ?? g.section_id ?? g.sub_department?.id ?? null,
     semester_id: g.semester_id ?? g.semester?.id ?? null,
   };
+
+  // Load semesters if program is selected
+  if (groupForm.value.program_id) {
+    await fetchSemesters(groupForm.value.program_id);
+  }
 
   suppressDeptWatcher.value = false;
   errors.value = {};

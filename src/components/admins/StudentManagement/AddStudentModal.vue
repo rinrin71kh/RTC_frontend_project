@@ -6,27 +6,27 @@
       <div class="absolute inset-0 bg-black/40" @click="closeAdd"></div>
 
       <!-- dialog -->
-      <div class="absolute inset-0 flex items-center justify-center p-2 sm:p-4">
+      <div class="absolute inset-0 flex items-center justify-center p-2 sm:p-4 md:p-6">
         <div
           role="dialog"
           aria-modal="true"
-          class="w-full max-w-3xl max-h-[95vh] sm:max-h-[90vh] rounded-2xl bg-white shadow-xl flex flex-col"
+          class="w-full max-w-xs sm:max-w-lg md:max-w-2xl lg:max-w-3xl xl:max-w-4xl max-h-[80vh] sm:max-h-[85vh] rounded-xl sm:rounded-2xl bg-white shadow-xl flex flex-col"
         >
           <!-- header - fixed -->
-          <div class="flex items-center justify-between px-4 sm:px-5 py-3 sm:py-4 border-b flex-shrink-0">
-            <h3 class="text-base sm:text-lg font-semibold">{{$t('add_student')}}</h3>
-            <button class="p-2 rounded-md hover:bg-gray-100" @click="closeAdd">
+          <div class="flex items-center justify-between px-4 sm:px-5 md:px-6 py-3 sm:py-4 border-b flex-shrink-0">
+            <h3 class="text-base sm:text-lg md:text-xl font-semibold">{{$t('add_student')}}</h3>
+            <button class="p-2 rounded-md hover:bg-gray-100 transition-colors" @click="closeAdd">
               <X class="w-5 h-5" />
             </button>
           </div>
 
           <!-- body - scrollable -->
-          <div class="flex-1 overflow-y-auto px-4 sm:px-6  sm:py-5">
-            <div class="flex flex-col items-center gap-3 sm:gap-4">
+          <div class="flex-1 overflow-y-auto px-4 sm:px-5 md:px-6 py-4 sm:py-5">
+            <div class="flex flex-col items-center gap-4 sm:gap-5">
               <!-- photo -->
               <div class="flex flex-col items-center flex-shrink-0">
                 <label
-                  class="relative w-28 h-36 sm:w-32 sm:h-40 md:w-38 md:h-49 border-2 border-gray-300 rounded-sm overflow-hidden bg-gray-50 cursor-pointer hover:border-blue-400 hover:bg-gray-100 transition-colors"
+                  class="relative w-28 h-36 sm:w-32 sm:h-40 md:w-36 md:h-44 border-2 border-gray-300 rounded-sm overflow-hidden bg-gray-50 cursor-pointer hover:border-blue-400 hover:bg-gray-100 transition-colors"
                 >
                   <input
                     type="file"
@@ -38,8 +38,8 @@
                     v-if="!newStudent.profile_picture"
                     class="absolute inset-0 flex flex-col items-center justify-center text-gray-500"
                   >
-                    <Plus class="w-6 sm:w-8 mb-1 sm:mb-2" />
-                    <span class="text-xs text-center px-1">
+                    <Plus class="w-6 sm:w-7 md:w-8 mb-1 sm:mb-2" />
+                    <span class="text-xs sm:text-sm text-center px-1">
                       {{$t('click_to_upload_photo')}}
                     </span>
                   </div>
@@ -63,15 +63,15 @@
               </div>
 
               <!-- form sections -->
-              <div class="flex flex-col gap-3 sm:gap-4 w-full">
+              <div class="flex flex-col gap-4 sm:gap-5 w-full">
                 <!-- Personal Information -->
                 <div>
-                  <div class="flex items-center font-semibold mb-2 sm:mb-3">
-                    <Info class="w-4 text-gray-500 mr-1 flex-shrink-0" />
+                  <div class="flex items-center font-semibold mb-3">
+                    <Info class="w-4 text-gray-500 mr-2 flex-shrink-0" />
                     <h1 class="text-sm sm:text-base">{{$t('personal_information')}}</h1>
                   </div>
                   <div
-                    class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 sm:gap-x-5 gap-y-2 sm:gap-y-2.5"
+                    class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 sm:gap-x-5 gap-y-3"
                   >
                     <div>
                       <label class="block text-sm text-gray-600 mb-1">
@@ -170,12 +170,12 @@
 
                 <!-- Academic Information -->
                 <div>
-                  <div class="flex items-center font-semibold mb-2 sm:mb-3">
-                    <Info class="w-4 text-gray-500 mr-1 flex-shrink-0" />
+                  <div class="flex items-center font-semibold mb-3">
+                    <Info class="w-4 text-gray-500 mr-2 flex-shrink-0" />
                     <h1 class="text-sm sm:text-base">{{$t('academic_information')}}</h1>
                   </div>
                   <div
-                    class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 sm:gap-x-5 gap-y-2 sm:gap-y-2.5"
+                    class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 sm:gap-x-5 gap-y-3"
                   >
                     <!-- Academic Year (Disabled but shows current) -->
                     <div>
@@ -299,15 +299,15 @@
           </div>
 
           <!-- footer - fixed -->
-          <div class="px-4 sm:px-6 py-3 sm:py-4 border-t flex justify-end gap-2 flex-shrink-0 rounded-b-2xl bg-white">
+          <div class="px-4 sm:px-5 md:px-6 py-3 sm:py-4 border-t flex justify-end gap-3 flex-shrink-0 rounded-b-2xl bg-white">
             <button
-              class="px-3 sm:px-4 py-2 text-sm rounded-lg bg-[#FF4040] text-white border hover:bg-[#ff3030] transition-colors"
+              class="px-4 py-2 text-sm rounded-lg bg-[#FF4040] text-white border hover:bg-[#ff3030] transition-colors"
               @click="closeAdd"
             >
               {{$t('cancel')}}
             </button>
             <button
-              class="px-3 sm:px-4 py-2 text-sm rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a91] transition-colors"
+              class="px-4 py-2 text-sm rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a91] transition-colors"
               @click="saveStudent"
             >
               {{$t('save')}}
