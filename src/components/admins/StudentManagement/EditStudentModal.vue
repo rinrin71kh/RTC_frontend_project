@@ -10,7 +10,7 @@
         <div
           role="dialog"
           aria-modal="true"
-          class="w-full max-w-xs sm:max-w-lg md:max-w-2xl lg:max-w-4xl xl:max-w-5xl max-h-[80vh] sm:max-h-[85vh] rounded-xl sm:rounded-2xl bg-white shadow-xl overflow-hidden"
+          class="w-full max-w-xs sm:max-w-lg md:max-w-2xl lg:max-w-4xl xl:max-w-5xl h-[90vh] sm:h-[85vh] rounded-xl sm:rounded-2xl bg-white shadow-xl overflow-hidden flex flex-col"
           @click.stop
         >
           <!-- Header -->
@@ -61,7 +61,7 @@
           </div>
 
           <!-- Body -->
-          <div class="px-4 sm:px-5 md:px-6 pb-3 sm:pb-4 pt-3 sm:pt-4 max-h-[60vh] sm:max-h-[65vh] overflow-y-auto">
+          <div class="px-4 sm:px-5 md:px-6 pb-3 sm:pb-4 pt-3 sm:pt-4 flex-1 overflow-y-auto min-h-0">
             <!-- ===== General Information ===== -->
             <section v-if="topTab === 'general'" class="space-y-4 sm:space-y-5 md:space-y-6">
               <!-- Basic Information (collapsible) -->
@@ -705,7 +705,7 @@
 
           <!-- Footer -->
           <div
-            class="px-4 sm:px-5 md:px-6 py-3 sm:py-4 border-t bg-gray-50 flex items-center justify-between"
+            class="px-4 sm:px-5 md:px-6 py-3 sm:py-4 border-t bg-grey-50 flex items-center justify-between"
           >
             <button
               class="px-3 sm:px-4 py-2 text-sm rounded-lg border bg-red-600 hover:bg-red-500 text-white transition-colors"
