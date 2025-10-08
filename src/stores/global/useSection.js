@@ -1,5 +1,5 @@
 import { ref, computed } from 'vue'
-import axios from '@/stores/apis/axios'
+import api from '@/stores/apis/axios'
 
 const sections = ref([])
 const loading = ref(false)
@@ -70,7 +70,7 @@ export function useSection() {
     loading.value = true
     error.value = null
     try {
-      const res = await axios.get('/managements/get_all_sub_department')
+      const res = await api.get('/managements/get_all_sub_department')
       const arr = pickArrayFromResponse(res?.data ?? {})
       if (arr) setSectionsSafe(arr)
       else { console.warn('⚠️ Unexpected API response structure:', res?.data); setSectionsSafe([]) }
