@@ -40,15 +40,15 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-api.interceptors.response.use(
-  (response) => {
-    console.log(`✅ Response: ${response.status} ${response.config.method?.toUpperCase()} ${response.config.url}`);
-    return response;
-  },
-  (error) => {
-    console.error('❌ Response Error:', error.response?.status, error.response?.data);
-    return Promise.reject(error);
-  }
-);
+// api.interceptors.response.use(
+//   (response) => {
+//     console.log(`✅ Response: ${response.status} ${response.config.method?.toUpperCase()} ${response.config.url}`);
+//     return response;
+//   },
+//   (error) => {
+//     console.error('❌ Response Error:', error.response?.status, error.response?.data);
+//     return Promise.reject(error);
+//   }
+// );
 
 export default api;

@@ -250,7 +250,7 @@
               class="px-4 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a94] transition-colors text-sm sm:text-base"
               @click="saveTeacher"
             >
-              Save Teacher
+              Save
             </button>
           </div>
         </div>
