@@ -6,27 +6,27 @@
       <div class="absolute inset-0 bg-black/40" @click="close"></div>
 
       <!-- Dialog -->
-      <div class="absolute inset-0 flex items-center justify-center p-4" @click.stop>
-        <div role="dialog" aria-modal="true" class="w-full max-w-6xl rounded-2xl bg-white shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="absolute inset-0 flex items-center justify-center p-2 sm:p-4 md:p-6" @click.stop>
+        <div role="dialog" aria-modal="true" class="w-full max-w-xs sm:max-w-lg md:max-w-2xl lg:max-w-4xl xl:max-w-6xl rounded-xl sm:rounded-2xl bg-white shadow-xl overflow-hidden max-h-[80vh] sm:max-h-[85vh] flex flex-col">
           <!-- Header -->
-          <div class="px-6 py-4 border-b bg-gray-50 flex items-center justify-between">
+          <div class="px-4 sm:px-5 md:px-6 py-3 sm:py-4 border-b bg-gray-50 flex items-center justify-between">
             <div class="flex items-end text-sm text-gray-600 gap-1">
-              <span :class="['font-bold text-lg text-gray-900', locale === 'kh' ? 'khmer-text' : '']">{{ t('student') }}</span>
+              <span :class="['font-bold text-base sm:text-lg md:text-xl text-gray-900', locale === 'kh' ? 'khmer-text' : '']">{{ t('student') }}</span>
               <span :class="['text-sm', locale === 'kh' ? 'khmer-text' : '']">{{ t('view_student') }}</span>
             </div>
-            <button class="p-2 rounded-md hover:bg-gray-100" @click="close" aria-label="Close">
+            <button class="p-2 rounded-md hover:bg-gray-100 transition-colors" @click="close" aria-label="Close">
               <X class="w-5 h-5" />
             </button>
           </div>
 
           <!-- Body -->
-          <div class="p-6 space-y-5 overflow-y-auto flex-1 min-h-0">
+          <div class="p-4 sm:p-5 md:p-6 space-y-4 sm:space-y-5 overflow-y-auto flex-1 min-h-0">
             <!-- Profile row -->
-            <div class="rounded-2xl bg-gray-100 p-5">
-              <div class="grid grid-cols-1 lg:grid-cols-[140px_1fr_1fr] gap-6 items-start">
+            <div class="rounded-xl sm:rounded-2xl bg-gray-100 p-3 sm:p-4 md:p-5">
+              <div class="grid grid-cols-1 lg:grid-cols-[120px_1fr_1fr] xl:grid-cols-[140px_1fr_1fr] gap-4 sm:gap-5 md:gap-6 items-start">
                 <!-- Photo + name -->
-                <div class="flex lg:block items-center gap-4">
-                  <div class="w-[120px] h-[140px] rounded-md overflow-hidden border bg-white">
+                <div class="flex lg:block items-center justify-center lg:justify-start gap-4">
+                  <div class="w-[100px] h-[120px] sm:w-[120px] sm:h-[140px] rounded-md overflow-hidden border bg-white mx-auto lg:mx-0">
                     <img
                       v-if="student?.profile_picture || student?.photo_url || student?.user_detail?.profile_picture"
                       :src="`https://api.rtc-bb.camai.kh/storage/${student.profile_picture}`"
@@ -37,7 +37,7 @@
                 </div>
 
                 <!-- Personal Information -->
-                <div class="bg-white rounded-xl p-4 shadow-sm">
+                <div class="bg-white rounded-xl p-3 sm:p-4 shadow-sm">
                   <div class="flex items-center gap-2 text-sm font-semibold mb-3">
                     <User2 class="w-4 h-4" /> <span :class="[locale === 'kh' ? 'khmer-text' : '']">{{ t('personal_information') }}</span>
                   </div>
@@ -88,7 +88,7 @@
                 </div>
 
                 <!-- Academic Information -->
-                <div class="bg-white rounded-xl p-4 shadow-sm">
+                <div class="bg-white rounded-xl p-3 sm:p-4 shadow-sm">
                   <div class="flex items-center gap-2 text-sm font-semibold mb-3">
                     <GraduationCap class="w-4 h-4" /> <span :class="[locale === 'kh' ? 'khmer-text' : '']">{{ t('academic_information') }}</span>
                   </div>
@@ -139,15 +139,15 @@
             </div>
 
             <!-- Academic History -->
-            <div class="rounded-2xl bg-gray-100 p-5">
-              <div class="flex items-center justify-between mb-3">
+            <div class="rounded-xl sm:rounded-2xl bg-gray-100 p-3 sm:p-4 md:p-5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-3 gap-2">
                 <div class="flex items-center gap-2 text-sm font-semibold">
                   <Clock class="w-4 h-4" /> <span :class="[locale === 'kh' ? 'khmer-text' : '']">{{ t('academic_history') }}</span>
                 </div>
 
                 <div
                   v-if="activeYear && yearData"
-                  class="px-3 py-1.5 rounded-full bg-blue-600 text-white text-sm font-semibold"
+                  class="px-3 py-1.5 rounded-full bg-blue-600 text-white text-xs sm:text-sm font-semibold"
                   :title="t('year_gpa')"
                 >
                   {{ t('year_gpa') }}: {{ (yearData.gpaYear || 0).toFixed(2) }}
@@ -155,11 +155,11 @@
               </div>
 
               <!-- Year tiles -->
-              <div v-if="!activeYear" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              <div v-if="!activeYear" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
                 <button
                   v-for="y in years"
                   :key="y"
-                  class="text-left rounded-xl bg-white shadow-sm px-4 py-3 border hover:shadow-md transition"
+                  class="text-left rounded-lg sm:rounded-xl bg-white shadow-sm px-3 sm:px-4 py-2 sm:py-3 border hover:shadow-md transition"
                   @click="openYear(y)"
                 >
                   <div :class="['text-sm font-semibold', locale === 'kh' ? 'khmer-text' : '']">{{ y }}</div>
@@ -169,7 +169,7 @@
                       {{ (history[y]?.gpaYear || 0).toFixed(2) }}
                     </span>
                   </div>
-                  <div v-if="student.id_card" class="text-[11px] text-gray-400 mt-1">
+                  <div v-if="student.id_card" class="text-[10px] sm:text-[11px] text-gray-400 mt-1">
                     {{ student.id_card }}
                   </div>
                 </button>
@@ -177,9 +177,9 @@
 
               <!-- Year detail -->
               <div v-else>
-                <div class="flex items-center justify-between mb-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-3 gap-2">
                   <button
-                    class="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline"
+                    class="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline self-start"
                     @click="activeYear = ''"
                   >
                     <ChevronLeft class="w-4 h-4" /> Back to Years
@@ -187,33 +187,33 @@
                   <div class="text-base font-semibold">{{ activeYear }}</div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
                   <!-- Semester 1 -->
-                  <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
-                    <div class="px-4 py-2 bg-gray-50 border-b">
+                  <div class="bg-white rounded-lg sm:rounded-xl shadow-sm border overflow-hidden">
+                    <div class="px-3 sm:px-4 py-2 bg-gray-50 border-b">
                       <span class="inline-block rounded-md bg-blue-100 text-blue-700 text-xs font-semibold px-2 py-1">
                         Semester 1
                       </span>
                     </div>
                     <div class="overflow-x-auto">
-                      <table class="min-w-full text-sm">
+                      <table class="min-w-full text-xs sm:text-sm">
                         <thead>
                           <tr class="text-gray-500 text-xs uppercase bg-white">
-                            <th class="px-4 py-2 text-left">{{ t('subject') }}</th>
-                            <th class="px-4 py-2 text-left">{{ t('credit') }}</th>
-                            <th class="px-4 py-2 text-left">{{ t('absence') }}</th>
-                            <th class="px-4 py-2 text-left">{{ t('score') }}</th>
+                            <th class="px-3 sm:px-4 py-2 text-left">{{ t('subject') }}</th>
+                            <th class="px-3 sm:px-4 py-2 text-left">{{ t('credit') }}</th>
+                            <th class="px-3 sm:px-4 py-2 text-left">{{ t('absence') }}</th>
+                            <th class="px-3 sm:px-4 py-2 text-left">{{ t('score') }}</th>
                           </tr>
                         </thead>
                         <tbody class="divide-y">
                           <tr v-for="(r, i) in (yearData.sem1 || [])" :key="'s1-'+i" class="hover:bg-gray-50">
-                            <td class="px-4 py-2">{{ r.subject }}</td>
-                            <td class="px-4 py-2">{{ r.credit }}</td>
-                            <td class="px-4 py-2">{{ r.absence }}</td>
-                            <td class="px-4 py-2">{{ r.score }}</td>
+                            <td class="px-3 sm:px-4 py-2">{{ r.subject }}</td>
+                            <td class="px-3 sm:px-4 py-2">{{ r.credit }}</td>
+                            <td class="px-3 sm:px-4 py-2">{{ r.absence }}</td>
+                            <td class="px-3 sm:px-4 py-2">{{ r.score }}</td>
                           </tr>
                           <tr v-if="!(yearData.sem1 && yearData.sem1.length)">
-                            <td class="px-4 py-6 text-center text-gray-500" colspan="4">{{ t('no_subjects') }}</td>
+                            <td class="px-3 sm:px-4 py-4 sm:py-6 text-center text-gray-500" colspan="4">{{ t('no_subjects') }}</td>
                           </tr>
                         </tbody>
                       </table>
@@ -221,31 +221,31 @@
                   </div>
 
                   <!-- Semester 2 -->
-                  <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
-                    <div class="px-4 py-2 bg-gray-50 border-b">
+                  <div class="bg-white rounded-lg sm:rounded-xl shadow-sm border overflow-hidden">
+                    <div class="px-3 sm:px-4 py-2 bg-gray-50 border-b">
                       <span class="inline-block rounded-md bg-blue-100 text-blue-700 text-xs font-semibold px-2 py-1">
                         Semester 2
                       </span>
                     </div>
                     <div class="overflow-x-auto">
-                      <table class="min-w-full text-sm">
+                      <table class="min-w-full text-xs sm:text-sm">
                         <thead>
                           <tr class="text-gray-500 text-xs uppercase bg-white">
-                            <th class="px-4 py-2 text-left">{{ t('subject') }}</th>
-                            <th class="px-4 py-2 text-left">{{ t('credit') }}</th>
-                            <th class="px-4 py-2 text-left">{{ t('absence') }}</th>
-                            <th class="px-4 py-2 text-left">{{ t('score') }}</th>
+                            <th class="px-3 sm:px-4 py-2 text-left">{{ t('subject') }}</th>
+                            <th class="px-3 sm:px-4 py-2 text-left">{{ t('credit') }}</th>
+                            <th class="px-3 sm:px-4 py-2 text-left">{{ t('absence') }}</th>
+                            <th class="px-3 sm:px-4 py-2 text-left">{{ t('score') }}</th>
                           </tr>
                         </thead>
                         <tbody class="divide-y">
                           <tr v-for="(r, i) in (yearData.sem2 || [])" :key="'s2-'+i" class="hover:bg-gray-50">
-                            <td class="px-4 py-2">{{ r.subject }}</td>
-                            <td class="px-4 py-2">{{ r.credit }}</td>
-                            <td class="px-4 py-2">{{ r.absence }}</td>
-                            <td class="px-4 py-2">{{ r.score }}</td>
+                            <td class="px-3 sm:px-4 py-2">{{ r.subject }}</td>
+                            <td class="px-3 sm:px-4 py-2">{{ r.credit }}</td>
+                            <td class="px-3 sm:px-4 py-2">{{ r.absence }}</td>
+                            <td class="px-3 sm:px-4 py-2">{{ r.score }}</td>
                           </tr>
                           <tr v-if="!(yearData.sem2 && yearData.sem2.length)">
-                            <td class="px-4 py-6 text-center text-gray-500" colspan="4">{{ t('no_subjects') }}</td>
+                            <td class="px-3 sm:px-4 py-4 sm:py-6 text-center text-gray-500" colspan="4">{{ t('no_subjects') }}</td>
                           </tr>
                         </tbody>
                       </table>

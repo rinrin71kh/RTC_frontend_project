@@ -1,5 +1,5 @@
 import { ref, computed } from 'vue'
-import axios from '@/stores/apis/axios'
+import api from '@/stores/apis/axios'
 
 // Global state for departments
 const departments = ref([])
@@ -24,7 +24,7 @@ export function useDepartment() {
     loading.value = true
     error.value = null
     try {
-      const response = await axios.get('/managements/get_all_department')
+      const response = await api.get('/managements/get_all_department')
 
       if (response.data.all_department) {
         departments.value = response.data.all_department

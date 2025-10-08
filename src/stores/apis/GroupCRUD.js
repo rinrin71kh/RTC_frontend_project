@@ -99,22 +99,21 @@ export const GroupCRUD = {
   /* CREATE (IDs only; no duplicate name/label fields) */
   async createGroup(groupData) {
     try {
-      // Expect: name, description, program_id, department_id, sub_department_id, semester_id
+      // Match the Postman payload structure exactly
       const payload = clean({
         name: groupData.name,
+        semester_id: Number(groupData.semester_id),
+        program_id: Number(groupData.program_id),
+        department_id: Number(groupData.department_id),
+        sub_department_id: Number(groupData.section_id ?? groupData.sub_department_id),
         description: groupData.description ?? '',
-        program_id: groupData.program_id,
-        department_id: groupData.department_id,
-        sub_department_id: groupData.section_id ?? groupData.sub_department_id,
-        semester_id: groupData.semester_id,
-        academic_year:
-          groupData.academic_year ||
-          `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`,
       });
 
-      const { data } = await api.post(`${GROUPS_ENDPOINT}/create_group`, payload);
+      console.log('📦 POST /groups/create_new_group payload:', payload);
+      const { data } = await api.post(`${GROUPS_ENDPOINT}/create_new_group`, payload);
       return { success: true, data, message: 'Group created successfully' };
     } catch (error) {
+      console.error('❌ Create group error:', error.response?.status, error.response?.data);
       return {
         success: false,
         data: null,

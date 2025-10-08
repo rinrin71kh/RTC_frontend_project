@@ -1,5 +1,5 @@
 import { ref, computed } from 'vue'
-import axios from '@/stores/apis/axios'
+import api from '@/stores/apis/axios'
 
 // Global state for programs
 const programs = ref([])
@@ -50,7 +50,7 @@ export function useProgram() {
     loading.value = true
     error.value = null
     try {
-      const response = await axios.get('/managements/get_all_program')
+      const response = await api.get('/managements/get_all_program')
       if (response.data.programs) programs.value = response.data.programs
       else if (response.data.all_program) programs.value = response.data.all_program
       else if (Array.isArray(response.data)) programs.value = response.data

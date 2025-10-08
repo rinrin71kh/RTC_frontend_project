@@ -5,19 +5,19 @@
       <div class="absolute inset-0 bg-black/40" @click="closeModal"></div>
 
       <!-- Dialog -->
-      <div class="absolute inset-0 flex items-center justify-center p-4">
+      <div class="absolute inset-0 flex items-center justify-center p-2 sm:p-4 md:p-6">
         <div
           role="dialog"
           aria-modal="true"
-          class="w-full max-w-4xl rounded-2xl bg-white shadow-xl overflow-hidden"
+          class="w-full max-w-xs sm:max-w-lg md:max-w-2xl lg:max-w-4xl xl:max-w-5xl rounded-xl sm:rounded-2xl bg-white shadow-xl overflow-hidden max-h-[80vh] sm:max-h-[85vh] flex flex-col"
           @click.stop
         >
           <!-- Header -->
           <div
-            class="px-6 py-4 border-b bg-gray-50 flex items-center justify-between"
+            class="px-4 sm:px-5 md:px-6 py-3 sm:py-4 border-b bg-gray-50 flex items-center justify-between shrink-0"
           >
             <div class="flex items-end gap-2">
-              <div class="text-lg tracking-wider font-bold">TEACHER</div>
+              <div class="text-base sm:text-lg md:text-xl tracking-wider font-bold">TEACHER</div>
               <span class="text-sm text-[#235AA6]">Edit Teacher</span>
             </div>
             <button
@@ -30,12 +30,12 @@
           </div>
 
           <!-- Top Tabs -->
-          <div class="px-6 pt-4">
+          <div class="px-4 sm:px-5 md:px-6 pt-3 sm:pt-4 shrink-0">
             <div
-              class="inline-flex rounded-lg border border-gray-200 overflow-hidden"
+              class="inline-flex rounded-lg border border-gray-200 overflow-hidden w-full sm:w-auto"
             >
               <button
-                class="px-4 py-2 text-sm"
+                class="flex-1 sm:flex-none px-3 sm:px-4 py-2 text-xs sm:text-sm"
                 :class="
                   topTab === 'general'
                     ? 'bg-[#235AA6] text-white'
@@ -46,7 +46,7 @@
                 General Information
               </button>
               <button
-                class="px-4 py-2 text-sm"
+                class="flex-1 sm:flex-none px-3 sm:px-4 py-2 text-xs sm:text-sm"
                 :class="
                   topTab === 'academic'
                     ? 'bg-[#235AA6] text-white'
@@ -54,19 +54,21 @@
                 "
                 @click="topTab = 'academic'"
               >
-                Professional Information <span class="text-red-500">*</span>
+                <span class="hidden sm:inline">Professional Information</span>
+                <span class="sm:hidden">Professional</span>
+                <span class="text-red-500">*</span>
               </button>
             </div>
           </div>
 
           <!-- Body -->
-          <div class="px-6 pb-2 pt-4 max-h-[70vh] overflow-y-auto">
+          <div class="px-4 sm:px-5 md:px-6 pb-2 pt-3 sm:pt-4 overflow-y-auto flex-1 min-h-0">
             <!-- ===== General Information ===== -->
-            <section v-if="topTab === 'general'" class="space-y-6">
+            <section v-if="topTab === 'general'" class="space-y-4 sm:space-y-6">
               <!-- Basic Information (collapsible) -->
               <div>
                 <button
-                  class="w-full text-left flex items-center gap-2 font-semibold"
+                  class="w-full text-left flex items-center gap-2 font-semibold text-sm sm:text-base"
                   @click="basicOpen = !basicOpen"
                 >
                   <Info class="w-4 text-gray-500 mr-1" />
@@ -77,11 +79,11 @@
                   />
                 </button>
 
-                <div v-show="basicOpen" class="mt-3 border rounded-lg p-4">
-                  <div class="grid grid-cols-1 md:grid-cols-[160px_1fr] gap-4">
+                <div v-show="basicOpen" class="mt-3 border rounded-lg p-3 sm:p-4">
+                  <div class="grid grid-cols-1 lg:grid-cols-[160px_1fr] gap-4 sm:gap-5">
                     <!-- Photo -->
-                    <div class="flex flex-col items-center">
-                      <div class="w-32 h-40 bg-gray-100 border rounded-lg overflow-hidden mb-2">
+                    <div class="flex flex-col items-center justify-center lg:items-start">
+                      <div class="w-24 h-32 sm:w-28 sm:h-36 md:w-32 md:h-40 bg-gray-100 border rounded-lg overflow-hidden mb-2">
                         <img
                           v-if="currentImageSrc"
                           :src="currentImageSrc"
@@ -89,7 +91,7 @@
                           class="w-full h-full object-cover"
                         />
                         <div v-else class="w-full h-full flex items-center justify-center text-gray-400">
-                          <User class="w-12 h-12" />
+                          <User class="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12" />
                         </div>
                       </div>
 
@@ -112,37 +114,37 @@
                     </div>
 
                     <!-- Fields -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1">ID Card</label>
+                        <label class="block text-xs sm:text-sm text-gray-600 mb-1">ID Card</label>
                         <input
                           :value="form.id_card || '—'"
-                          class="w-full rounded-lg border px-3 py-2 bg-gray-100 text-gray-600 cursor-not-allowed"
+                          class="w-full rounded-lg border px-3 py-2 text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
                           disabled
                           readonly
                           aria-readonly="true"
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1">Name KH</label>
+                        <label class="block text-xs sm:text-sm text-gray-600 mb-1">Name KH</label>
                         <input
                           v-model="form.khmer_name"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          class="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1">Name Latin</label>
+                        <label class="block text-xs sm:text-sm text-gray-600 mb-1">Name Latin</label>
                         <input
                           v-model="form.latin_name"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          class="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1">Gender</label>
+                        <label class="block text-xs sm:text-sm text-gray-600 mb-1">Gender</label>
                         <div class="relative">
                           <select
                             v-model="form.gender"
-                            class="w-full rounded-md border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                            class="w-full rounded-md border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                           >
                             <option value="">Select Gender</option>
                             <option value="Male">Male</option>
@@ -152,28 +154,28 @@
                         </div>
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1">Date of Birth</label>
+                        <label class="block text-xs sm:text-sm text-gray-600 mb-1">Date of Birth</label>
                         <input
                           v-model="form.date_of_birth"
                           type="date"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          class="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1">Place of Birth</label>
+                        <label class="block text-xs sm:text-sm text-gray-600 mb-1">Place of Birth</label>
                         <input
                           v-model="form.place_of_birth"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          class="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
-                      <div class="flex items-center gap-4 md:col-span-2">
+                      <div class="flex items-center gap-4 sm:col-span-2">
                         <label class="flex items-center gap-2">
                           <input
                             v-model="form.radie"
                             type="checkbox"
                             class="rounded"
                           />
-                          <span class="text-sm text-gray-600">Radie</span>
+                          <span class="text-xs sm:text-sm text-gray-600">Radie</span>
                         </label>
                         <label class="flex items-center gap-2">
                           <input
@@ -181,15 +183,15 @@
                             type="checkbox"
                             class="rounded"
                           />
-                          <span class="text-sm text-gray-600">Active</span>
+                          <span class="text-xs sm:text-sm text-gray-600">Active</span>
                         </label>
                       </div>
-                      <div class="md:col-span-2">
-                        <label class="block text-sm text-gray-600 mb-1">Bio</label>
+                      <div class="sm:col-span-2">
+                        <label class="block text-xs sm:text-sm text-gray-600 mb-1">Bio</label>
                         <textarea
                           v-model="form.bio"
                           rows="3"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                          class="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none"
                         ></textarea>
                       </div>
                     </div>
@@ -200,7 +202,7 @@
               <!-- More Information (collapsible + inner tabs) -->
               <div>
                 <button
-                  class="w-full text-left flex items-center gap-2 font-semibold"
+                  class="w-full text-left flex items-center gap-2 font-semibold text-sm sm:text-base"
                   @click="moreOpen = !moreOpen"
                 >
                   <Info class="w-4 text-gray-500 mr-1" />
@@ -212,15 +214,15 @@
                 </button>
 
                 <div v-show="moreOpen" class="mt-3 border rounded-lg">
-                  <div class="p-4">
+                  <div class="p-3 sm:p-4">
                     <!-- Contact Information -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1">Origin</label>
+                        <label class="block text-xs sm:text-sm text-gray-600 mb-1">Origin</label>
                         <div class="relative">
                           <select
                             v-model="form.origin"
-                            class="w-full rounded-md border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                            class="w-full rounded-md border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                           >
                             <option value="">Select Province</option>
                             <option v-for="province in provinces" :key="province" :value="province">
@@ -231,35 +233,35 @@
                         </div>
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1">Phone Number</label>
+                        <label class="block text-xs sm:text-sm text-gray-600 mb-1">Phone Number</label>
                         <input
                           v-model="form.phone"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          class="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1">Email</label>
+                        <label class="block text-xs sm:text-sm text-gray-600 mb-1">Email</label>
                         <input
                           v-model="form.email"
                           type="email"
-                          class="w-full rounded-md border px-3 py-2 bg-gray-100 text-gray-600 cursor-not-allowed"
+                          class="w-full rounded-md border px-3 py-2 text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
                           disabled
                           readonly
                           aria-readonly="true"
                         />
                       </div>
                       <div>
-                        <label class="block text-sm text-gray-600 mb-1">Current Address</label>
+                        <label class="block text-xs sm:text-sm text-gray-600 mb-1">Current Address</label>
                         <input
                           v-model="form.current_address"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          class="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
-                      <div class="md:col-span-2">
-                        <label class="block text-sm text-gray-600 mb-1">Permanent Address</label>
+                      <div class="sm:col-span-2">
+                        <label class="block text-xs sm:text-sm text-gray-600 mb-1">Permanent Address</label>
                         <input
                           v-model="form.permanent_address"
-                          class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                          class="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
                     </div>
@@ -269,18 +271,18 @@
             </section>
 
             <!-- ===== New Academic Information ===== -->
-            <section v-else class="space-y-4">
-              <div class="border rounded-lg p-4">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <section v-else class="space-y-3 sm:space-y-4">
+              <div class="border rounded-lg p-3 sm:p-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
+                    <label class="block text-xs sm:text-sm text-gray-600 mb-1"
                       >Department <span class="text-red-500">*</span></label
                     >
                     <div class="relative">
                       <select
                         v-model="form.department_id"
                         @change="setDepartment(form.department_id)"
-                        class="w-full rounded-md border px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                        class="w-full rounded-md border px-3 py-2 pr-10 text-sm outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
                         :disabled="deptLoading"
                       >
                         <option value="">Select Department</option>
@@ -292,27 +294,27 @@
                     </div>
                   </div>
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
+                    <label class="block text-xs sm:text-sm text-gray-600 mb-1"
                       >Join RTC <span class="text-red-500">*</span></label
                     >
                     <input
                       v-model="form.join_rtc"
                       type="date"
-                      class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                      class="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
+                    <label class="block text-xs sm:text-sm text-gray-600 mb-1"
                       >Graduate From <span class="text-red-500">*</span></label
                     >
                     <input
                       v-model="form.graduate_from"
-                      class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                      class="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
                   
                   <div>
-                    <label class="block text-sm text-gray-600 mb-1"
+                    <label class="block text-xs sm:text-sm text-gray-600 mb-1"
                       >Graduate Year <span class="text-red-500">*</span></label
                     >
                     <input
@@ -320,7 +322,7 @@
                       type="number"
                       min="1950"
                       max="2030"
-                      class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                      class="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                       placeholder="e.g. 2020"
                     />
                   </div>
@@ -332,25 +334,25 @@
 
           <!-- Footer -->
           <div
-            class="px-4 sm:px-6 py-3 sm:py-4 border-t bg-gray-50 flex items-center justify-between"
+            class="px-4 sm:px-5 md:px-6 py-3 sm:py-4 border-t bg-gray-50 flex items-center justify-between shrink-0"
           >
             <button
-              class="px-2 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm rounded-lg border bg-red-500 text-white hover:bg-gray-100 transition-colors"
+              class="px-3 sm:px-4 py-2 text-xs sm:text-sm rounded-lg border bg-red-500 text-white hover:bg-red-600 transition-colors"
               @click="closeModal"
             >
               Cancel
             </button>
 
-            <div class="flex gap-1.5 sm:gap-2">
+            <div class="flex gap-2">
               <button
-                class="px-2 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm rounded-lg bg-[#FF7700] text-white hover:bg-[#e66a00] transition-colors"
+                class="px-3 sm:px-4 py-2 text-xs sm:text-sm rounded-lg bg-[#FF7700] text-white hover:bg-[#e66a00] transition-colors"
                 @click="promoteTeacher"
               >
                 <span class="hidden sm:inline">Promote Teacher</span>
                 <span class="sm:hidden">Promote</span>
               </button>
               <button
-                class="px-2 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a94] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                class="px-3 sm:px-4 py-2 text-xs sm:text-sm rounded-lg bg-[#235AA6] text-white hover:bg-[#1e4a94] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 @click="saveChanges"
                 :disabled="saving"
               >
