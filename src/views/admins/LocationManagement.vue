@@ -1,13 +1,13 @@
 <template>
-  <div :class="['p-6 space-y-6', locale === 'kh' ? 'khmer-text' : 'font-sans']">
+  <div :class="['p-3 sm:p-4 md:p-6 space-y-4 sm:space-y-6', locale === 'kh' ? 'khmer-text' : 'font-sans']">
     <!-- Header -->
-    <div class="flex items-center justify-between">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <div class="flex items-center gap-2">
-          <Building class="w-6 h-6" />
+          <Building class="w-5 h-5 sm:w-6 sm:h-6" />
           <h1
             :class="[
-              'text-2xl font-bold',
+              'text-lg sm:text-xl md:text-2xl font-bold',
               locale === 'kh' ? 'khmer-text' : '',
             ]"
           >
@@ -16,10 +16,10 @@
         </div>
       </div>
       
-      <div class="flex gap-3">
+      <div class="flex flex-col sm:flex-row gap-2 sm:gap-3">
         <button
           @click="openAddBuildingModal"
-          class="inline-flex items-center gap-2 px-4 py-2 bg-[#235AA6] text-white rounded-lg hover:bg-[#1E4A78] transition-colors"
+          class="inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-[#235AA6] text-white rounded-lg hover:bg-[#1E4A78] transition-colors text-sm"
         >
           <Plus class="w-4 h-4" />
           <span :class="[locale === 'kh' ? 'khmer-text' : '']">
@@ -28,7 +28,7 @@
         </button>
         <button
           @click="openAddLocationModal"
-          class="inline-flex items-center gap-2 px-4 py-2 bg-[#235AA6] text-white rounded-lg hover:bg-[#1E4A78] transition-colors"
+          class="inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-[#235AA6] text-white rounded-lg hover:bg-[#1E4A78] transition-colors text-sm"
         >
           <Plus class="w-4 h-4" />
           <span :class="[locale === 'kh' ? 'khmer-text' : '']">
@@ -39,27 +39,27 @@
     </div>
 
     <!-- Buildings List -->
-    <div class="space-y-4">
+    <div class="space-y-3 sm:space-y-4">
       <div
         v-for="building in buildings"
         :key="building.id"
-        class="border border-gray-200 rounded-lg bg-white"
+        class="border border-gray-200 rounded-lg bg-white overflow-hidden"
       >
         <!-- Building Header -->
-        <div class="flex items-center justify-between p-4 border-b">
-          <div class="flex items-center gap-3">
+        <div class="flex items-center justify-between p-3 sm:p-4 border-b">
+          <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               @click="toggleBuilding(building.id)"
-              class="p-1 hover:bg-gray-100 rounded"
+              class="p-1 hover:bg-gray-100 rounded flex-shrink-0"
             >
               <ChevronDown
-                class="w-5 h-5 transition-transform"
+                class="w-4 h-4 sm:w-5 sm:h-5 transition-transform"
                 :class="{ 'rotate-180': !expandedBuildings[building.id] }"
               />
             </button>
             <h2
               :class="[
-                'text-lg font-semibold',
+                'text-base sm:text-lg font-semibold truncate',
                 locale === 'kh' ? 'khmer-text' : '',
               ]"
             >
@@ -67,21 +67,21 @@
             </h2>
           </div>
           
-          <div class="flex gap-2">
+          <div class="flex gap-1 sm:gap-2 flex-shrink-0">
             <button
               @click="editBuilding(building)"
-              class="p-2 text-blue-600 hover:bg-blue-50 rounded"
+              class="p-1.5 sm:p-2 text-blue-600 hover:bg-blue-50 rounded"
               title="Edit Building"
             >
-              <Pencil class="w-4 h-4" />
+              <Pencil class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </button>
             <AlertDialog>
               <AlertDialogTrigger as-child>
                 <button
-                  class="p-2 text-red-600 hover:bg-red-50 rounded"
+                  class="p-1.5 sm:p-2 text-red-600 hover:bg-red-50 rounded"
                   title="Delete Building"
                 >
-                  <Trash2 class="w-4 h-4" />
+                  <Trash2 class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
               </AlertDialogTrigger>
               <AlertDialogContent>
@@ -119,9 +119,9 @@
         </div>
 
         <!-- Building Content (Collapsible) -->
-        <div v-show="expandedBuildings[building.id]" class="p-4">
+        <div v-show="expandedBuildings[building.id]" class="p-3 sm:p-4">
           <!-- Location Filter -->
-          <div class="mb-4">
+          <div class="mb-3 sm:mb-4">
             <LocationFilter
               :floors="getFloorsForBuilding(building.id)"
               @update:filters="handleLocationFilters"
@@ -129,51 +129,45 @@
           </div>
 
           <!-- Location Table -->
-          <LocationTable
-            :locations="getFilteredLocations(building.id)"
-            :loading="loading"
-            @view="viewLocation"
-            @edit="editLocation"
-            @delete="deleteLocation"
-          />
+          <div class="overflow-x-auto">
+            <LocationTable
+              :locations="getFilteredLocations(building.id)"
+              :loading="loading"
+              @view="viewLocation"
+              @edit="editLocation"
+              @delete="deleteLocation"
+            />
+          </div>
         </div>
       </div>
     </div>
 
     <!-- Empty State -->
-    <div v-if="!buildings.length && !loading" class="text-center py-12">
-      <Building class="w-16 h-16 mx-auto text-gray-400 mb-4" />
+    <div v-if="!buildings.length && !loading" class="text-center py-8 sm:py-12 px-4">
+      <Building class="w-12 h-12 sm:w-16 sm:h-16 mx-auto text-gray-400 mb-3 sm:mb-4" />
       <h3
         :class="[
-          'text-lg font-medium text-gray-900',
+          'text-base sm:text-lg font-medium text-gray-900 mb-2',
           locale === 'kh' ? 'khmer-text' : '',
         ]"
       >
         {{ t("no_buildings_found") }}
       </h3>
       <p
-        class="text-gray-500 mb-4"
+        class="text-sm sm:text-base text-gray-500 mb-3 sm:mb-4"
         :class="[locale === 'kh' ? 'khmer-text' : '']"
       >
         {{ t("create_first_building") }}
       </p>
-      <button
-        @click="openAddBuildingModal"
-        class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-      >
-        <Plus class="w-4 h-4" />
-        <span :class="[locale === 'kh' ? 'khmer-text' : '']">
-          {{ t("add_building") }}
-        </span>
-      </button>
+      
     </div>
 
     <!-- Loading State -->
-    <div v-if="loading" class="text-center py-12">
+    <div v-if="loading" class="text-center py-8 sm:py-12">
       <div
-        class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"
+        class="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-blue-600 mx-auto mb-3 sm:mb-4"
       ></div>
-      <p :class="[locale === 'kh' ? 'khmer-text' : 'text-gray-500']">
+      <p :class="[locale === 'kh' ? 'khmer-text text-sm sm:text-base' : 'text-gray-500 text-sm sm:text-base']">
         {{ t("loading_buildings") }}
       </p>
     </div>
