@@ -52,6 +52,12 @@ export async function getAllTimeSlots(params = null) {
     }
     return ok({ slots: all, table: null })
   } catch (error) {
+    // Tolerate backend sending "No time slots available..." as an error
+    const msg = String(error?.response?.data?.message || error?.message || '')
+    if (/no time slots available/i.test(msg)) {
+      const tableMeta = error?.response?.data?.time_table || null
+      return ok({ slots: [], table: tableMeta })
+    }
     return fail(nx(error))
   }
 }

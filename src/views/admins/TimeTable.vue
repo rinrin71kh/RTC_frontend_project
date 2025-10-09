@@ -37,14 +37,23 @@ const timeFromM = ref(BASE_FROM)
 const timeToM   = ref(BASE_TO)
 const snapTo = 15
 
-/* filters: Year -> Program -> Semester -> Group  (no timetable dropdown) */
+/* filters: Year -> Program -> Semester -> Group */
 const yearOptions = ref([])
 const yearLabel   = ref(null)
 
 const programOptions = ref([])
 const selectedProgramId = ref(null)
 
-const semesterOptions = ref([])
+/* 🔻 Preloaded cache: program_id -> array of semesters */
+const semestersByProgram = ref({})
+
+/* Semesters for the currently selected program (client-side, instant) */
+const semesterOptions = computed(() =>
+  selectedProgramId.value == null
+    ? []
+    : (semestersByProgram.value[selectedProgramId.value] || [])
+)
+
 const filterSemesterId = ref(null)
 
 const allGroupOptions = ref([])
@@ -158,7 +167,6 @@ async function jumpTo(dateLike){
   initialDate.value = new Date(d)
   currentWeekStart.value = new Date(d)
   await nextTick()
-  // Force the vue-cal view to the right week.
   try { cal.value?.switchView?.('week', new Date(d)) } catch {}
   await forceLayout()
 }
@@ -191,9 +199,25 @@ async function loadRefLists() {
   ])
   staffOptions.value = staffRes.success ? staffRes.data : []
   roomOptions.value  = roomRes.success  ? roomRes.data  : []
-  programOptions.value = progRes.success ? progRes.data : []
-  allGroupOptions.value = groupRes.success ? groupRes.data : []
 
+  // Programs & Groups
+  programOptions.value   = progRes.success  ? progRes.data  : []
+  allGroupOptions.value  = groupRes.success ? groupRes.data : []
+
+  // 🔻 PRELOAD all semesters per program (parallel)
+  const programs = programOptions.value || []
+  if (programs.length) {
+    const semesterFetches = programs.map(async (p) => {
+      const res = await listSemestersByProgram(p.id)
+      return [p.id, res.success ? res.data : []]
+    })
+    const entries = await Promise.all(semesterFetches)
+    semestersByProgram.value = Object.fromEntries(entries) // replace whole object to keep reactivity
+  } else {
+    semestersByProgram.value = {}
+  }
+
+  // Years
   const nowY = new Date().getFullYear()
   yearOptions.value = [nowY-1, nowY, nowY+1, nowY+2]
   if (!yearLabel.value) yearLabel.value = nowY
@@ -294,14 +318,10 @@ const filtersActive = computed(() =>
 const calendarEnabled = computed(() => !!selectedTimeTableId.value)
 
 /* ----------------------------- filter interactions ----------------------------- */
-watch(selectedProgramId, async (pid) => {
+watch(selectedProgramId, async () => {
+  // reset downstream filters only (no network; semesters preloaded)
   filterSemesterId.value = null
   filterGroupId.value = null
-  semesterOptions.value = []
-  if (pid != null){
-    const res = await listSemestersByProgram(pid)
-    semesterOptions.value = res.success ? res.data : []
-  }
   await refreshTimeTables()
   await maybeFetchWithFilters()
 })
@@ -317,10 +337,7 @@ watch(filterGroupId, async () => {
   await maybeFetchWithFilters()
 })
 
-/* Keep the week stable:
-   - If desiredFocusDate is set => jump there.
-   - Else, if current week still exists (even empty), DON'T jump to earliest event.
-   - Only choose earliest event on first load / when there’s no current context. */
+/* Keep the week stable */
 watch(filteredEvents, async (evts) => {
   if (desiredFocusDate.value){
     const d = new Date(desiredFocusDate.value)
@@ -330,15 +347,12 @@ watch(filteredEvents, async (evts) => {
     return
   }
 
-  // If we already have a current week, keep it (even if it becomes empty after delete).
   if (currentWeekStart.value instanceof Date) {
     widenCalendarWindow(evts)
-    // Do not auto-change week here.
     await forceLayout()
     return
   }
 
-  // Fallback (first load without context): pick earliest event if any, else today.
   const first = evts.slice().sort((a,b)=>+a.start - +b.start)[0]
   const d = first ? new Date(first.start) : new Date()
   await jumpTo(d)
@@ -376,7 +390,6 @@ async function maybeFetchWithFilters(){
       programmaticTTChange.value = false
     }
 
-    // Keep current week unless a specific focus is requested.
     await refreshLayoutKeepFocus()
     widenCalendarWindow(filteredEvents.value)
   }catch(e){
@@ -485,7 +498,6 @@ async function saveEditor(){
   if (!draft.value.roomId){ formError.value = 'Please choose a room.'; return }
   if (draft.value.end <= draft.value.start){ formError.value = 'End time must be after start time.'; return }
 
-  // stay on the week being edited/created
   desiredFocusDate.value = startOfWeek(draft.value.start)
 
   try{
@@ -561,7 +573,6 @@ async function onEventChange(payload){
 }
 async function onEventDelete(ev){
   if (!selectedTimeTableId.value) return false
-  // keep focus on the current week even if it becomes empty
   desiredFocusDate.value = new Date(currentWeekStart.value)
   try{
     const res = await deleteSlotOnServer(selectedTimeTableId.value, Number(ev.id))
@@ -662,7 +673,6 @@ async function load(){
 
     await maybeFetchWithFilters()
 
-    // Keep whichever week we already computed (today by default)
     await jumpTo(currentWeekStart.value)
     widenCalendarWindow(filteredEvents.value)
   }catch(e){
@@ -679,6 +689,10 @@ onMounted(load)
     <div class="flex items-center justify-between gap-3">
       <h2 class="text-3xl font-bold">Time Table</h2>
       <div class="flex gap-2">
+        <!-- New time slot quick action -->
+        <button class="px-3 py-2 rounded border" @click="openCreateDialog(new Date())" :disabled="loading || !calendarEnabled">
+          New time slot
+        </button>
         <button class="px-3 py-2 rounded border" @click="showCreateTable = true" :disabled="loading">New time table</button>
         <button class="px-3 py-2 rounded border text-red-600" @click="doDeleteTable" :disabled="loading || !selectedTimeTableId">Delete current</button>
       </div>
@@ -775,7 +789,7 @@ onMounted(load)
         <div
           class="event-card"
           :title="eventTooltip(event)"
-          @dblclick.stop="onEventDelete(event)"
+          @dblclick.stop="openEditFromEvent(event)"
           @contextmenu.prevent.stop="openEditFromEvent(event)"
         >
           <div class="event-title">{{ event.title }}</div>
@@ -793,6 +807,61 @@ onMounted(load)
 
     <div v-if="calendarEnabled && !loading && !filteredEvents.length" class="text-sm text-gray-500">
       No time slots for this selection yet — double-click a cell to create one, or use the clone banner above.
+    </div>
+
+    <!-- Slot Editor Dialog -->
+    <div v-if="showEditor" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50" @keydown.esc="cancelEditor">
+      <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-xl space-y-4">
+        <div class="text-xl font-semibold">{{ isEditing ? 'Edit time slot' : 'New time slot' }}</div>
+
+        <div class="text-sm text-gray-600">On <b>{{ draftDayLabel }}</b></div>
+
+        <div class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm mb-1">Start</label>
+            <input v-model="draftStart" type="time" class="border rounded px-3 py-2 w-full" step="300" />
+          </div>
+          <div>
+            <label class="block text-sm mb-1">End</label>
+            <input v-model="draftEnd" type="time" class="border rounded px-3 py-2 w-full" step="300" />
+          </div>
+          <div>
+            <label class="block text-sm mb-1">Teacher</label>
+            <select v-model="draftTeacherId" class="border rounded px-3 py-2 w-full">
+              <option value="">—</option>
+              <option v-for="t in staffOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm mb-1">Room <span class="text-red-600">*</span></label>
+            <select v-model="draftRoomId" class="border rounded px-3 py-2 w-full">
+              <option value="">(pick a room)</option>
+              <option v-for="r in roomOptions" :key="r.id" :value="r.id">{{ r.name }}</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-sm mb-1">Title</label>
+            <input v-model="draftRemark" class="border rounded px-3 py-2 w-full" placeholder="Remark / Subject" />
+          </div>
+        </div>
+
+        <div v-if="formError" class="text-sm text-red-600">{{ formError }}</div>
+
+        <div class="flex justify-between items-center gap-2">
+          <button
+            v-if="isEditing"
+            class="px-3 py-2 rounded border text-red-600"
+            @click="onEventDelete({ id: editingSlotId })"
+          >
+            Delete
+          </button>
+          <div class="grow"></div>
+          <button class="px-3 py-2 rounded border" @click="cancelEditor">Cancel</button>
+          <button class="px-3 py-2 rounded bg-blue-600 text-white" @click="saveEditor">
+            {{ isEditing ? 'Save changes' : 'Create' }}
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Create time table dialog -->
