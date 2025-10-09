@@ -21,7 +21,7 @@
         <!-- dropdown menu -->
         <div
           v-if="activeDropdown === f.key"
-          class="absolute left-0 sm:left-auto sm:right-0 mt-1 w-40 sm:w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-20"
+          class="absolute left-0 mt-1 w-40 sm:w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-20"
         >
           <ul class="py-1 max-h-48 sm:max-h-60 overflow-auto">
             <li v-for="opt in f.options" :key="opt">

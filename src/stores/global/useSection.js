@@ -69,16 +69,28 @@ export function useSection() {
   const getAllSections = async () => {
     loading.value = true
     error.value = null
+    
     try {
       const res = await api.get('/managements/get_all_sub_department')
-      const arr = pickArrayFromResponse(res?.data ?? {})
-      if (arr) setSectionsSafe(arr)
-      else { console.warn('⚠️ Unexpected API response structure:', res?.data); setSectionsSafe([]) }
-      return { success: true, data: sections.value, count: sections.value.length }
+      const arr = pickArrayFromResponse(res.data)
+      
+      setSectionsSafe(arr || [])
+      
+      return { 
+        success: true, 
+        data: sections.value, 
+        count: sections.value.length 
+      }
     } catch (err) {
-      error.value = err?.response?.data?.message || err?.message || 'Failed to fetch sections'
+      const errorMessage = err?.response?.data?.message || err?.message || 'Failed to fetch sections'
+      error.value = errorMessage
       setSectionsSafe([])
-      return { success: false, error: error.value, data: [] }
+      
+      return { 
+        success: false, 
+        error: errorMessage, 
+        data: [] 
+      }
     } finally {
       loading.value = false
     }

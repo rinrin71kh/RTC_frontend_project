@@ -273,8 +273,20 @@ watch(() => raw.value.length, () => {
 })
 watch(pageSize, () => { page.value = 1 })
 
-/* Delete */
+/* Create — Option A: refresh list after modal saves */
 function onAdd(){ showAdd.value = true }
+async function handleDeptSaved () {
+  showAdd.value = false
+  await loadAll()     // refresh list from server
+  page.value = 1      // keep UX consistent
+}
+
+/* If your View modal also edits & emits "saved", refresh similarly */
+async function handleViewSaved () {
+  await loadAll()
+}
+
+/* Delete */
 function requestDelete(d) { deletingItem.value = d; showDeleteDialog.value = true }
 function closeDeleteDialog() { showDeleteDialog.value = false; deletingItem.value = null }
 
