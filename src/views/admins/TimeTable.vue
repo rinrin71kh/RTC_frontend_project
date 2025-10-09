@@ -47,6 +47,25 @@ const selectedProgramId = ref(null)
 /* 🔻 Preloaded cache: program_id -> array of semesters */
 const semestersByProgram = ref({})
 
+/* 🔹 Weekday picker (create-only) */
+const weekdayLabels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
+// 0..6 index with Monday = 0
+function weekdayIndexFromDate(d){ return (d.getDay() + 6) % 7 }
+// editor control for day-of-week (inside modal; used only when creating)
+const editorWeekday = ref(0)
+function moveDraftToWeekday(dayIdx){
+  if (!draft.value) return
+  // keep duration and time-of-day; shift date to current week + dayIdx
+  const durationMs = +draft.value.end - +draft.value.start
+  const s = new Date(currentWeekStart.value)
+  s.setDate(s.getDate() + Number(dayIdx))
+  // keep the time-of-day from current draft start
+  s.setHours(draft.value.start.getHours(), draft.value.start.getMinutes(), 0, 0)
+  const e = new Date(s.getTime() + Math.max(durationMs, MIN_MIN*60*1000))
+  draft.value.start = s
+  draft.value.end   = e
+}
+
 /* Semesters for the currently selected program (client-side, instant) */
 const semesterOptions = computed(() =>
   selectedProgramId.value == null
@@ -467,8 +486,10 @@ function openCreateDialog(startApprox){
   draftTeacherId.value = ''
   draftRoomId.value = ''
   draftRemark.value = 'New event'
+  editorWeekday.value = weekdayIndexFromDate(s)   // set weekday picker initial value
   showEditor.value = true
 }
+
 function openEditFromEvent(ev){
   formError.value = null; isEditing.value = true; editingSlotId.value = Number(ev.id)
   const s = new Date(ev.start); const e = new Date(ev.end)
@@ -478,6 +499,7 @@ function openEditFromEvent(ev){
   draftTeacherId.value = ev.teacherId ?? ''
   draftRoomId.value = ev.roomId ?? ''
   draftRemark.value = ev.title
+  // no weekday selector in edit mode
   showEditor.value = true
 }
 function applyDraftToEvent(){
@@ -804,6 +826,18 @@ onMounted(load)
         <div class="text-sm text-gray-600">On <b>{{ draftDayLabel }}</b></div>
 
         <div class="grid md:grid-cols-2 gap-3">
+          <!-- 🔹 Day-of-week (create only) -->
+          <div v-if="!isEditing" class="md:col-span-2">
+            <label class="block text-sm mb-1">Day of week</label>
+            <select
+              v-model.number="editorWeekday"
+              class="border rounded px-3 py-2 w-full"
+              @change="moveDraftToWeekday(editorWeekday)"
+            >
+              <option v-for="(lbl, idx) in weekdayLabels" :key="idx" :value="idx">{{ lbl }}</option>
+            </select>
+          </div>
+
           <div>
             <label class="block text-sm mb-1">Start</label>
             <input v-model="draftStart" type="time" class="border rounded px-3 py-2 w-full" step="300" />
