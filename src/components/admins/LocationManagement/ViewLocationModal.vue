@@ -6,16 +6,18 @@
       <div class="absolute inset-0 bg-black/40" @click="close"></div>
 
       <!-- Dialog -->
-      <div class="absolute inset-0 flex items-center justify-center p-4 print:p-0">
-        <div class="w-full max-w-3xl rounded-2xl bg-white shadow-xl print:shadow-none print:w-[380px]">
+      <div class="absolute inset-0 flex items-center justify-center p-2 sm:p-4 print:p-0">
+        <div class="w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-2xl xl:max-w-3xl h-[95vh] sm:h-auto max-h-[90vh] rounded-lg sm:rounded-2xl bg-white shadow-xl print:shadow-none print:w-[380px] flex flex-col">
           <!-- Header -->
-          <div class="flex items-center justify-between px-6 py-4 border-b print:hidden">
-            <h2 class="text-lg font-semibold">{{$t('view_location')}}</h2>
-            <button class="rounded p-1 hover:bg-gray-100" @click="close" aria-label="Close">✕</button>
+          <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b print:hidden">
+            <h2 class="text-base sm:text-lg font-semibold">{{$t('view_location')}}</h2>
+            <button class="rounded p-1 hover:bg-gray-100" @click="close" aria-label="Close">
+              <span class="text-lg">✕</span>
+            </button>
           </div>
 
           <!-- Body -->
-          <div class="px-6 py-5 space-y-6">
+          <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-6">
             <!-- Location Information -->
             <div>
               <div class="mb-3 flex items-center gap-2">
@@ -23,7 +25,7 @@
                 <span class="text-sm font-semibold">{{$t('location_information')}}</span>
               </div>
 
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label class="block text-sm font-medium text-gray-700">{{$t('room_name')}}</label>
                   <input :value="loc.name" disabled class="mt-1 w-full rounded-md border border-gray-300/70 bg-gray-50 px-3 py-2 text-sm" />
@@ -50,7 +52,7 @@
                 <span class="text-sm font-semibold">{{$t('building_information')}}</span>
               </div>
 
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label class="block text-sm font-medium text-gray-700">{{$t('building')}}</label>
                   <input :value="buildingName" disabled class="mt-1 w-full rounded-md border border-gray-300/70 bg-gray-50 px-3 py-2 text-sm" />
@@ -71,22 +73,22 @@
                 <span class="text-sm font-semibold">{{$t('qr_code')}}</span>
               </div>
 
-              <div class="flex flex-col items-center gap-4">
-                <div ref="qrWrap" class="p-3 border rounded-xl min-h-[240px] min-w-[240px] flex items-center justify-center">
+              <div class="flex flex-col items-center gap-3 sm:gap-4">
+                <div ref="qrWrap" class="p-3 border rounded-xl flex items-center justify-center w-full max-w-[280px] sm:max-w-[320px] h-[280px] sm:h-[320px]">
                   <template v-if="loadingQr">
-                    <span class="text-sm text-gray-500">{{$t('loading_qr')}}</span>
+                    <span class="text-xs sm:text-sm text-gray-500">{{$t('loading_qr')}}</span>
                   </template>
                   <template v-else-if="qrError">
-                    <span class="text-sm text-red-600">{{ qrError }}</span>
+                    <span class="text-xs sm:text-sm text-red-600 text-center px-2">{{ qrError }}</span>
                   </template>
                   <template v-else>
-                    <img v-if="qrDataUrl" :src="qrDataUrl" :alt="$t('location_qr')" class="block w-[220px] h-[220px]" />
+                    <img v-if="qrDataUrl" :src="qrDataUrl" :alt="$t('location_qr')" class="block w-full h-full object-contain max-w-[240px] max-h-[240px]" />
                   </template>
                 </div>
 
-                <div class="print:hidden flex gap-3">
+                <div class="print:hidden flex flex-col sm:flex-row gap-2 sm:gap-3 w-full max-w-sm">
                   <button
-                    class="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
+                    class="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 sm:py-2 text-white hover:bg-blue-700 disabled:opacity-50 text-sm font-medium"
                     type="button"
                     :disabled="loadingQr"
                     @click="fetchQr"
@@ -96,7 +98,7 @@
                   
                   <button
                     v-if="qrDataUrl"
-                    class="rounded-lg bg-green-600 px-4 py-2 text-white hover:bg-green-700 disabled:opacity-50"
+                    class="flex-1 rounded-lg bg-green-600 px-4 py-2.5 sm:py-2 text-white hover:bg-green-700 disabled:opacity-50 text-sm font-medium"
                     type="button"
                     :disabled="loadingQr"
                     @click="regenerateQr"
@@ -119,10 +121,16 @@
           />
 
           <!-- Footer -->
-          <div class="flex items-center justify-end gap-3 px-6 py-4 border-t print:hidden">
-            <button class="rounded-lg bg-gray-200 px-4 py-2 text-gray-900 hover:bg-gray-300" type="button" @click="close">{{$t('close')}}</button>
+          <div class="flex flex-row items-center justify-end gap-2 sm:gap-3 px-4 sm:px-6 py-3 sm:py-4 border-t print:hidden bg-gray-50 rounded-b-2xl overflow-hidden">
+            <button 
+              class="rounded-lg bg-red-500 text-white px-3 sm:px-4 py-2 hover:bg-red-600 text-xs sm:text-sm font-medium" 
+              type="button" 
+              @click="close"
+            >
+              {{$t('close')}}
+            </button>
             <button
-              class="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
+              class="rounded-lg bg-blue-600 px-3 sm:px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50 text-xs sm:text-sm font-medium"
               type="button"
               :disabled="!qrDataUrl"
               @click="onPrintPng"
@@ -130,7 +138,7 @@
               {{$t('print_png')}}
             </button>
             <button
-              class="rounded-lg bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-700 disabled:opacity-50"
+              class="rounded-lg bg-emerald-600 px-3 sm:px-4 py-2 text-white hover:bg-emerald-700 disabled:opacity-50 text-xs sm:text-sm font-medium"
               type="button"
               :disabled="!qrDataUrl"
               @click="printerRef?.download('png', loc.name || 'qr')"
