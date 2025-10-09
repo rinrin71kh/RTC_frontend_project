@@ -356,20 +356,17 @@ const LocationCRUD = {
 async getLocationQR(id) {
   try {
     const res = await api.get(`/locations/get_detail_location/${id}`);
-    const payload = res.data?.data || res.data || {};
-    // Support both shapes:
-    const qrUrlOnline = payload.qr_code_url_online || res.data?.qr_code_url_online;
-    const qrBase64 = payload.qr_code || res.data?.qr_code;
-
-    const qrUrl = qrUrlOnline
-      ? qrUrlOnline
-      : (qrBase64 ? `data:image/png;base64,${qrBase64}` : null);
-
+    const payload = res.data || {};
+    
+    // Updated to match actual API response structure
+    const qrUrl = payload.qr_code_url || null;
+    const locationData = payload.location || payload.data || {};
+    
     return {
       success: true,
-      data: payload,
+      data: locationData,
       qrUrl,
-      message: 'QR code retrieved successfully'
+      message: payload.message || 'QR code retrieved successfully'
     };
   } catch (error) {
     return {
