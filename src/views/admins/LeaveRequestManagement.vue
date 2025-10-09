@@ -1,46 +1,49 @@
 <template>
-  <div class="flex flex-col gap-5 py-5">
-    <div class="flex items-center">
-      <span class="text-3xl font-bold text-gray-900 mr-2 flex items-center px-5">
-        <ClipboardList class="h-8 w-8" />        
+  <div class="flex flex-col gap-4 sm:gap-5 py-3 sm:py-5">
+    <!-- Header - Responsive Only -->
+    <div class="flex items-center px-3 sm:px-5">
+      <span class="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 mr-2 flex items-center">
+        <ClipboardList class="h-6 w-6 sm:h-8 sm:w-8 mr-2" />        
         List of Leave Request
       </span>
     </div>
 
-    <!-- Status Bar -->
+    <!-- Status Bar - Responsive Only -->
     <AdminLeaveRequestStatus
       :pending="statusCounts.pending"
       :approved="statusCounts.approved"
       :rejected="statusCounts.rejected"
       :total="statusCounts.total"
-      class="px-5"
+      class="px-3 sm:px-5"
     />
 
-    <!-- Search and Filter -->
-    <div class="flex flex-col">
-      <div class="relative mb-3 w-full max-w-lg px-5">
+    <!-- Search and Filter - Responsive Only -->
+    <div class="flex flex-col px-3 sm:px-5">
+      <div class="relative mb-3 w-full max-w-lg">
         <input
           v-model="search"
           type="text"
           placeholder="Search by name, ID, or leave type..."
           :disabled="loading"
-          class="w-full border border-gray-300 rounded-lg px-4 py-2 pl-10 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+          class="w-full border border-gray-300 rounded-lg px-4 py-2 pl-10 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm disabled:bg-gray-100 disabled:cursor-not-allowed text-sm sm:text-base"
         />
-        <Search class="absolute left-7 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+        <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-gray-400 pointer-events-none" />
       </div>
-      <div class="w-full overflow-x-auto">
+      <div class="w-full">
         <div class="flex flex-wrap gap-2">
           <LeaveRequestFilter @update:filters="handleFilterUpdate" :disabled="loading" />
         </div>
       </div>
     </div>
 
-    <!-- Table -->
-    <LeaveRequestTable
-      :leave-requests="filteredLeaveRequests"
-      :loading="loading"
-      @view="handleView"
-    />
+    <!-- Table - Responsive Only -->
+    <div class="px-3 sm:px-5 overflow-x-auto">
+      <LeaveRequestTable
+        :leave-requests="filteredLeaveRequests"
+        :loading="loading"
+        @view="handleView"
+      />
+    </div>
 
     <!-- View Leave Request Modal -->
     <ViewLeaveRequestForm
@@ -50,8 +53,8 @@
       @updated="handleLeaveRequestUpdated"
     />
 
-    <!-- Pagination -->
-    <div class="flex justify-center mt-4 px-5">
+    <!-- Pagination - Responsive Only -->
+    <div class="flex justify-center mt-4 px-3 sm:px-5">
       <Pagination
         :current-page="page"
         :total-items="totalFilteredItems"
