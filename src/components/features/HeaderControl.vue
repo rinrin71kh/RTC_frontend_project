@@ -24,7 +24,7 @@
         >
           <img 
             :src="profile.photo 
-              ? `https://ccunlms.com/api_smis_hospital/storage/${profile.photo}` 
+              ? `https://api.rtc-bb.camai.kh/storage/${profile.photo}` 
               : image"
             alt="Profile photo"
             class="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 object-cover rounded-full flex-shrink-0"
@@ -54,7 +54,7 @@
               class="flex items-center gap-3 w-full px-4 py-3 text-gray-900 hover:bg-gray-50 transition-colors text-left"
             >
               <img 
-                :src="profile.photo ? `https://ccunlms.com/api_smis_hospital/storage/${profile.photo}` : image"
+                :src="profile.photo ? `https://api.rtc-bb.camai.kh/storage/${profile.photo}` : image"
                 alt="Profile Photo" class="w-10 h-10 object-cover rounded-full flex-shrink-0" />
               <div class="flex-1 min-w-0">
                 <div class="text-sm font-medium text-gray-900 truncate">
