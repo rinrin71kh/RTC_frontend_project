@@ -47,6 +47,25 @@ const selectedProgramId = ref(null)
 /* 🔻 Preloaded cache: program_id -> array of semesters */
 const semestersByProgram = ref({})
 
+/* 🔹 Weekday picker (create-only) */
+const weekdayLabels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
+// 0..6 index with Monday = 0
+function weekdayIndexFromDate(d){ return (d.getDay() + 6) % 7 }
+// editor control for day-of-week (inside modal; used only when creating)
+const editorWeekday = ref(0)
+function moveDraftToWeekday(dayIdx){
+  if (!draft.value) return
+  // keep duration and time-of-day; shift date to current week + dayIdx
+  const durationMs = +draft.value.end - +draft.value.start
+  const s = new Date(currentWeekStart.value)
+  s.setDate(s.getDate() + Number(dayIdx))
+  // keep the time-of-day from current draft start
+  s.setHours(draft.value.start.getHours(), draft.value.start.getMinutes(), 0, 0)
+  const e = new Date(s.getTime() + Math.max(durationMs, MIN_MIN*60*1000))
+  draft.value.start = s
+  draft.value.end   = e
+}
+
 /* Semesters for the currently selected program (client-side, instant) */
 const semesterOptions = computed(() =>
   selectedProgramId.value == null
@@ -118,21 +137,23 @@ async function forceLayout(){ await nextTick(); window.dispatchEvent(new Event('
 
 /* event builder */
 function buildEventsFromSlots(slots){
-  const tMap = new Map(staffOptions.value.map(s => [s.id, s.name]))
-  const rMap = new Map(roomOptions.value.map(r => [r.id, r.name]))
+  const tMap = new Map(staffOptions.value.map(s => [Number(s.id), s.name]))
+  const rMap = new Map(roomOptions.value.map(r => [Number(r.id), r.name]))
 
   return slots.map(s=>{
     let start_time = '08:00:00', end_time = '09:00:00'
     try{ const j = JSON.parse(s.time_slot||'{}'); start_time = j.start_time || start_time; end_time   = j.end_time   || end_time }catch{}
     const { start, end } = slotToDates(s.time_slot_date, start_time, end_time)
+    const teacherId = Number(s.teacher_id ?? s.teacher?.id ?? NaN)
+    const roomId    = Number(s.location_id ?? s.location?.id ?? NaN)
     return {
       id: s.id,
       title: (s.remark && s.remark.trim()) || 'Untitled',
       start, end, class: 'event-blue',
-      teacherId: s.teacher_id,
-      teacherName: s.teacher?.name ?? tMap.get(s.teacher_id) ?? '',
-      roomId: s.location_id ?? undefined,
-      roomName: s.location?.name ?? rMap.get(s.location_id) ?? '',
+      teacherId: Number.isFinite(teacherId) ? teacherId : undefined,
+      teacherName: s.teacher?.name ?? tMap.get(teacherId) ?? '',
+      roomId: Number.isFinite(roomId) ? roomId : undefined,
+      roomName: s.location?.name ?? rMap.get(roomId) ?? '',
       timeTableId: s.time_table_id,
       timeTableName: s.time_table?.name
     }
@@ -200,7 +221,6 @@ async function loadRefLists() {
   staffOptions.value = staffRes.success ? staffRes.data : []
   roomOptions.value  = roomRes.success  ? roomRes.data  : []
 
-  // Programs & Groups
   programOptions.value   = progRes.success  ? progRes.data  : []
   allGroupOptions.value  = groupRes.success ? groupRes.data : []
 
@@ -212,7 +232,7 @@ async function loadRefLists() {
       return [p.id, res.success ? res.data : []]
     })
     const entries = await Promise.all(semesterFetches)
-    semestersByProgram.value = Object.fromEntries(entries) // replace whole object to keep reactivity
+    semestersByProgram.value = Object.fromEntries(entries)
   } else {
     semestersByProgram.value = {}
   }
@@ -319,7 +339,6 @@ const calendarEnabled = computed(() => !!selectedTimeTableId.value)
 
 /* ----------------------------- filter interactions ----------------------------- */
 watch(selectedProgramId, async () => {
-  // reset downstream filters only (no network; semesters preloaded)
   filterSemesterId.value = null
   filterGroupId.value = null
   await refreshTimeTables()
@@ -446,8 +465,8 @@ const isEditing = ref(false)
 const editingSlotId = ref(null)
 
 const draft = ref(null)
-const draftTeacherId = ref('')
-const draftRoomId = ref('')
+const draftTeacherId = ref('')   // number via .number v-model
+const draftRoomId = ref('')      // number via .number v-model
 const draftRemark = ref('New event')
 const draftStart = ref('08:00')
 const draftEnd   = ref('09:00')
@@ -464,16 +483,23 @@ function openCreateDialog(startApprox){
   draft.value = { id:`local-${Math.random().toString(36).slice(2)}`, title:'New event', start:s, end:e, class:'event-blue', timeTableId: selectedTimeTableId.value }
   draftStart.value = `${String(s.getHours()).padStart(2,'0')}:${String(s.getMinutes()).padStart(2,'0')}`
   draftEnd.value   = `${String(e.getHours()).padStart(2,'0')}:${String(e.getMinutes()).padStart(2,'0')}`
-  draftTeacherId.value = ''; draftRoomId.value = ''; draftRemark.value = 'New event'
+  draftTeacherId.value = ''
+  draftRoomId.value = ''
+  draftRemark.value = 'New event'
+  editorWeekday.value = weekdayIndexFromDate(s)   // set weekday picker initial value
   showEditor.value = true
 }
+
 function openEditFromEvent(ev){
   formError.value = null; isEditing.value = true; editingSlotId.value = Number(ev.id)
   const s = new Date(ev.start); const e = new Date(ev.end)
   draft.value = { ...ev, start:s, end:e }
   draftStart.value = `${String(s.getHours()).padStart(2,'0')}:${String(s.getMinutes()).padStart(2,'0')}`
   draftEnd.value   = `${String(e.getHours()).padStart(2,'0')}:${String(e.getMinutes()).padStart(2,'0')}`
-  draftTeacherId.value = ev.teacherId ?? ''; draftRoomId.value = ev.roomId ?? ''; draftRemark.value = ev.title
+  draftTeacherId.value = ev.teacherId ?? ''
+  draftRoomId.value = ev.roomId ?? ''
+  draftRemark.value = ev.title
+  // no weekday selector in edit mode
   showEditor.value = true
 }
 function applyDraftToEvent(){
@@ -489,13 +515,14 @@ function applyDraftToEvent(){
   draft.value.title = (draftRemark.value?.trim()) || 'Untitled'
   if (draftTeacherId.value !== '') draft.value.teacherId = Number(draftTeacherId.value)
   if (draftRoomId.value !== '')    draft.value.roomId    = Number(draftRoomId.value)
-  draft.value.teacherName = (staffOptions.value.find(t => t.id === draft.value.teacherId) || {}).name || draft.value.teacherName
-  draft.value.roomName    = (roomOptions.value.find(r => r.id === draft.value.roomId) || {}).name    || draft.value.roomName
+  draft.value.teacherName = (staffOptions.value.find(t => Number(t.id) === Number(draft.value.teacherId)) || {}).name || draft.value.teacherName
+  draft.value.roomName    = (roomOptions.value.find(r => Number(r.id) === Number(draft.value.roomId)) || {}).name    || draft.value.roomName
 }
 async function saveEditor(){
   if (!draft.value || !selectedTimeTableId.value){ showNotification('No time table resolved from filters.', 'error'); return }
   applyDraftToEvent()
-  if (!draft.value.roomId){ formError.value = 'Please choose a room.'; return }
+  const roomOk = Number.isFinite(Number(draft.value.roomId)) && Number(draft.value.roomId) > 0
+  if (!roomOk){ formError.value = 'Please choose a room.'; return }
   if (draft.value.end <= draft.value.start){ formError.value = 'End time must be after start time.'; return }
 
   desiredFocusDate.value = startOfWeek(draft.value.start)
@@ -531,54 +558,37 @@ async function saveEditor(){
 
     showEditor.value = false
     draft.value = null
+    isEditing.value = false
+    editingSlotId.value = null
     await refreshLayoutKeepFocus()
   }catch(e){
     const msg = e?.message || (isEditing.value ? 'Failed to update time slot' : 'Failed to create time slot')
     formError.value = msg; showNotification(msg, 'error')
   }
 }
-function cancelEditor(){ showEditor.value = false; draft.value = null; formError.value = null }
+function cancelEditor(){ showEditor.value = false; draft.value = null; formError.value = null; isEditing.value=false; editingSlotId.value=null }
 
-async function onEventChange(payload){
-  const ev = payload?.event ?? payload
-  const slotId = Number(ev?.id)
-  if (!slotId || Number.isNaN(slotId)){
-    showNotification('Cannot update: missing slot id from server yet.', 'error')
-    return false
-  }
-
-  const updated = {
-    ...(allEvents.value.find(e => String(e.id) === String(slotId)) || {}),
-    ...ev,
-    id: slotId,
-    start:new Date(ev.start),
-    end:ensureMinDuration(new Date(ev.start), new Date(ev.end)),
-    timeTableId: selectedTimeTableId.value
-  }
-
-  desiredFocusDate.value = startOfWeek(updated.start)
-
-  try{
-    const res = await updateSlotOnServer(slotId, updated)
-    if (!res.success) throw res.error
-
-    replaceEventLocal(updated)
-    showNotification('Time slot updated.', 'success')
-    await refreshLayoutKeepFocus()
-    return true
-  }catch(e){
-    showNotification(e?.message || 'Failed to update time slot', 'error')
-    return false
-  }
-}
+/* 🔻 delete (double-click card OR dialog Delete) — closes dialog immediately if open */
 async function onEventDelete(ev){
   if (!selectedTimeTableId.value) return false
+
+  const closeEditorAfter = showEditor.value && Number(editingSlotId.value) === Number(ev.id)
+
   desiredFocusDate.value = new Date(currentWeekStart.value)
   try{
     const res = await deleteSlotOnServer(selectedTimeTableId.value, Number(ev.id))
     if (!res.success) throw res.error
     removeEventLocal(ev.id)
     showNotification('Time slot deleted.', 'success')
+
+    if (closeEditorAfter){
+      showEditor.value = false
+      draft.value = null
+      isEditing.value = false
+      editingSlotId.value = null
+      formError.value = null
+    }
+
     await refreshLayoutKeepFocus()
     return true
   }catch(e){
@@ -689,7 +699,6 @@ onMounted(load)
     <div class="flex items-center justify-between gap-3">
       <h2 class="text-3xl font-bold">Time Table</h2>
       <div class="flex gap-2">
-        <!-- New time slot quick action -->
         <button class="px-3 py-2 rounded border" @click="openCreateDialog(new Date())" :disabled="loading || !calendarEnabled">
           New time slot
         </button>
@@ -723,7 +732,7 @@ onMounted(load)
 
     <div class="text-[13px] text-gray-600">
       Tip: <b>Double-click</b> an empty cell to create a time slot.
-      Drag/resize to update times. Right-click a card to edit details. Hover a card to see full info.
+      <b>Double-click a card to delete it.</b> Right-click a card to edit details. Hover a card to see full info.
     </div>
 
     <div v-if="error" class="text-red-600 text-sm">{{ error }}</div>
@@ -789,7 +798,7 @@ onMounted(load)
         <div
           class="event-card"
           :title="eventTooltip(event)"
-          @dblclick.stop="openEditFromEvent(event)"
+          @dblclick.stop="onEventDelete(event)"
           @contextmenu.prevent.stop="openEditFromEvent(event)"
         >
           <div class="event-title">{{ event.title }}</div>
@@ -817,6 +826,18 @@ onMounted(load)
         <div class="text-sm text-gray-600">On <b>{{ draftDayLabel }}</b></div>
 
         <div class="grid md:grid-cols-2 gap-3">
+          <!-- 🔹 Day-of-week (create only) -->
+          <div v-if="!isEditing" class="md:col-span-2">
+            <label class="block text-sm mb-1">Day of week</label>
+            <select
+              v-model.number="editorWeekday"
+              class="border rounded px-3 py-2 w-full"
+              @change="moveDraftToWeekday(editorWeekday)"
+            >
+              <option v-for="(lbl, idx) in weekdayLabels" :key="idx" :value="idx">{{ lbl }}</option>
+            </select>
+          </div>
+
           <div>
             <label class="block text-sm mb-1">Start</label>
             <input v-model="draftStart" type="time" class="border rounded px-3 py-2 w-full" step="300" />
@@ -827,14 +848,14 @@ onMounted(load)
           </div>
           <div>
             <label class="block text-sm mb-1">Teacher</label>
-            <select v-model="draftTeacherId" class="border rounded px-3 py-2 w-full">
+            <select v-model.number="draftTeacherId" class="border rounded px-3 py-2 w-full">
               <option value="">—</option>
               <option v-for="t in staffOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
             </select>
           </div>
           <div>
             <label class="block text-sm mb-1">Room <span class="text-red-600">*</span></label>
-            <select v-model="draftRoomId" class="border rounded px-3 py-2 w-full">
+            <select v-model.number="draftRoomId" class="border rounded px-3 py-2 w-full">
               <option value="">(pick a room)</option>
               <option v-for="r in roomOptions" :key="r.id" :value="r.id">{{ r.name }}</option>
             </select>
