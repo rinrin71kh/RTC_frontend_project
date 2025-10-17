@@ -164,7 +164,7 @@
                       </div>
 
                       <div v-else-if="deptOptions.length === 0" class="text-sm text-gray-500 py-2">
-                        No departments found. <button class="underline" @click="reloadDepts">Reload</button>
+                        No available departments found. All departments may already have heads assigned. <button class="underline" @click="reloadDepts">Reload</button>
                       </div>
 
                       <div v-else class="relative">
@@ -208,6 +208,7 @@ import { reactive, onMounted, onBeforeUnmount, computed, ref } from "vue";
 import { ChevronDown, Info, Plus, X } from "lucide-vue-next";
 import { useFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
 import { useFormValidate } from "@/stores/global/useFormValidate";
+import HODCRUD from "@/stores/apis/HeadOfDepartmentCRUD.js";
 
 /** Props & Emits */
 const props = defineProps({ showAdd: { type: Boolean, required: true } });
@@ -215,6 +216,9 @@ const emit = defineEmits(["close", "save"]);
 
 /** Department composable */
 const dept = useFilteredByDepartment({ immediate: true });
+
+// Store all current HODs to filter out departments that already have heads
+const allHODs = ref([]);
 
 const isDeptLoading = computed(() => {
   const l = dept.loading;
@@ -227,12 +231,33 @@ const deptErrorString = computed(() => {
   if (e && typeof e.message === "string") return e.message;
   try { return JSON.stringify(e); } catch { return String(e); }
 });
-const deptOptions = computed(() => {
+
+// Get all department options from the composable
+const allDeptOptions = computed(() => {
   const opts =
     typeof dept.departmentOptions === "object" && dept.departmentOptions && "value" in dept.departmentOptions
       ? dept.departmentOptions.value
       : dept.departmentOptions;
   return Array.isArray(opts) ? opts : [];
+});
+
+// Get IDs of departments that already have a head assigned
+const takenDepartmentIds = computed(() => {
+  const set = new Set(
+    (allHODs.value || [])
+      .map(h => h.head_department?.id ?? h.department_id)
+      .filter(id => id != null)
+      .map(Number)
+  );
+  return set;
+});
+
+// Filter out departments that already have heads assigned
+const deptOptions = computed(() => {
+  return (allDeptOptions.value || []).filter(d => {
+    const deptId = Number(d.value ?? d.id ?? 0);
+    return !takenDepartmentIds.value.has(deptId);
+  });
 });
 const selectedDepartmentId = computed({
   get() {
@@ -247,7 +272,23 @@ const selectedDepartmentId = computed({
   set(id) { dept.setDepartment(id); },
 });
 async function reloadDepts() {
-  try { await dept.load(); } catch {/* surfaced via deptErrorString */}
+  try { 
+    await dept.load(); 
+    // Also reload HODs to get updated list of assigned departments
+    await loadAllHODs();
+  } catch {/* surfaced via deptErrorString */}
+}
+
+// Load all current HODs to know which departments are taken
+async function loadAllHODs() {
+  try {
+    const res = await HODCRUD.getAllHODs();
+    allHODs.value = Array.isArray(res?.data) ? res.data : [];
+    console.log("🏢 Loaded HODs for department filtering:", allHODs.value.length);
+  } catch (error) {
+    console.error("❌ Error loading HODs:", error);
+    allHODs.value = [];
+  }
 }
 
 /** Image preview (blob URL like Teacher) */
@@ -292,12 +333,13 @@ const hodValidationSchema = {
   phone: ["required", "phone"],
   gender: ["required"],
   date_of_birth: ["required", "dateOfBirth"],
-  department_id: ["required"], // injected from selectedDepartmentId
+  department_id: ["required"], // Department is required
 };
 
 /** Lifecycle */
 onMounted(async () => {
   await reloadDepts();
+  await loadAllHODs(); // Load HODs to filter departments
   window.addEventListener("keydown", onEsc);
 });
 onBeforeUnmount(() => {
@@ -307,7 +349,7 @@ onBeforeUnmount(() => {
 
 /** Handlers */
 function resetForm() {
-  resetHodImage();
+  revokePreview();
   Object.assign(newHOD, {
     profile_picture: "",
     file: null,
@@ -321,6 +363,8 @@ function resetForm() {
   });
   dept.setDepartment("");
   clearErrors();
+  // Reload HODs to get fresh list of available departments
+  loadAllHODs();
 }
 
 function closeAdd() {
@@ -361,6 +405,8 @@ function saveHOD() {
   };
 
   emit("save", hodData);
+  // Reload HODs after successful save to update available departments
+  loadAllHODs();
 }
 
 function onPhoneInput(e) {

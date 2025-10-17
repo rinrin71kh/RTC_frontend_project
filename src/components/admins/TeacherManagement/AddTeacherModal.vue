@@ -447,14 +447,12 @@ const saveTeacher = async () => {
   // Check if we have any manual errors
   if (Object.keys(errors).length > 0) {
     console.log("❌ Manual validation failed:", { ...errors });
-    showNotification("Please fix the errors below", "error");
     return;
   }
 
   // Validate using the teacher validation schema (no email validation needed)
   if (!validateTeacher(formData)) {
     console.log("❌ Schema validation failed:", { ...errors });
-    showNotification("Please fix the errors below", "error");
     return;
   }
 
@@ -499,12 +497,10 @@ const saveTeacher = async () => {
     // 🔒 Final hard guards before API
   if (!teacherData.name) {
     setError('latin_name', 'Latin Name is required');
-    showNotification('Please fix the errors below', 'error');
     return;
   }
   if (!Number.isFinite(teacherData.department_id)) {
     setError('department_id', 'Department is required');
-    showNotification('Please fix the errors below', 'error');
     return;
   }
 
@@ -542,7 +538,6 @@ const saveTeacher = async () => {
       // Only map server errors if we have specific field errors
       if (result.errors && Array.isArray(result.errors) && result.errors.length > 0) {
         mapServerErrors(result);
-        showNotification("Please fix the errors below", "error");
       } else if (result.errors && typeof result.errors === 'object') {
         // Handle object-style errors
         Object.entries(result.errors).forEach(([field, message]) => {
@@ -550,16 +545,14 @@ const saveTeacher = async () => {
             setError(field, message);
           }
         });
-        showNotification("Please fix the errors below", "error");
       } else {
-        // Show general error message
-        const errorMsg = result.message || result.error || "Failed to create teacher";
-        showNotification(errorMsg, "error");
+        // Show general error message in global error field
+        setError('global', result.message || result.error || "Failed to create teacher");
       }
     }
   } catch (error) {
     console.error("💥 Unexpected error creating teacher:", error);
-    showNotification("Failed to create teacher. Please try again.", "error");
+    setError('global', "Failed to create teacher. Please try again.");
   }
 };
 
@@ -577,14 +570,12 @@ const onPhotoChange = (e) => {
   const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
   if (!allowedTypes.includes(file.type)) {
     errors.photo = "Please select a valid image file (JPEG, PNG, GIF, or WebP)";
-    showNotification("Please select a valid image file", "error");
     return;
   }
   
   // Validate file size (2MB limit)
   if (file.size > 2 * 1024 * 1024) {
     errors.photo = "Image size should be less than 2MB";
-    showNotification("Image size should be less than 2MB", "error");
     return;
   }
 
