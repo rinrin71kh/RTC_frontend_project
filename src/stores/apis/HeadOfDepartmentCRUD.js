@@ -696,7 +696,7 @@ export const HODCRUD = {
         throw new Error('HOD ID (user_id) is required for deletion');
       }
 
-      await api.delete(`/hods/user/${hodId}`)
+      await api.delete(`/users/remove_user/${hodId}`)
       return {
         success: true,
         data: null,
