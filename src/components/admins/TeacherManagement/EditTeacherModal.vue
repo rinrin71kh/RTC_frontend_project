@@ -82,7 +82,7 @@
                 <div v-show="basicOpen" class="mt-3 border rounded-lg p-3 sm:p-4">
                   <div class="grid grid-cols-1 lg:grid-cols-[160px_1fr] gap-4 sm:gap-5">
                     <!-- Photo -->
-                    <div class="flex flex-col items-center justify-center lg:items-start">
+                    <div class="flex flex-col items-center justify-center lg:items-center">
                       <div class="w-24 h-32 sm:w-28 sm:h-36 md:w-32 md:h-40 bg-gray-100 border rounded-lg overflow-hidden mb-2">
                         <img
                           v-if="currentImageSrc"

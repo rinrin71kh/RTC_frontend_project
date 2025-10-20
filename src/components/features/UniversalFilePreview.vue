@@ -104,9 +104,9 @@ const officeViewerUrl = computed(() =>
     : `https://docs.google.com/gview?url=${props.src}&embedded=true`
 )
 
-// PDF viewer uses raw URL (avoid double-encoding)
+// PDF viewer uses Google PDF viewer to bypass frame restrictions
 const pdfViewerUrl = computed(() =>
-  `https://docs.google.com/gview?url=${props.src}&embedded=true`
+  `https://docs.google.com/gview?url=${encodeURIComponent(props.src)}&embedded=true`
 )
 console.log('📄 PDF Viewer URL:', pdfViewerUrl.value)
 
