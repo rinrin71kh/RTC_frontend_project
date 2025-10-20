@@ -230,12 +230,12 @@ import { showNotification } from '@/lib/notifications.js'
 import UniversalFilePreview from '@/components/features/UniversalFilePreview.vue'
 
 // ---------- PUBLIC FILE URL BUILDER ----------
-const FILE_ORIGIN = import.meta.env.VITE_FILE_ORIGIN; // e.g. https://ccunlms.com/api_smis_hospital
 const toPublicUrl = (docPath) => {
   if (!docPath) return null
   if (/^https?:\/\//i.test(docPath)) return docPath // already absolute
-  // -> https://ccunlms.com/api_smis_hospital/storage/<docPath>
-  return `${import.meta.env.VITE_FILE_ORIGIN}/storage/${docPath}`.replace(/([^:]\/)\/+/g, '$1')
+  // -> https://api.rtc-bb.camai.kh/storage/<docPath>
+  const cleanPath = docPath.startsWith('/') ? docPath.substring(1) : docPath
+  return `https://api.rtc-bb.camai.kh/storage/${cleanPath}`
 }
 
 // ---------- PROPS / EMITS ----------
