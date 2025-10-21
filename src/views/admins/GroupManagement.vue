@@ -1,37 +1,57 @@
 <template>
-  <div class="flex flex-col gap-4 py-5">
+  <div class="flex flex-col gap-4 py-3 sm:py-5">
     
-    <!-- Search and Filters -->
-    <div class="px-5">
-      <GroupFilter
-        v-model="filters"
-        :groups="groups"
-        :loading="loading"
-        @refresh="loadGroups"
-      />
+    <!-- Header with Search, Filters and Create Button -->
+    <div class="px-3 sm:px-5">
+      <div class="flex flex-col gap-4">
+        <!-- Title and Create Button Row -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+          <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Group Management</h1>
+          <button
+            @click="openCreateModal"
+            class="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-[#235AA6] text-white rounded-lg hover:bg-blue-700 transition-colors text-sm sm:text-base whitespace-nowrap"
+          >
+            <Plus class="w-4 h-4 sm:w-5 sm:h-5" />
+            <span class="hidden xs:inline">Create Group</span>
+            <span class="xs:hidden">Create</span>
+          </button>
+        </div>
+        
+        <!-- Filters -->
+        <GroupFilter
+          v-model="filters"
+          :groups="groups"
+          :loading="loading"
+          @refresh="loadGroups"
+        />
+      </div>
     </div>
 
     <!-- Groups Table -->
-    <div class="mx-5">
-      <GroupTable
-        :groups="pagedGroups"
-        :loading="loading"
-        @view="viewGroup"
-        @edit="editGroup"
-        @delete="deleteGroup"
-      />
+    <div class="mx-3 sm:mx-5">
+      <div class="overflow-x-auto">
+        <GroupTable
+          :groups="pagedGroups"
+          :loading="loading"
+          @view="viewGroup"
+          @edit="editGroup"
+          @delete="deleteGroup"
+        />
+      </div>
     </div>
 
     <!-- Pagination -->
-    <Pagination
-      v-model:current-page="currentPage"
-      v-model:page-size="pageSize"
-      :total-items="filteredGroups.length"
-      :page-size-options="[10, 25, 50, 100]"
-      item-label="groups"
-      @page-change="handlePageChange"
-      @page-size-change="handlePageSizeChange"
-    />
+    <div class="px-3 sm:px-5">
+      <Pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :total-items="filteredGroups.length"
+        :page-size-options="[ 5, 10, 25, 50, 100]"
+        item-label="groups"
+        @page-change="handlePageChange"
+        @page-size-change="handlePageSizeChange"
+      />
+    </div>
 
     <!-- View Group Modal -->
     <ViewGroupModal
@@ -48,6 +68,13 @@
       @close="closeEditModal"
       @update-group="handleUpdateGroup"
     />
+
+    <!-- Create Group Modal -->
+    <CreateNewGroupModal
+      :is-open="showCreateModal"
+      @close="closeCreateModal"
+      @create-group="handleCreateGroup"
+    />
   </div>
 </template>
 
@@ -60,10 +87,12 @@ import { showNotification } from "@/lib/notifications.js";
 
 import GroupTable from '@/components/admins/GroupManagement/GroupTable.vue';
 import UpdateGroupModal from '@/components/admins/GroupManagement/UpdateGroupModal.vue';
+import CreateNewGroupModal from '@/components/admins/GroupManagement/CreateNewGroupModal.vue';
 import GroupFilter from '@/components/admins/GroupManagement/GroupFilter.vue';
 import { useDepartment } from "@/stores/global/useDepartment.js";
 import { useProgram } from "@/stores/global/useProgram.js";
 import { useSection } from "@/stores/global/useSection.js";
+import { Plus } from "lucide-vue-next";
 
 // Composables for dynamic name resolution
 const { getDepartmentById, getDepartmentByName } = useDepartment();
@@ -87,6 +116,7 @@ const loading = ref(false);
 // Modal states
 const showViewModal = ref(false);
 const showEditModal = ref(false);
+const showCreateModal = ref(false);
 const selectedGroup = ref(null);
 
 // Load groups data from API
@@ -95,9 +125,12 @@ const loadGroups = async () => {
   try {
     const result = await GroupCRUD.getAllGroups();
     if (result.success) {
-      // Enhance groups with student count information
-      const groupsWithStudentCount = await Promise.all(
-        result.data.map(async (group) => {
+      // Store original groups for fallback
+      const originalGroups = result.data;
+      
+      // Enhance groups with student count information using parallel requests
+      const groupsWithStudentCount = await Promise.allSettled(
+        originalGroups.map(async (group) => {
           try {
             // Fetch detailed group info to get student count
             const groupDetail = await GroupCRUD.getGroupById(group.id);
@@ -117,8 +150,19 @@ const loadGroups = async () => {
         })
       );
       
-      groups.value = groupsWithStudentCount;
-      console.log("Groups loaded with student counts:", groupsWithStudentCount);
+      // Extract successful results and handle any failures
+      const processedGroups = groupsWithStudentCount.map((result, index) => {
+        if (result.status === 'fulfilled') {
+          return result.value;
+        } else {
+          console.warn(`Failed to process group ${index}:`, result.reason);
+          // Return original group data from the initial API call
+          return originalGroups[index] || {};
+        }
+      });
+      
+      groups.value = processedGroups;
+      console.log("Groups loaded with student counts:", processedGroups);
     } else {
       console.error("Failed to load groups:", result.error);
       showNotification("Failed to load groups", 'error');
@@ -247,9 +291,42 @@ const formatDate = (dateString) => {
   });
 };
 
+const openCreateModal = () => {
+  console.log("Open create group modal");
+  showCreateModal.value = true;
+};
+
+const closeCreateModal = () => {
+  showCreateModal.value = false;
+};
+
+const handleCreateGroup = async (groupData) => {
+  loading.value = true;
+  try {
+    console.log('Creating group with data:', groupData);
+    const result = await GroupCRUD.createGroup(groupData);
+    
+    if (result.success) {
+      // Refresh the groups list to show the new group
+      await loadGroups();
+      showNotification(`Group "${groupData.name}" created successfully`, 'success');
+      closeCreateModal();
+    } else {
+      console.error("Failed to create group:", result.error);
+      showNotification(result.message || "Failed to create group", 'error');
+    }
+  } catch (error) {
+    console.error("Error creating group:", error);
+    showNotification("Error creating group", 'error');
+  } finally {
+    loading.value = false;
+  }
+};
+
 const openAddModal = () => {
   console.log("Open add group modal");
-  // TODO: Implement add group modal
+  // Redirect to create modal
+  openCreateModal();
 };
 
 const viewGroup = (group) => {
@@ -263,26 +340,19 @@ const closeViewModal = () => {
   selectedGroup.value = null;
 };
 
-const handleStudentRemoved = (data) => {
-  // Find and update group immediately - no async operations
-  const group = groups.value.find(g => g.id === data.groupId);
-  
-  if (group) {
-    // Update arrays efficiently
-    if (group.student_ids) {
-      group.student_ids = group.student_ids.filter(id => id !== data.studentId);
-    }
-    if (group.students) {
-      group.students = group.students.filter(s => s.id !== data.studentId && s.id_card !== data.studentId);
-    }
+const handleStudentRemoved = async (data) => {
+  try {
+    // Refresh data from server to ensure accurate counts and student lists
+    await loadGroups();
+    showNotification(`${data.studentName} removed`, 'success');
+  } catch (error) {
+    console.error("Error refreshing groups after student removal:", error);
+    showNotification("Student removed but failed to refresh data", 'error');
   }
-  
-  // Immediate notification
-  showNotification(`${data.studentName} removed`, 'success');
 };
 
 const editGroup = (group) => {
-  selectedGroup.value = { ...group };
+  selectedGroup.value = { ...group, name: group?.name ?? group?.group_name ?? '' }; // ✅
   showEditModal.value = true;
 };
 
@@ -294,20 +364,24 @@ const closeEditModal = () => {
 const handleUpdateGroup = async (updatedGroup) => {
   loading.value = true;
   try {
-    // Call API to update group
-    const result = await GroupCRUD.updateGroup(selectedGroup.value.id, updatedGroup);
+    const id = Number(updatedGroup?.id ?? selectedGroup.value?.id);
+    if (!id) {
+      showNotification('Missing group id', 'error');
+      return;
+    }
+
+    const result = await GroupCRUD.updateGroup(id, updatedGroup);
     if (result.success) {
-      // Update local group list
-      const idx = groups.value.findIndex(g => g.id === selectedGroup.value.id);
-      if (idx !== -1) {
-        groups.value[idx] = { ...groups.value[idx], ...updatedGroup };
-      }
-      showNotification(`Group "${updatedGroup.name}" updated successfully`, 'success');
+      // Refresh data from server instead of local manipulation
+      await loadGroups();
+      showNotification(`Group "${updatedGroup.name ?? updatedGroup.group_name}" updated successfully`, 'success');
       closeEditModal();
     } else {
+      console.error("Failed to update group:", result.error);
       showNotification(result.message || "Failed to update group", 'error');
     }
   } catch (error) {
+    console.error("Error updating group:", error);
     showNotification("Error updating group", 'error');
   } finally {
     loading.value = false;
@@ -324,8 +398,8 @@ const deleteGroup = async (group) => {
   try {
     const result = await GroupCRUD.deleteGroup(group.id);
     if (result.success) {
-      // Remove from local array
-      groups.value = groups.value.filter((g) => g.id !== group.id);
+      // Refresh data from server instead of local manipulation
+      await loadGroups();
       showNotification(`Group "${group.name}" deleted successfully`, 'success');
       console.log("Deleted group:", group);
     } else {

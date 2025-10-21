@@ -6,30 +6,30 @@
       <div class="absolute inset-0 bg-black/40" @click="close"></div>
 
       <!-- Dialog -->
-      <div class="absolute inset-0 flex items-center justify-center p-4">
-        <div class="w-full max-w-3xl rounded-2xl bg-white shadow-xl">
+      <div class="absolute inset-0 flex items-center justify-center p-2 sm:p-4">
+        <div class="w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-2xl xl:max-w-3xl h-[95vh] sm:h-auto max-h-[90vh] rounded-lg sm:rounded-2xl bg-white shadow-xl flex flex-col">
           <!-- Header -->
-          <div class="flex items-center justify-between px-6 py-4 border-b">
-            <h2 class="text-lg font-semibold">
+          <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b">
+            <h2 class="text-base sm:text-lg font-semibold">
               {{ isEdit ? $t('edit_location') : $t('add_location') }}
             </h2>
             <button class="rounded p-1 hover:bg-gray-100" @click="close" aria-label="Close">
-              <X/>
+              <X class="w-5 h-5"/>
             </button>
           </div>
 
           <!-- Body -->
-          <div class="px-6 py-5 space-y-6">
+          <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-6">
             <!-- Section: Location Information -->
             <div>
               <div class="mb-3 flex items-center gap-2">
                 <MapPin class="w-4 h-4 text-gray-900"/>
-        <span class="text-sm font-semibold">
-          {{$t('location_information')}}
-        </span>
+                <span class="text-sm font-semibold">
+                  {{$t('location_information')}}
+                </span>
               </div>
 
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label class="block text-sm font-medium text-gray-700">{{$t('room_name')}}</label>
                   <input
@@ -38,7 +38,7 @@
                     :placeholder="$t('room_name_placeholder')"
                     class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <p v-if="errors.name" class="text-sm text-red-600 mt-1">{{$t(errors.name)}}</p>
+                  <p v-if="errors.name" class="text-xs sm:text-sm text-red-600 mt-1">{{$t(errors.name)}}</p>
                 </div>
 
                 <div>
@@ -50,7 +50,7 @@
                     :placeholder="$t('floor_number_placeholder')"
                     class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <p v-if="errors.floor" class="text-sm text-red-600 mt-1">{{$t(errors.floor)}}</p>
+                  <p v-if="errors.floor" class="text-xs sm:text-sm text-red-600 mt-1">{{$t(errors.floor)}}</p>
                 </div>
 
                 <div>
@@ -62,7 +62,7 @@
                     :placeholder="$t('latitude_placeholder')"
                     class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <p v-if="errors.latitude" class="text-sm text-red-600 mt-1">{{$t(errors.latitude)}}</p>
+                  <p v-if="errors.latitude" class="text-xs sm:text-sm text-red-600 mt-1">{{$t(errors.latitude)}}</p>
                 </div>
 
                 <div>
@@ -74,7 +74,7 @@
                     :placeholder="$t('longitude_placeholder')"
                     class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <p v-if="errors.longitude" class="text-sm text-red-600 mt-1">{{$t(errors.longitude)}}</p>
+                  <p v-if="errors.longitude" class="text-xs sm:text-sm text-red-600 mt-1">{{$t(errors.longitude)}}</p>
                 </div>
               </div>
             </div>
@@ -86,7 +86,7 @@
                 <span class="text-sm font-semibold">{{$t('building_information')}}</span>
               </div>
 
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                 <div class="relative">
                   <label class="block text-sm font-medium text-gray-700">{{$t('select_building')}}</label>
                   <div class="mt-1 relative">
@@ -99,7 +99,7 @@
                     </select>
                     <ChevronDown class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   </div>
-                  <p v-if="errors.building_id" class="text-sm text-red-600 mt-1">{{$t(errors.building_id)}}</p>
+                  <p v-if="errors.building_id" class="text-xs sm:text-sm text-red-600 mt-1">{{$t(errors.building_id)}}</p>
                 </div>
 
                 <div>
@@ -110,24 +110,27 @@
                     :placeholder="$t('ssid_name_placeholder')"
                     class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <p v-if="errors.wifi_ssid" class="text-sm text-red-600 mt-1">{{$t(errors.wifi_ssid)}}</p>
+                  <p v-if="errors.wifi_ssid" class="text-xs sm:text-sm text-red-600 mt-1">{{$t(errors.wifi_ssid)}}</p>
                 </div>
               </div>
             </div>
           </div>
 
           <!-- Footer -->
-          <div class="flex items-center justify-end gap-3 px-6 py-4 border-t">
+          <div :class="[
+            'flex items-center justify-end gap-2 sm:gap-3 px-4 sm:px-6 py-3 sm:py-4 border-t bg-gray-50 rounded-b-2xl',
+            isEdit ? 'flex-row' : 'flex-col sm:flex-row items-stretch sm:items-center'
+          ]">
             <button
               v-if="isEdit"
-              class="rounded-lg bg-red-500 px-4 py-2 text-white hover:bg-red-600"
+              class="rounded-lg bg-red-500 px-4 py-2 text-white hover:bg-red-600 text-sm font-medium"
               type="button"
               @click="close"
             >
               {{$t('cancel')}}
             </button>
             <button
-              class="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
+              class="rounded-lg bg-[#235AA6] px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50 text-sm font-medium"
               type="button"
               :disabled="submitting || !canSubmit"
               @click="handleSubmit"

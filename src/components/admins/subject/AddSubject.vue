@@ -168,9 +168,10 @@
 
 <script setup>
 import { ref, watch, onMounted, computed } from 'vue'
-import axios from 'axios'
+import api from '@/stores/apis/axios'        // ⬅️ tokenified axios instance
 import { X, Info } from 'lucide-vue-next'
 
+// You can still keep BASE for filenames etc., but NOT for API calls
 const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 const props = defineProps({ modelValue: { type: Boolean, default: false } })
@@ -183,9 +184,13 @@ const errors = ref({})
 const currentUserId = ref(null)
 async function fetchMeMaybe () {
   try {
-    const { data } = await axios.get(`${BASE}/auth/get_detail_user`)
+    const { data } = await api.get('/auth/get_detail_user') // ⬅️ use api
     currentUserId.value = data?.id ?? data?.user?.id ?? null
-  } catch {}
+  } catch (e) {
+    // 401 → token missing/expired
+    console.error('[AddSubject] get_detail_user failed', e)
+    currentUserId.value = null
+  }
 }
 
 /* reference */
@@ -292,15 +297,14 @@ async function submit () {
       credit: Number(form.value.credit),
       description: form.value.description?.trim() || null,
       program_id: Number(form.value.program_id),
-      ...(currentUserId.value ? { user_id: Number(currentUserId.value) } : {}),
+      // ...(currentUserId.value ? { user_id: Number(currentUserId.value) } : {}),
       // subject_code optional; server may generate
     }
 
-    const { data } = await axios.post(`${BASE}/managements/create_subject`, payload)
+    const { data } = await api.post('/managements/create_subject', payload) // ⬅️ use api
     const created = data?.subject
     if (!created) throw new Error(data?.message || 'Create subject failed')
 
-    // Ensure department info is included in the event payload
     const p = created.program || programs.value.find(pp => Number(pp.id) === Number(created.program_id)) || null
     const deptId = p?.department_id ?? p?.department?.id ?? null
     const deptName =
@@ -312,7 +316,6 @@ async function submit () {
       department_id: deptId,
       department_name: deptName,
       program_name: p?.program_name ?? null,
-      // compact helpers for list renderers
       program: p ? { id: p.id, program_name: p.program_name, department_id: p.department_id } : null,
       department: (deptId || deptName) ? { id: deptId, name: deptName } : null,
     }
@@ -349,15 +352,17 @@ onMounted(async () => {
 
   // departments
   try {
-    const { data } = await axios.get(`${BASE}/managements/get_all_department`)
+    const { data } = await api.get('/managements/get_all_department') // ⬅️ use api
     const list = Array.isArray(data?.all_department) ? data.all_department : []
     const rows = list.map(d => ({ id: Number(d.id), name: String(d.department_name) }))
     deptMap.value = new Map(rows.map(d => [String(d.id), d]))
-  } catch { deptMap.value = new Map() }
+  } catch {
+    deptMap.value = new Map()
+  }
 
-  // programs (some rows include .department; if null, we still have department_id)
+  // programs
   try {
-    const { data } = await axios.get(`${BASE}/managements/get_all_program`)
+    const { data } = await api.get('/managements/get_all_program') // ⬅️ use api
     const plist = Array.isArray(data?.programs) ? data.programs : []
     programs.value = plist.map(p => ({
       id: Number(p.id),
@@ -371,6 +376,7 @@ onMounted(async () => {
   }
 })
 </script>
+
 
 <style scoped>
 .fade-enter-active, .fade-leave-active { transition: opacity 0.15s ease; }

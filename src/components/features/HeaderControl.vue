@@ -1,12 +1,14 @@
 <template>
-  <div class="w-full flex justify-between items-center bg-[#235AA6] px-12">
-    <h1 :class="['text-xl text-white font-bold', khmerTextClass]">
+  <div class="w-full flex justify-between items-center bg-[#235AA6] px-3 sm:px-6 md:px-8 lg:px-12 py-2 sm:py-3">
+    <h1 :class="['text-sm sm:text-lg md:text-xl text-white font-bold truncate max-w-[150px] sm:max-w-none', khmerTextClass]">
       {{ roleDisplay }}
     </h1>
     <!-- Right side - Controls -->
-    <div class="flex items-center gap-4">
-      <Bell class="w-4 h-4 text-white" />
-      <ChangeLanguage class="text-white" />
+    <div class="flex items-center gap-2 sm:gap-3 md:gap-4">
+      <Bell class="w-4 h-4 sm:w-5 sm:h-5 text-white flex-shrink-0" />
+      <div class="hidden sm:block">
+        <ChangeLanguage class="text-white" />
+      </div>
       <!-- User Profile Dropdown -->
       <div
         ref="dropdownRef"
@@ -16,43 +18,63 @@
       >
         <button
           @click="toggleDropdown"
-          class="flex items-center gap-2 px-2 py-1 rounded"
+          class="flex items-center gap-1 sm:gap-2 px-1 sm:px-2 py-1 rounded"
           aria-label="Toggle user profile dropdown"
           :aria-expanded="isDropdownOpen"
         >
-          <img :src="profile.photo ? `https://ccunlms.com/api_smis_hospital/storage/${profile.photo}` : 'https://via.placeholder.com/150'"
-          alt="Profile photo" class="w-12 h-12 rounded-full" />
-          <p class="text-white">{{ profile.name }}</p>
+          <img 
+            :src="profile.photo 
+              ? `https://api.rtc-bb.camai.kh/storage/${profile.photo}` 
+              : image"
+            alt="Profile photo"
+            class="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 object-cover rounded-full flex-shrink-0"
+          />
+
+          <p class="text-white text-xs sm:text-sm md:text-base truncate max-w-[80px] sm:max-w-[120px] md:max-w-none">{{ profile.name }}</p>
         </button>
         <!-- Dropdown Menu -->
         <div
           v-if="isDropdownOpen"
-          class="absolute right-0 top-full mt-2 w-50 bg-[#E3E3E3] rounded-lg shadow-lg overflow-hidden z-50"
+          class="absolute right-0 top-full mt-2 w-64 sm:w-52 md:w-56 bg-white rounded-lg shadow-lg border overflow-hidden z-50 min-w-[250px] sm:min-w-0"
           @mouseenter="showDropdown"
           @mouseleave="hideDropdown"
         >
+          <!-- Language selector for mobile -->
+          <div class="block sm:hidden border-b border-gray-200 p-3">
+            <div class="flex items-center gap-2 text-gray-700">
+              <span class="text-sm font-medium">Language:</span>
+              <ChangeLanguage class="text-gray-700" />
+            </div>
+          </div>
+          
           <!-- Menu Items -->
-          <div class="py-2">
+          <div class="py-1">
             <button
               @click="viewProfile"
-              class="flex items-center gap-3 w-full px-4 py-3 text-black"
+              class="flex items-center gap-3 w-full px-4 py-3 text-gray-900 hover:bg-gray-50 transition-colors text-left"
             >
               <img 
-                :src="profile.photo ? `https://ccunlms.com/api_smis_hospital/storage/${profile.photo}`:''"
-                alt="Profile Photo" class="w-12 h-12 rounded-full" />
-              <span>
-                <template v-if="authStore.userRole === 'student'">Student Profile</template>
-                <template v-else-if="authStore.userRole === 'teacher'">Teacher Profile</template>
-                <template v-else-if="authStore.userRole === 'hod'">Head of Department Profile</template>
-                <template v-else>Profile</template>
-              </span>
+                :src="profile.photo ? `https://api.rtc-bb.camai.kh/storage/${profile.photo}` : image"
+                alt="Profile Photo" class="w-10 h-10 object-cover rounded-full flex-shrink-0" />
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-medium text-gray-900 truncate">
+                  <template v-if="authStore.userRole === 'student'">Student Profile</template>
+                  <template v-else-if="authStore.userRole === 'teacher'">Teacher Profile</template>
+                  <template v-else-if="authStore.userRole === 'hod'">Head of Department Profile</template>
+                  <template v-else>Profile</template>
+                </div>
+                <div class="text-xs text-gray-500 truncate">{{ profile.name }}</div>
+              </div>
             </button>
+            
+            <div class="border-t border-gray-200 my-1"></div>
+            
             <button
               @click="logout"
-              class="flex items-center justify-center w-full my-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors"
+              class="flex items-center gap-3 w-full px-4 py-3 text-red-600 hover:bg-red-50 transition-colors text-left"
             >
-              <LogOut class="w-4 h-4" />
-              <span :class="locale === 'kh' ? 'khmer-text' : ''">{{ t('logout') }}</span>
+              <LogOut class="w-4 h-4 flex-shrink-0" />
+              <span :class="['text-sm font-medium', locale === 'kh' ? 'khmer-text' : '']">{{ t('logout') }}</span>
             </button>
           </div>
         </div>
@@ -71,7 +93,7 @@ import { Bell, LogOut } from "lucide-vue-next";
 import { getStudentProfile } from '@/stores/Student/StudentProfile';
 // import { getTeacherProfile } from '@/stores/Teacher/TeacherProfile';
 // import { getHodProfile } from '@/stores/Hod/HodProfile';
-
+import image from '@/assets/default-avatar.png';
 const { t, locale } = useI18n();
 const router = useRouter();
 const route = useRoute();

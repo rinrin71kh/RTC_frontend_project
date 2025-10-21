@@ -168,11 +168,8 @@
 
 <script setup>
 import { ref, watch, computed, onMounted } from 'vue'
-import axios from 'axios'
+import api from '@/stores/apis/axios'      // ⬅️ use the tokenified axios
 import { X, Info } from 'lucide-vue-next'
-
-/* API base */
-const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* Props & emits */
 const props = defineProps({
@@ -312,7 +309,6 @@ function validate () {
   if (form.value.practice_hours === '' || !Number.isFinite(Number(form.value.practice_hours))) e.practice_hours = 'Valid practice hours required'
   if (practiceExceedsTotal.value) e.practice_hours = 'Practice time cannot be greater than total time'
   if (!form.value.program_id) e.program_id = 'Program is required'
-  // department_id is auto-derived but still required in payload
   if (!form.value.department_id) e.department_id = 'Department is required'
   errors.value = e
   return Object.keys(e).length === 0
@@ -321,7 +317,7 @@ function validate () {
 const currentUserId = ref(null)
 async function fetchMeMaybe () {
   try {
-    const { data } = await axios.get(`${BASE}/auth/get_detail_user`)
+    const { data } = await api.get('/auth/get_detail_user') // ⬅️ use api
     currentUserId.value = data?.id ?? data?.user?.id ?? null
   } catch { /* optional */ }
 }
@@ -332,7 +328,6 @@ async function submit () {
   errors.value = { ...errors.value, submit: '' }
   try {
     const id = form.value.id
-    const url = `${BASE}/managements/update_subject/${id}`
     const payload = {
       subject_name: form.value.subject_name.trim(),
       department_id: Number(form.value.department_id),
@@ -341,9 +336,9 @@ async function submit () {
       total_hours: Number(form.value.total_hours),
       practice_hours: Number(form.value.practice_hours),
       description: form.value.description?.trim() || null,
-      ...(currentUserId.value ? { user_id: Number(currentUserId.value) } : {}),
+      // ...(currentUserId.value ? { user_id: Number(currentUserId.value) } : {}),
     }
-    const { data } = await axios.put(url, payload)
+    const { data } = await api.put(`/managements/update_subject/${id}`, payload) // ⬅️ use api
 
     const updated = data?.subject || {
       id,
@@ -356,7 +351,10 @@ async function submit () {
       program_id: payload.program_id,
       department_id: payload.department_id,
     }
-    emit('updated', updated)   // listing uses program_id & department_id
+
+    emit('updated', updated)          // ✅ tell parent
+    emit('update:modelValue', false)  // close modal
+    emit('close')
     close()
   } catch (err) {
     console.error('Update subject failed', err)
@@ -377,8 +375,8 @@ function close () { emit('update:modelValue', false); emit('close') }
 async function fetchDeps () {
   try {
     const [{ data: dres }, { data: pres }] = await Promise.all([
-      axios.get(`${BASE}/managements/get_all_department`),
-      axios.get(`${BASE}/managements/get_all_program`),
+      api.get('/managements/get_all_department'), // ⬅️ use api
+      api.get('/managements/get_all_program'),    // ⬅️ use api
     ])
 
     const dlist = Array.isArray(dres?.all_department) ? dres.all_department : []
@@ -398,7 +396,6 @@ async function fetchDeps () {
     programs.value = []
   } finally {
     depsLoaded.value = true
-    // backfill department if missing but program is present
     if (form.value.program_id && !form.value.department_id) {
       const depId = programs.value.find(p => Number(p.id) === Number(form.value.program_id))?.department_id
       if (depId) form.value.department_id = depId
@@ -411,6 +408,7 @@ onMounted(() => {
   fetchMeMaybe()
 })
 </script>
+
 
 <style scoped>
 .fade-enter-active, .fade-leave-active { transition: opacity .15s ease }

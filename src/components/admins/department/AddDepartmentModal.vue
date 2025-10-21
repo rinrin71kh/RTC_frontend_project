@@ -137,17 +137,13 @@
     </div>
   </transition>
 </template>
-
 <script setup>
 import { ref, reactive, watch, onMounted, onBeforeUnmount } from 'vue'
-import axios from 'axios'
+import api from '@/stores/apis/axios'   // ✅ token-aware axios instance
 
 /* Props / Emits */
 const props = defineProps({ modelValue: { type: Boolean, default: false } })
 const emit = defineEmits(['update:modelValue', 'saved'])
-
-/* ===== API base (same style as Subject) ===== */
-const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* ---------------- State ---------------- */
 const saving = ref(false)
@@ -159,7 +155,7 @@ const hodUserId  = ref('')
 
 async function fetchHods() {
   try {
-    const { data } = await axios.get(`${BASE}/users/get_all_head`)
+    const { data } = await api.get('/users/get_all_head')
     const list = Array.isArray(data?.users) ? data.users : []
     hodOptions.value = list.map(u => ({
       value: String(u.id),
@@ -200,11 +196,11 @@ function onKey(e){ if (e.key === 'Escape') onClose() }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
-/* ---- Save pipeline (Subject-style BASE usage) ----
-   1) POST  ${BASE}/managements/add_new_department
+/* ---- Save pipeline ----
+   1) POST  /managements/add_new_department
       { department_name, description }
-   2) POST  ${BASE}/managements/assign_head/:deptId   (if hodUserId provided) { user_id }
-   3) POST  ${BASE}/managements/create_sub_department (for each sd) { name, department_id, description }
+   2) POST  /managements/assign_head/:deptId   (if hodUserId provided) { user_id }
+   3) POST  /managements/create_sub_department (for each sd) { name, department_id, description }
 */
 async function save() {
   // Validate
@@ -219,7 +215,7 @@ async function save() {
 
   try {
     // 1) Create department
-    const { data: createRes } = await axios.post(`${BASE}/managements/add_new_department`, {
+    const { data: createRes } = await api.post('/managements/add_new_department', {
       department_name: form.department_name,
       description: form.description || '',
     })
@@ -229,7 +225,7 @@ async function save() {
     // 2) Assign head (optional)
     if (hodUserId.value) {
       try {
-        await axios.post(`${BASE}/managements/assign_head/${createdDeptId}`, {
+        await api.post(`/managements/assign_head/${createdDeptId}`, {
           user_id: Number(hodUserId.value)
         })
       } catch (e) {
@@ -241,7 +237,7 @@ async function save() {
     const validSubs = subDeps.value.filter(sd => sd.name && sd.name.trim())
     if (validSubs.length) {
       const reqs = validSubs.map(sd =>
-        axios.post(`${BASE}/managements/create_sub_department`, {
+        api.post('/managements/create_sub_department', {
           name: sd.name.trim(),
           department_id: createdDeptId,
           description: sd.description || '',
@@ -256,10 +252,7 @@ async function save() {
       })
     }
 
-    // Done
-    if (warnings.length) {
-      alert(`Saved with warnings:\n- ${warnings.join('\n- ')}`)
-    }
+    if (warnings.length) alert(`Saved with warnings:\n- ${warnings.join('\n- ')}`)
     emit('saved')
     emit('update:modelValue', false)
   } catch (e) {
@@ -269,7 +262,6 @@ async function save() {
   }
 }
 </script>
-
 
 
 <style scoped>

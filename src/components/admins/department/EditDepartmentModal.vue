@@ -37,11 +37,15 @@
             <div>
               <label class="text-xs text-gray-500">Head of Department</label>
               <select
-                v-model="form.hodUserId"
+                v-model.number="form.hodUserId"
                 class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option :value="''">Not Assigned</option>
-                <option v-for="h in hodOptions" :key="h.value" :value="h.value">
+                <option
+                  v-for="h in filteredHodOptions"
+                  :key="`${h.value}-${h.label}`"
+                  :value="h.value"
+                >
                   {{ h.label }}
                 </option>
               </select>
@@ -82,26 +86,38 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch, onMounted, onBeforeUnmount, computed } from 'vue'
-import axios from 'axios'
+import { reactive, ref, watch, onMounted, onBeforeUnmount, computed, nextTick } from 'vue'
+import api from '@/stores/apis/axios'
 
 /* Props / Emits */
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
-  department : { type: Object, default: null }, // { id, department_name|name, description, department_head_id|head_of_department }
+  department : { type: Object, default: null }, // { id, name|department_name, description, head_of_department|department_head_id }
 })
 const emit = defineEmits(['update:modelValue','saved'])
-
-/* ===== API base (match Subject usage) ===== */
-const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 /* -------- State -------- */
 const saving = ref(false)
 const errors = reactive({ name: '' })
 const form = reactive({ id:'', name:'', description:'', hodUserId:'' })
-
-/* Track originals so we can detect changes */
 const original = reactive({ name:'', description:'', hodUserId:'' })
+
+/* Raw API list */
+const rawHeads = ref([]) // [{ id, name, head_department|null }, ...]
+
+/* Utilities */
+const N = (v) => (v === 0 || v ? Number(v) : null)
+const S = (v) => (v === 0 || v ? String(v) : '')
+
+/* Current dept context (from props, not from form to avoid timing issues) */
+const currentDeptId = computed(() => N(props.department?.id))
+const currentDeptIdStr = computed(() => S(props.department?.id))
+
+const currentHeadIdFromProp = computed(() => {
+  const d = props.department || {}
+  const id = d?.head_of_department?.id ?? d?.department_head_id
+  return N(id)
+})
 
 /* Derived flags */
 const changedCore = computed(() =>
@@ -111,20 +127,62 @@ const changedCore = computed(() =>
 const changedHod  = computed(() =>
   String(form.hodUserId || '') !== String(original.hodUserId || '')
 )
-/* If user tries to clear HOD but API has no unassign endpoint, warn them */
 const unassignWarning = computed(() =>
   changedHod.value && !form.hodUserId && !!original.hodUserId
 )
 
-/* HOD options */
-const hodOptions = ref([])
-async function fetchHods(){
-  try{
-    const { data } = await axios.get(`${BASE}/users/get_all_head`)
-    const list = Array.isArray(data?.users) ? data.users : []
-    hodOptions.value = list.map(u => ({ value: String(u.id), label: u.name || `User ${u.id}` }))
-  }catch{
-    hodOptions.value = []
+/* STRICT computed filter:
+   Show ONLY:
+   - users with head_department === null
+   - the current head of THIS department (if any)
+*/
+const filteredHodOptions = computed(() => {
+  const opts = []
+  const deptIdNum = currentDeptId.value
+  const deptIdStr = currentDeptIdStr.value
+  const currentHeadNum = currentHeadIdFromProp.value
+
+  for (const u of rawHeads.value || []) {
+    const free = (u && u.head_department === null)
+    const isCurrentOfThis =
+      !!currentHeadNum &&
+      u &&
+      Number(u.id) === Number(currentHeadNum) &&
+      u.head_department &&
+      String(u.head_department.id) === String(deptIdStr)
+
+    if (free || isCurrentOfThis) {
+      opts.push({
+        value: Number(u.id),
+        label: isCurrentOfThis ? `${u.name || 'Current Head'} (current)` : (u.name || `User ${u.id}`)
+      })
+    }
+  }
+
+  // Deduplicate & sort: current first, then name
+  const seen = new Set()
+  const uniq = opts.filter(o => (seen.has(o.value) ? false : (seen.add(o.value), true)))
+  uniq.sort((a, b) => {
+    const ac = a.label.endsWith('(current)')
+    const bc = b.label.endsWith('(current)')
+    if (ac && !bc) return -1
+    if (!ac && bc) return 1
+    return a.label.localeCompare(b.label)
+  })
+
+  // DEV: uncomment to verify exactly what feeds the select
+  // console.debug('[filteredHodOptions]', uniq)
+
+  return uniq
+})
+
+/* Fetch raw heads (once per open) */
+async function fetchHeads () {
+  try {
+    const { data } = await api.get('/users/get_all_head')
+    rawHeads.value = Array.isArray(data?.users) ? data.users : []
+  } catch {
+    rawHeads.value = []
   }
 }
 
@@ -132,13 +190,12 @@ async function fetchHods(){
 function hydrate(){
   const d = props.department || {}
   const headId =
-    d?.head_of_department?.id ? String(d.head_of_department.id)
-    : (d?.department_head_id != null ? String(d.department_head_id) : '')
+    d?.head_of_department?.id ?? d?.department_head_id ?? null
 
   form.id          = d.id ?? ''
   form.name        = d.name ?? d.department_name ?? ''
   form.description = d.description ?? ''
-  form.hodUserId   = headId
+  form.hodUserId   = N(headId) ?? ''   // keep select empty if none
 
   original.name        = form.name
   original.description = form.description
@@ -149,11 +206,7 @@ function hydrate(){
 
 function onClose(){ if(!saving.value) emit('update:modelValue', false) }
 
-/* Save pipeline
-   - Only PUT update_department if name/description changed
-   - Only POST assign_head if HOD changed & form.hodUserId is truthy
-   - If user cleared HOD, we skip (no unassign endpoint)
-*/
+/* Save pipeline */
 async function onSave(){
   errors.name = form.name ? '' : 'Name is required'
   if (errors.name) return
@@ -167,10 +220,9 @@ async function onSave(){
   const warnings = []
 
   try {
-    // 1) Core update (only if changed)
     if (changedCore.value) {
       try {
-        await axios.put(`${BASE}/managements/update_department/${form.id}`, {
+        await api.put(`/managements/update_department/${form.id}`, {
           department_name: form.name,
           description    : form.description || '',
         })
@@ -179,28 +231,26 @@ async function onSave(){
         const fieldErr =
           e?.response?.data?.errors?.department_name?.[0] ||
           (msg && /name/i.test(msg) ? msg : '')
-
         if (fieldErr) errors.name = fieldErr
         else alert(msg)
-
         saving.value = false
         return
       }
     }
 
-    // 2) Assign HOD (only if changed) — unassign not supported
     if (changedHod.value && form.hodUserId) {
       try {
-        await axios.post(`${BASE}/managements/assign_head/${form.id}`, {
+        await api.post(`/managements/assign_head/${form.id}`, {
           user_id: Number(form.hodUserId)
         })
       } catch (e) {
+        // This is the warning you saw — server rejected because user is already a head elsewhere
         warnings.push(e?.response?.data?.message || e?.message || 'Failed to assign HOD')
       }
     }
 
     if (warnings.length) {
-      alert(`Updated with warnings:\n- ${warnings.join('\n- ')}`)
+      alert(`Saved with warnings:\n- ${warnings.join('\n- ')}`)
     }
 
     emit('saved')
@@ -211,16 +261,19 @@ async function onSave(){
 }
 
 /* Boot & watchers */
-async function boot(){ hydrate(); await fetchHods() }
+async function boot(){
+  hydrate()
+  await nextTick()      // ensure props are applied
+  await fetchHeads()    // fill rawHeads; select shows computed filtered list only
+}
 watch(() => props.modelValue, (open) => { if (open) boot() })
-watch(() => props.department?.id, () => { if (props.modelValue) boot() })
+watch(() => props.department?.id, async () => { if (props.modelValue) boot() })
 
 /* ESC to close */
 function onKey(e){ if (e.key === 'Escape') onClose() }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
-
 
 <style scoped>
 .fade-enter-active, .fade-leave-active { transition: opacity .2s }

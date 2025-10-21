@@ -98,8 +98,12 @@ defineProps<{
                 :class="item.isActive ? 'text-white' : 'text-white/80 group-hover:text-white'"
               />
               <span
-                class="truncate"
-                :class="[item.isActive ? 'text-white font-medium' : 'text-white/80 group-hover:text-white', item.class]"
+                class="truncate transition-opacity duration-200"
+                :class="[
+                  item.isActive ? 'text-white font-medium' : 'text-white/80 group-hover:text-white',
+                  item.class,
+                  'group-data-[collapsible=icon]/sidebar:opacity-0'
+                ]"
               >
                 {{ item.title }}
               </span>

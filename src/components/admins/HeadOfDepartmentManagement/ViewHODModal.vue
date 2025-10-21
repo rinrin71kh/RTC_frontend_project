@@ -9,10 +9,13 @@
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-3">
                 <h3 class="text-xl font-bold text-gray-800">Head of Department Profile</h3>
-              </div>
-              <div class="text-sm text-gray-500">
+                <div class="text-sm text-gray-500">
                 View Details
               </div>
+              </div>
+              <button @click="closeModal" class="text-gray-400 hover:text-gray-600">
+                <X class="w-5 h-5" />
+              </button>
             </div>
           </div>
 
@@ -21,17 +24,24 @@
             <div class="w-1/2 p-4 border-r border-gray-200">
               <!-- Profile Section -->
               <div class="text-center mb-4">
-                <div class="w-30 h-38 mx-auto mb-3 rounded-lg  flex items-center justify-center border-4 border-white shadow-lg">
-                  <img 
-                    v-if="hod.photo_url" 
-                    :src="hod.photo_url" 
-                    :alt="hod.full_name"
-                    class="w-full h-full rounded-lg"
+                <div class="w-[120px] h-[152px] mx-auto mb-3 rounded-lg flex items-center justify-center border-4 border-white shadow-lg">
+                  <img
+                    v-if="hodPhotoSrc"
+                    :src="hodPhotoSrc"
+                    :alt="hodFullName"
+                    class="w-full h-full rounded-lg object-cover"
+                    @error="onImgError"
                   />
-                  <User v-else class="text-white" :size="32" />
+                  <!-- placeholder when no image -->
+                  <div
+                    v-else
+                    class="w-full h-full rounded-lg grid place-items-center bg-gray-100 text-gray-500 text-sm"
+                  >
+                    No photo
+                  </div>
                 </div>
                 <h1 class="text-lg font-bold text-gray-900 mb-1">
-                  {{ hod.full_name }}
+                  {{ hod.latin_name }}
                 </h1>
                 <p class="text-gray-600 text-sm">{{ hod.department }} • {{ hod.position }}</p>
               </div>
@@ -66,7 +76,7 @@
                       Employee ID
                     </label>
                     <div class="bg-gray-100 p-2 rounded text-sm text-gray-800">
-                      {{ hod.employee_id || hod.id }}
+                      {{ hod.employee_id || hod.id_card }}
                     </div>
                   </div>
 
@@ -275,6 +285,7 @@
 </template>
 
 <script setup>
+import { computed } from "vue";
 import { X, User } from "lucide-vue-next";
 
 // Props
@@ -282,6 +293,20 @@ const props = defineProps({
   modelValue: { type: Boolean, default: false },
   hod: { type: Object, default: () => null }
 });
+
+const FALLBACK_IMG = "https://via.placeholder.com/300x380?text=No+Photo";
+
+const onImgError = (e) => {
+  e.target.onerror = null;          // prevent loop
+  e.target.src = FALLBACK_IMG;      // graceful fallback
+};
+
+const STORAGE_BASE = "https://api.rtc-bb.camai.kh/storage/";
+
+const pickFirst = (...vals) => vals.find(v => v !== undefined && v !== null && v !== "");
+const isAbsoluteUrl = (u) => /^https?:\/\//i.test(u);
+const toStorageUrl = (path) => (isAbsoluteUrl(path) ? path : STORAGE_BASE + String(path).replace(/^\/+/, ""));
+
 
 // Emits
 const emit = defineEmits(["update:modelValue"]);
@@ -309,6 +334,38 @@ const getStatusBadgeClass = (status) => {
   };
   return classes[status] || "bg-gray-100 text-gray-800";
 };
+
+// Always resolve from the prop you declared
+const subject = computed(() => props.hod ?? null);
+
+const hodPhotoSrc = computed(() => {
+  const t = subject.value;
+  if (!t) return null;
+
+  // Try common fields seen across APIs
+  const raw = pickFirst(
+    t.photo_url,                       // absolute or relative
+    t.photo,                           // sometimes just "photo"
+    t.profile_picture,                 // flat field
+    t.user_detail?.profile_picture,    // nested
+    t.user_detail?.photo,              // nested alt
+    t.hod_detail?.profile_picture,     // HOD-specific nested
+    t.hod_detail?.photo                // another possible alias
+  );
+
+  return raw ? toStorageUrl(raw) : null;
+});
+
+const hodFullName = computed(() => {
+  const t = subject.value || {};
+  return (
+    t.full_name ||
+    t.latin_name ||
+    [t.first_name, t.last_name].filter(Boolean).join(" ") ||
+    "HOD"
+  );
+});
+
 </script>
 
 <style scoped>

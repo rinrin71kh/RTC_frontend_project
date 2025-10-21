@@ -1,502 +1,431 @@
 <!-- /src/pages/admins/program/ProgramIndex.vue -->
 <template>
-  <div class="p-6">
-    <!-- Header -->
-    <div class="w-full flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-      <div class="flex flex-row gap-x-2 md:w-[40%]">
-        <Building class="text-2xl mt-1 font-semibold" />
-        <div class="text-2xl font-semibold">Program</div>
+  <div class="flex flex-col gap-4 py-5">
+    <!-- Header / Tools -->
+    <div class="px-3 sm:px-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <!-- Left: search -->
+      <div class="relative w-full md:w-[28rem]">
+        <input
+          v-model="searchTerm"
+          type="text"
+          placeholder="Search programs…"
+          class="w-full h-10 rounded-xl border px-10 pr-3 outline-none focus:ring-2 focus:ring-[#235AA6]"
+          @input="debouncedFetch()"
+        />
+        <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
       </div>
 
-      <!-- Tools -->
-      <div class="w-full flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <div class="flex flex-wrap items-center gap-2 flex-1">
-          <input
-            v-model="searchTerm"
-            type="text"
-            placeholder="Search program…"
-            class="h-10 rounded border px-3 outline-none focus:ring-2 focus:ring-[#235AA6] w-56"
-          />
-
-          <select
-            v-model="filterDeptId"
-            @change="applyFiltersToList"
-            class="h-10 rounded-xl border px-3 outline-none bg-white focus:ring-2 focus:ring-[#235AA6] min-w-[14rem]"
-            :disabled="loadingDepartments"
-            title="Filter by department"
-          >
-            <option value="">All departments</option>
-            <option v-for="d in departments" :key="d.id" :value="String(d.id)">
-              {{ d.department_name || d.name }}
-            </option>
-          </select>
-
-          <button
-            v-if="hasAnyFilter"
-            @click="resetAll"
-            class="h-10 inline-flex items-center gap-2 rounded-xl bg-gray-100 px-3 text-gray-900 font-semibold shadow hover:bg-gray-200"
-            title="Clear search & filters"
-          >
-            Clear
-          </button>
-        </div>
-
+      <!-- Right: actions -->
+      <div class="flex items-center gap-2">
         <button
           type="button"
           @click="openCreate = true"
-          class="shrink-0 whitespace-nowrap inline-flex h-10 items-center gap-2 rounded-xl bg-[#235AA6] px-4 text-white font-semibold shadow
-                 hover:bg-[#1f4f93] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#235AA6]"
+          class="h-10 shrink-0 whitespace-nowrap inline-flex items-center gap-2 rounded-xl bg-[#235AA6] px-4 text-white font-semibold hover:bg-[#1f4f93] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#235AA6]"
         >
           <Plus class="h-4 w-4" />
           <span class="text-sm">Create Program</span>
-          <ChevronDown class="h-4 w-4" />
         </button>
       </div>
     </div>
 
-    <!-- List -->
-    <Accordion type="single" collapsible v-model="accordionOpen" class="w-full mt-3 space-y-2">
-      <AccordionItem v-for="item in accordionItems" :key="item.value" :value="item.value">
-        <div class="rounded-lg border border-black overflow-hidden bg-white">
-          <AccordionTrigger class="group flex w-full items-center justify-between px-3 py-2 [&>svg]:hidden">
-            <div class="text-2xl font-semibold">
-              {{ item.title }}
-              <span class="text-sm text-gray-500 ml-2">(#{{ item.programId }})</span>
-            </div>
+    <!-- Filters -->
+    <Filter
+      class="px-3 sm:px-5"
+      :key="filterKey"
+      :filter-definitions="programFilterDefinitions"
+      :initial-filters="initialProgramFilters"
+      clear-button-text="Clear"
+      :auto-clear="true"
+      @update:filters="handleFiltersUpdate"
+      @clear-filters="handleClearFilters"
+      @filter-change="handleFilterChange"
+    />
 
-            <div class="flex items-center gap-2">
-              <!-- Delete whole program -->
-              <AlertDialog>
-                <AlertDialogTrigger as-child>
-                  <button
-                    @click.stop="programToDelete = item.programId"
-                    :disabled="deletingIds.has(item.programId)"
-                    class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
-                    :title="deletingIds.has(item.programId) ? 'Deleting…' : 'Delete program'"
-                  >
-                    <Trash2 class="h-4 w-4" />
-                  </button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Delete Program</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This will delete the entire program. This action cannot be undone.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction @click="confirmDeleteProgram">Delete</AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+    <!-- Table -->
+    <div class="px-3 sm:px-5">
+      <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+        <ListTable
+          :key="columnsKey"
+          :data="pagedRows"
+          :loading="searching"
+          :show-selection="false"
+          :selected-ids="[]"
+          :columns="columns"
+          :sort-field="sortField"
+          :sort-direction="sortDirection"
+          :show-actions="true"
+          :show-view-action="false"
+          :show-edit-action="true"
+          :show-delete-action="true"
+          view-action-title="View program"
+          edit-action-title="Edit program"
+          delete-action-title="Delete program"
+          empty-state-title="No programs found"
+          empty-state-message="Try adjusting your search or filters."
+          loading-message="Loading programs..."
+          row-key="id"
+          @edit="openEditFor($event)"
+          @delete="askDelete($event)"
+          @sort="onSort"
+        >
+          <!-- Program -->
+          <template #column-program_name="{ value }">
+            <span class="font-semibold text-gray-900 whitespace-normal break-words leading-snug">
+              {{ value || '—' }}
+            </span>
+          </template>
 
-              <!-- Edit program -->
-              <button
-                @click.stop="openEditFor(item.baseProgram)"
-                class="inline-flex items-center justify-center rounded-md border border-blue-200 text-blue-600 hover:bg-blue-50 px-2.5 py-1.5 transition-colors"
-                title="Edit program"
-              >
-                <Pencil class="h-4 w-4" />
-              </button>
+          <!-- Department -->
+          <template #column-department_id="{ value }">
+            <span class="inline-flex items-center px-2 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium">
+              {{ getDepartmentName(value) }}
+            </span>
+          </template>
 
-              <ChevronDown class="h-5 w-5 transition-transform group-data-[state=open]:rotate-180" />
-            </div>
-          </AccordionTrigger>
+          <!-- Degree level -->
+          <template #column-degree_level="{ value }">
+            <span class="inline-flex items-center px-2 py-1 rounded-md bg-purple-50 text-purple-700 text-xs font-medium">
+              {{ value || '—' }}
+            </span>
+          </template>
 
-          <AccordionContent class="p-0">
-            <Table class="w-full">
-              <TableHeader class="bg-gray-300">
-                <TableRow>
-                  <TableHead>
-                    <div class="flex items-center gap-2 ml-3">
-                      <Checkbox v-model:checked="checked" />
-                      <span>ID</span>
-                    </div>
-                  </TableHead>
-                  <TableHead><div class="text-center">Department</div></TableHead>
-                  <TableHead><div class="text-right mr-8">Action</div></TableHead>
-                </TableRow>
-              </TableHeader>
+          <!-- Duration -->
+          <template #column-duration_years="{ value }">
+            <span>{{ value ? value + (value > 1 ? ' years' : ' year') : '—' }}</span>
+          </template>
+        </ListTable>
+      </div>
+    </div>
 
-              <TableBody>
-                <TableRow v-for="row in item.rows" :key="row.rowKey">
-                  <TableCell>
-                    <div class="flex items-center gap-2 ml-3">
-                      <Checkbox v-model:checked="checked" />
-                      <span>#{{ item.programId }}</span>
-                    </div>
-                  </TableCell>
+    <!-- Pagination (uses your component API exactly) -->
+    <div class="px-3 sm:px-5">
+      <Pagination
+        v-model:current-page="page"
+        v-model:page-size="pageSize"
+        :total-items="programs.length"
+        :page-size-options="[5, 10, 25, 50, 100]"
+        item-label="Programs"
+        @page-change="handlePageChange"
+        @page-size-change="handlePageSizeChange"
+      />
+    </div>
 
-                  <TableCell>
-                    <div class="text-center">{{ row.departmentName || '—' }}</div>
-                  </TableCell>
-
-                  <TableCell class="text-right">
-                    <div class="flex gap-2 justify-end mr-5">
-                      <!-- Unassign department (not provided by the current API) -->
-                      <AlertDialog>
-                        <AlertDialogTrigger as-child>
-                          <button
-                            :disabled="rowDeletingIds.has(row.departmentId)"
-                            @click.stop="notifyUnassignUnsupported"
-                            class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
-                            :title="'Remove department from program'"
-                          >
-                            <Trash2 class="h-4 w-4" />
-                          </button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Not Available</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              The current API doesn’t support detaching a department from a program. Please add an endpoint if you want this action here.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Close</AlertDialogCancel>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  </TableCell>
-                </TableRow>
-
-                <TableRow v-if="!item.rows.length">
-                  <TableCell colspan="3">
-                    <div class="text-center text-sm text-gray-500 py-4">No departments linked to this program.</div>
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </AccordionContent>
+    <!-- Create -->
+    <Dialog v-model:open="openCreate">
+      <DialogContent class="max-w-none w-[90vw] sm:w-[80vw] sm:!max-w-[1000px] rounded-sm p-0">
+        <div class="flex flex-col h-[85vh] bg-gray-50 rounded-sm overflow-hidden">
+          <div class="sticky top-0 z-10 bg-white border-b rounded-t-sm flex items-center justify-between px-6 py-4">
+            <button @click="openCreate = false" class="p-1 rounded hover:bg-gray-100" aria-label="Close">
+              <X class="w-5 h-5" />
+            </button>
+            <DialogHeader class="p-0">
+              <DialogTitle>Create Program</DialogTitle>
+            </DialogHeader>
+            <div class="w-5"></div>
+          </div>
+          <div class="flex-1 overflow-y-auto px-6 py-4">
+            <AddProgramModal @success="onCreated" />
+          </div>
         </div>
-      </AccordionItem>
-    </Accordion>
+      </DialogContent>
+    </Dialog>
+
+    <!-- Update -->
+    <Dialog v-model:open="openEdit">
+      <DialogContent class="max-w-none w-[90vw] sm:w-[80vw] sm:!max-w-[1000px] rounded-sm p-0">
+        <div class="flex flex-col bg-gray-50 rounded-sm overflow-hidden max-h-[85vh]">
+          <div class="sticky top-0 z-10 bg-white border-b rounded-t-sm flex items-center justify-between px-6 py-4">
+            <button @click="openEdit = false" class="p-1 rounded hover:bg-gray-100" aria-label="Close">
+              <X class="w-5 h-5" />
+            </button>
+            <DialogHeader class="p-0">
+              <DialogTitle>Edit Program</DialogTitle>
+            </DialogHeader>
+            <div class="w-5"></div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto px-6 py-4">
+            <UpdateProgramModal
+              v-if="editingProgram"
+              :program="editingProgram"
+              @success="onUpdated"
+              @cancel="openEdit = false"
+            />
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   </div>
-
-  <!-- Create -->
-  <Dialog v-model:open="openCreate">
-    <DialogContent class="max-w-none w-[80vw] sm:w-[80vw] sm:!max-w-[1000px] rounded-sm p-0">
-      <div class="flex flex-col h-[85vh] bg-gray-50 rounded-sm overflow-hidden">
-        <div class="sticky top-0 z-10 bg-white border-b rounded-t-sm flex items-center justify-between px-6 py-4">
-          <button @click="openCreate = false" class="p-1 rounded hover:bg-gray-100" aria-label="Close">
-            <X class="w-5 h-5" />
-          </button>
-          <DialogHeader class="p-0">
-            <DialogTitle>Create Program</DialogTitle>
-          </DialogHeader>
-          <div class="w-5"></div>
-        </div>
-        <div class="flex-1 overflow-y-auto px-6 py-4">
-          <AddProgramModal @success="onCreated" />
-        </div>
-      </div>
-    </DialogContent>
-  </Dialog>
-
-  <!-- Update -->
-  <Dialog v-model:open="openEdit">
-    <DialogContent class="max-w-none w-[80vw] sm:w-[80vw] sm:!max-w-[1000px] rounded-sm p-0">
-      <div class="flex flex-col bg-gray-50 rounded-sm overflow-hidden max-h-[85vh]">
-        <div class="sticky top-0 z-10 bg-white border-b rounded-t-sm flex items-center justify-between px-6 py-4">
-          <button @click="openEdit = false" class="p-1 rounded hover:bg-gray-100" aria-label="Close">
-            <X class="w-5 h-5" />
-          </button>
-          <DialogHeader class="p-0">
-            <DialogTitle>Edit Program</DialogTitle>
-          </DialogHeader>
-          <div class="w-5"></div>
-        </div>
-
-        <div class="flex-1 overflow-y-auto px-6 py-4">
-          <UpdateProgramModal
-            v-if="editingProgram"
-            :program="editingProgram"
-            @success="onUpdated"
-            @cancel="openEdit = false"
-          />
-        </div>
-      </div>
-    </DialogContent>
-  </Dialog>
 </template>
 
 <script setup>
-import { ref, onMounted, computed, watch, onBeforeUnmount } from 'vue'
-import axios from 'axios'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
+import api from '@/stores/apis/axios'
 import AddProgramModal from '@/components/admins/program/AddProgramModal.vue'
-import { Building, ChevronDown, Pencil, Plus, X,Eye ,Trash2} from 'lucide-vue-next'
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel,
-  AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader,
-  AlertDialogTitle, AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
 import UpdateProgramModal from '@/components/admins/program/UpdateProgramModal.vue'
-
-// Configure your bases (adjust to your env as needed)
-const BASE  = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
+import ListTable from '@/components/features/ListTable.vue'
+import Pagination from '@/components/features/Pagination.vue'
+import Filter from '@/components/features/Filter.vue'
+import { useFilteredByDepartment } from '@/stores/global/FilterByDepartment.js'
+import { Plus, X, Search } from 'lucide-vue-next'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 const S = v => String(v ?? '')
 
 /* ---------- state ---------- */
 const openCreate = ref(false)
 const openEdit = ref(false)
-const checked = ref(false)
-
-/* programs */
-const allPrograms = ref([])     // normalized array
-const programs = ref([])
-
-/* simple dept lookup built from list results */
-const deptIndex = ref(new Map())  // Map<deptId(string), {id, department_name,...}>
-
-/* accordion controlled value */
-const accordionOpen = ref('')  // '' = closed
-
-/* delete / unassign state */
-const deletingIds = ref(new Set())
-const rowDeletingIds = ref(new Set())
-const programToDelete = ref(null)
-// kept for UI parity
-const deptToUnassign = ref(null)
 const editingProgram = ref(null)
 
-/* search/filter */
+/* programs (filtered dataset) */
+const programs = ref([])
+
+/* departments lookup */
+const { departmentOptions } = useFilteredByDepartment({ immediate: true })
+const deptIndex = ref(new Map())
+
+/* filters */
 const searchTerm = ref('')
 const searching = ref(false)
+const selectedDeptLabel = ref('All')
 
-/* departments dropdown */
-const departments = ref([])        // [{id, department_name}]
-const loadingDepartments = ref(false)
+/* sorting */
+const sortField = ref('')
+const sortDirection = ref('asc')
 
-/* derived: departments attached to each program (1 row per program) */
-const departmentsByProgram = ref(new Map()) // Map<programId, [{id,name}]>
+/* pagination */
+const page = ref(1)
+const pageSize = ref(25)
 
-/* single dropdown filter */
-const filterDeptId = ref('')
+/* responsive columns */
+const isPhone = ref(false) // <= 768px
+const columnsDesktop = [
+  { key: 'id', label: 'ID', visible: true, sortable: true },
+  { key: 'program_name', label: 'Program', visible: true, sortable: true },
+  { key: 'degree_level', label: 'Degree Level', visible: true, sortable: true },
+  { key: 'duration_years', label: 'Duration', visible: true, sortable: true },
+  { key: 'department_id', label: 'Department', visible: true, sortable: true },
+]
+const columnsPhone = [
+  { key: 'id', label: 'ID', visible: true, sortable: true },
+  { key: 'program_name', label: 'Program', visible: true, sortable: true },
+  { key: 'department_id', label: 'Department', visible: true, sortable: true },
+]
+const columns = computed(() => (isPhone.value ? columnsPhone : columnsDesktop))
+const columnsKey = computed(() => `cols-${isPhone.value ? 'phone' : 'desktop'}`)
 
-const hasAnyFilter = computed(() => !!(searchTerm.value.trim() || filterDeptId.value))
+/* Filter component */
+const programFilterDefinitions = computed(() => {
+  const deptNames = departmentOptions.value.map(d => d.department_name || d.name)
+  return [{ key: 'department', label: 'Department', options: ['All', ...deptNames] }]
+})
+const initialProgramFilters = computed(() => ({ department: 'All' }))
+const filterKey = computed(() => `program-filter-${departmentOptions.value.length}`)
 
-/* -------- Helpers to normalize data shapes -------- */
+/* page slice */
+const pagedRows = computed(() => {
+  const start = (page.value - 1) * pageSize.value
+  return programs.value.slice(start, start + pageSize.value)
+})
+
+/* helpers */
 function buildDeptIndexFromPrograms(list) {
-  const map = new Map(deptIndex.value) // keep what we already know
+  const map = new Map()
+  for (const d of departmentOptions.value) {
+    const id = S(d.id)
+    map.set(id, { id, department_name: d.department_name || d.name })
+  }
   for (const p of list) {
     const d = p?.department
-    if (d?.id) {
-      const id = S(d.id)
-      if (!map.has(id)) {
-        map.set(id, { id, department_name: d.department_name, ...d })
-      }
-    }
+    if (d?.id) map.set(S(d.id), { id: S(d.id), department_name: d.department_name || d.name })
   }
   deptIndex.value = map
-  // refresh dropdown options (unique, sorted by name)
-  const arr = Array.from(map.values())
-    .sort((a,b) => (a.department_name||'').localeCompare(b.department_name||''))
-  departments.value = arr
 }
-
 function normalizePrograms(list) {
-  // Make sure objects have consistent keys
   return (list || []).map(p => ({
     id: p.id,
     program_name: p.program_name,
     degree_level: p.degree_level,
     duration_years: p.duration_years,
     department_id: p.department_id ?? p.department?.id ?? null,
-    sub_department_id: p.sub_department_id ?? null,
-    // carry the nested dept if present (from list/filter endpoints)
     department: p.department ?? null,
   }))
 }
-
-function rebuildDepartmentsByProgram() {
-  const map = new Map()
-  for (const p of programs.value) {
-    const pid = S(p.id)
-    let name = '—'
-    let deptId = null
-    if (p.department && p.department.department_name) {
-      name = p.department.department_name
-      deptId = S(p.department.id)
-    } else if (p.department_id && deptIndex.value.has(S(p.department_id))) {
-      name = deptIndex.value.get(S(p.department_id)).department_name || '—'
-      deptId = S(p.department_id)
-    }
-    const rows = deptId ? [{ id: deptId, name }] : []
-    map.set(pid, rows)
-  }
-  departmentsByProgram.value = map
+function getDepartmentName(id) {
+  if (!id) return '—'
+  const d = deptIndex.value.get(S(id))
+  return d?.department_name || `#${id}`
 }
 
-/* live search (debounced to server) */
-const SEARCH_DEBOUNCE_MS = 300
-let searchTimeout = null
-watch(searchTerm, () => {
-  clearTimeout(searchTimeout)
-  searchTimeout = setTimeout(() => applyFiltersToList(), SEARCH_DEBOUNCE_MS)
-})
-onBeforeUnmount(() => clearTimeout(searchTimeout))
-
-/* -------- API calls -------- */
+/* API */
 async function apiListAllPrograms() {
-  const { data } = await axios.get(`${BASE}/managements/get_all_program`)
+  const { data } = await api.get('/managements/get_all_program')
   return normalizePrograms(data?.programs || [])
 }
-
-async function apiListProgramsByDepartment(deptId) {
-  const { data } = await axios.get(
-    `${BASE}/managements/get_program_by`,
-    { params: { department_id: deptId } }
-  )
+async function apiListProgramsByDepartmentId(deptId) {
+  const { data } = await api.get('/managements/get_program_by', { params: { department_id: deptId } })
   return normalizePrograms(data?.programs || [])
 }
-
 async function apiSearchPrograms(q) {
-  const { data } = await axios.get(
-    `${BASE}/managements/search_paginate_program`,
-    { params: { search: q } }
-  )
-  // search returns pagination wrapper { programs: { data: [...] } }
-  const list = data?.programs?.data || []
-  return normalizePrograms(list)
+  const { data } = await api.get('/managements/search_paginate_program', { params: { search: q } })
+  return normalizePrograms(data?.programs?.data || [])
 }
+async function apiDeleteProgram(id) { await api.delete(`/managements/remove_program/${id}`) }
 
-async function apiDeleteProgram(id) {
-  await axios.delete(`${BASE}/managements/remove_program/${id}`)
-}
-
-/* -------- Fetch + apply filters -------- */
-async function fetchCatalog(initial = false) {
-  // Always start by loading the "all programs" list (seeds deptIndex and dropdown)
-  const list = await apiListAllPrograms()
-  allPrograms.value = list
-  programs.value = list
-  buildDeptIndexFromPrograms(list)
-  rebuildDepartmentsByProgram()
-
-  // Open first item on initial load
-  if (initial) {
-    accordionOpen.value = programs.value.length ? `program-${programs.value[0].id}` : ''
-  }
-}
-
-async function applyFiltersToList() {
-  const q = searchTerm.value.trim()
-  const deptId = S(filterDeptId.value || '')
-
+/* Fetch + filters */
+async function fetchCatalog() {
   searching.value = true
   try {
-    // 4 cases:
-    // 1) search + filter: search server, then client-filter by department_id
-    // 2) search only: search server
-    // 3) filter only: server filter endpoint
-    // 4) none: list all
-    let list = []
-    if (q && deptId) {
-      list = await apiSearchPrograms(q)
-      list = list.filter(p => S(p.department_id) === deptId)
-    } else if (q && !deptId) {
-      list = await apiSearchPrograms(q)
-    } else if (!q && deptId) {
-      list = await apiListProgramsByDepartment(deptId)
-    } else {
-      list = await apiListAllPrograms()
-    }
-
-    // update indices, then UI maps
-    buildDeptIndexFromPrograms(list)
+    const list = await apiListAllPrograms()
     programs.value = list
-    rebuildDepartmentsByProgram()
+    buildDeptIndexFromPrograms(list)
+    page.value = 1
+  } finally { searching.value = false }
+}
+function deptLabelToId(label) {
+  if (!label || label === 'All') return ''
+  const found = departmentOptions.value.find(d => (d.department_name || d.name) === label)
+  return found ? S(found.id) : ''
+}
+async function applyFiltersToList() {
+  const q = searchTerm.value.trim()
+  const deptId = deptLabelToId(selectedDeptLabel.value)
+  searching.value = true
+  try {
+    let list = []
+    if (q && deptId) list = (await apiSearchPrograms(q)).filter(p => S(p.department_id) === deptId)
+    else if (q) list = await apiSearchPrograms(q)
+    else if (deptId) list = await apiListProgramsByDepartmentId(deptId)
+    else list = await apiListAllPrograms()
+
+    programs.value = list
+    buildDeptIndexFromPrograms(list)
+    applySort()
+    page.value = 1
   } catch (e) {
     console.error('applyFiltersToList failed:', e)
   } finally {
     searching.value = false
   }
 }
-
-/* manual search button (optional, kept for parity) */
-async function doSearch(){ await applyFiltersToList() }
-
-/* clear */
-async function resetAll(){
-  searchTerm.value = ''
-  filterDeptId.value = ''
-  await fetchCatalog()
+function handleFiltersUpdate(f) {
+  selectedDeptLabel.value = f.department || 'All'
+  applyFiltersToList()
 }
+function handleClearFilters() {
+  selectedDeptLabel.value = 'All'
+  applyFiltersToList()
+}
+function handleFilterChange() {}
 
-/* accordion rows computed for UI */
-const accordionItems = computed(() =>
-  programs.value.map(p => {
-    const pid = S(p.id)
-    const deptList = departmentsByProgram.value.get(pid) || []
-    const rows = deptList.map(d => ({
-      rowKey: `${pid}-${d.id}`,
-      departmentId: S(d.id),
-      departmentName: d.name || ''
-    }))
-    return {
-      value: `program-${pid}`,
-      title: p.program_name || '—',
-      programId: pid,
-      baseProgram: p,
-      rows
-    }
+/* sorting */
+function onSort({ field, direction }) {
+  sortField.value = field
+  sortDirection.value = direction
+  applySort()
+  page.value = 1
+}
+function applySort() {
+  const f = sortField.value; const dir = sortDirection.value
+  if (!f) return
+  programs.value = [...programs.value].sort((a,b) => {
+    let av = a[f]; let bv = b[f]
+    if (typeof av === 'string') { av = av.toLowerCase(); bv = String(bv||'').toLowerCase() }
+    if (av < bv) return dir === 'asc' ? -1 : 1
+    if (av > bv) return dir === 'asc' ? 1 : -1
+    return 0
   })
-)
+}
 
-/* program delete */
+/* delete */
+const programToDelete = ref(null)
+function askDelete(row) { programToDelete.value = row?.id; confirmDeleteProgram() }
 async function confirmDeleteProgram() {
-  if (!programToDelete.value) return
   const id = programToDelete.value
-  try {
-    const set = new Set(deletingIds.value); set.add(id); deletingIds.value = set
-    await apiDeleteProgram(id)
-    await applyFiltersToList() // keep current filters in place after delete
-  } catch (err) {
-    alert(err?.response?.data?.message || err?.message || 'Delete failed. Check console for details.')
-    console.error('❌ Program delete failed:', err)
-  } finally {
-    const set = new Set(deletingIds.value); set.delete(id); deletingIds.value = set
-    programToDelete.value = null
-  }
+  if (!id) return
+  try { await apiDeleteProgram(id); await applyFiltersToList() }
+  catch (err) { alert(err?.response?.data?.message || err?.message || 'Delete failed') }
+  finally { programToDelete.value = null }
 }
 
-/* unassign department: not supported by provided API */
-function notifyUnassignUnsupported () {
-  alert('Detaching a department from a program is not supported by the current API.')
-}
+/* create / edit */
+function onCreated() { openCreate.value = false; applyFiltersToList() }
+function openEditFor(p) { editingProgram.value = { ...p }; openEdit.value = true }
+async function onUpdated() { openEdit.value = false; await applyFiltersToList() }
 
-/* OPEN EDIT */
-async function openEditFor(p) {
-  // If you later expose a "get by id" endpoint, you can fetch it here.
-  editingProgram.value = { ...p }
-  openEdit.value = true
-}
+/* debounce search */
+let t; function debouncedFetch(){ clearTimeout(t); t = setTimeout(() => applyFiltersToList(), 300) }
 
-function onCreated(newProgram){
-  fetchCatalog()
-  openCreate.value = false
-  if (newProgram?.id) accordionOpen.value = `program-${newProgram.id}`
-}
-async function onUpdated(){
-  await applyFiltersToList()
-  openEdit.value = false
-}
+/* pagination handlers (events from Pagination.vue) */
+function handlePageChange() { /* no-op, slicing done in computed */ }
+function handlePageSizeChange() { page.value = 1 }
 
-/* mount */
-onMounted(async () => {
-  loadingDepartments.value = true
-  try {
-    await fetchCatalog(true) // initial load also seeds dropdown from server data
-  } finally {
-    loadingDepartments.value = false
-  }
+/* keep page valid when list length or size changes */
+watch(() => programs.value.length, () => {
+  if ((page.value - 1) * pageSize.value >= programs.value.length) page.value = 1
 })
+watch(pageSize, () => { page.value = 1 })
+
+/* media query watcher */
+function attachMQ() {
+  const mqPhone = window.matchMedia('(max-width: 768px)')
+  const update = () => { isPhone.value = !!mqPhone.matches }
+  update()
+  mqPhone.addEventListener?.('change', update) || mqPhone.addListener?.(update)
+  return () => mqPhone.removeEventListener?.('change', update) || mqPhone.removeListener?.(update)
+}
+let detachMQ = null
+onMounted(async () => {
+  await fetchCatalog()
+  detachMQ = attachMQ()
+})
+onUnmounted(() => { if (detachMQ) detachMQ() })
 </script>
+
+<style scoped>
+.overflow-x-auto { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+:deep(table) { table-layout: auto; }
+
+/* Phones (≤768px) */
+@media (max-width: 768px) {
+  :deep(table) { min-width: 900px; }
+
+  :deep(thead th:first-child),
+  :deep(tbody td:first-child) {
+    position: sticky; left: 0; background: #fff; z-index: 2;
+    width: 56px; min-width: 56px; box-shadow: 2px 0 0 rgba(0,0,0,.04);
+  }
+  :deep(thead th:last-child),
+  :deep(tbody td:last-child) {
+    position: sticky; right: 0; background: #fff; z-index: 2;
+    width: 78px; min-width: 78px; box-shadow: -2px 0 0 rgba(0,0,0,.04);
+  }
+  :deep(thead th:nth-child(2)),
+  :deep(tbody td:nth-child(2)) {
+    white-space: normal; word-break: break-word; line-height: 1.25;
+  }
+  :deep(thead th:nth-child(3)),
+  :deep(tbody td:nth-child(3)) {
+    white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
+  }
+}
+
+/* Tablets (769px–1180px) */
+@media (min-width: 769px) and (max-width: 1180px) {
+  :deep(table) { min-width: 1080px; }
+  :deep(thead th:first-child),
+  :deep(tbody td:first-child) {
+    position: sticky; left: 0; background: #fff; z-index: 2;
+    width: 64px; min-width: 64px; box-shadow: 2px 0 0 rgba(0,0,0,.04);
+  }
+  :deep(thead th:last-child),
+  :deep(tbody td:last-child) {
+    position: sticky; right: 0; background: #fff; z-index: 2;
+    width: 84px; min-width: 84px; box-shadow: -2px 0 0 rgba(0,0,0,.04);
+  }
+  :deep(thead th:nth-child(2)),
+  :deep(tbody td:nth-child(2)) {
+    white-space: normal; word-break: break-word;
+  }
+}
+</style>

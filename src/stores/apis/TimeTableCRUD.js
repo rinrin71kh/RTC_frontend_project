@@ -1,17 +1,44 @@
 // @/stores/apis/TimeTableCRUD.js
-import api from './axios.js'// ← your axios instance from the sample you posted
+import api from './axios.js'
 
-// Small helpers to normalize results like your StudentCRUD
+/* ------------------------------ helpers ------------------------------ */
 const ok   = (data) => ({ success: true, data })
 const fail = (error) => ({ success: false, error })
 
-// --- Slots (events) ---
-async function getAllTimeSlotsPage(page = 1) {
-  return api.get(`/time_table/get_all_time_slots`, { params: { page } })
+function nx(err) {
+  const res = err?.response
+  const status = res?.status ?? null
+  const data = res?.data
+  const apiMsg = (data && (data.message || data.error || data.msg)) || null
+  const axiosMsg = err?.message || 'Request failed'
+  const msg = apiMsg || (status ? `HTTP ${status}: ${axiosMsg}` : axiosMsg)
+  const url = (res?.config || err?.config)?.url || null
+  return { status, message: msg, data, url }
 }
 
-export async function getAllTimeSlots() {
+/* -------------------------------- Slots ----------------------------------- */
+
+async function getAllTimeSlotsPage(page = 1, params = {}) {
+  return api.get(`/time_table/get_all_time_slots`, { params: { page, ...params } })
+}
+
+export async function getAllTimeSlots(params = null) {
   try {
+    if (params && Object.keys(params).length) {
+      const { data } = await api.get(`/time_table/get_all_time_slots`, { params })
+
+      // Quiet empty results (server can send message + empty list)
+      if (Array.isArray(data?.time_slots?.data) && data.time_slots.data.length === 0) {
+        return ok({ slots: [], table: data?.time_table || null })
+      }
+
+      const container = data?.time_slots || {}
+      const rows = Array.isArray(container.data) ? container.data : []
+      const tableMeta = data?.time_table || data?.table_table || null
+      return ok({ slots: rows, table: tableMeta })
+    }
+
+    // Unfiltered pagination (fallback)
     const first = await getAllTimeSlotsPage(1)
     const p = first.data?.time_slots || {}
     const rows = Array.isArray(p.data) ? p.data : []
@@ -23,9 +50,15 @@ export async function getAllTimeSlots() {
       const seg = res.data?.time_slots?.data || []
       all.push(...seg)
     }
-    return ok(all)
+    return ok({ slots: all, table: null })
   } catch (error) {
-    return fail(error)
+    // Tolerate backend sending "No time slots available..." as an error
+    const msg = String(error?.response?.data?.message || error?.message || '')
+    if (/no time slots available/i.test(msg)) {
+      const tableMeta = error?.response?.data?.time_table || null
+      return ok({ slots: [], table: tableMeta })
+    }
+    return fail(nx(error))
   }
 }
 
@@ -34,14 +67,14 @@ export async function createSlot(timeTableId, slotPayload) {
     const body = { slots: [slotPayload] }
     const { data } = await api.post(`/time_table/create_new_time_slot/${timeTableId}`, body)
     return ok(data)
-  } catch (error) { return fail(error) }
+  } catch (error) { return fail(nx(error)) }
 }
 
 export async function updateSlot(slotId, slotPayload) {
   try {
     const { data } = await api.put(`/time_table/update_time_slot/${slotId}`, slotPayload)
     return ok(data)
-  } catch (error) { return fail(error) }
+  } catch (error) { return fail(nx(error)) }
 }
 
 export async function removeSlots(timeTableId, slotIds) {
@@ -51,10 +84,11 @@ export async function removeSlots(timeTableId, slotIds) {
       slot_ids: slotIds
     })
     return ok(data)
-  } catch (error) { return fail(error) }
+  } catch (error) { return fail(nx(error)) }
 }
 
-// --- Time-table list (dropdown) ---
+/* ------------------------------ Time-tables -------------------------------- */
+
 export async function listTimeTablesFiltered({ group_id = null, semester_id = null } = {}) {
   try {
     const params = {}
@@ -65,55 +99,89 @@ export async function listTimeTablesFiltered({ group_id = null, semester_id = nu
     let url = `/time_table/get_all_time_table`
     let guard = 0
 
-    // First request
     let res = await api.get(url, { params })
     let j = res.data
-    items.push(...((j?.time_tables?.data || []).map(t => ({ id: t.id, name: t.name }))))
+
+    // Normalize “No time tables found …” to empty list
+    const pageItems = Array.isArray(j?.time_tables?.data) ? j.time_tables.data : []
+    items.push(...pageItems.map(t => ({
+      id: t.id, name: t.name, description: t.description || '', group_id: t.group_id ?? null
+    })))
     let next = j?.time_tables?.next_page_url || null
 
-    // Pagination loop (if backend ever paginates)
     while (next && guard < 50) {
-      // next_page_url is absolute; axios instance supports absolute too
       res = await api.get(next)
       j = res.data
-      items.push(...((j?.time_tables?.data || []).map(t => ({ id: t.id, name: t.name }))))
+      const page = Array.isArray(j?.time_tables?.data) ? j.time_tables.data : []
+      items.push(...page.map(t => ({
+        id: t.id, name: t.name, description: t.description || '', group_id: t.group_id ?? null
+      })))
       next = j?.time_tables?.next_page_url || null
       guard++
     }
 
     return ok(items)
-  } catch (error) { return fail(error) }
+  } catch (error) {
+    if (/no time tables found/i.test(error?.response?.data?.message || '')) return ok([])
+    return fail(nx(error))
+  }
 }
 
 export async function createTimeTable({ name, description, group_id }) {
   try {
     const { data } = await api.post(`/time_table/create_new_time_table`, { name, description, group_id })
     return ok(data)
-  } catch (error) { return fail(error) }
+  } catch (error) { return fail(nx(error)) }
 }
 
 export async function deleteTimeTable(tableId) {
   try {
     const { data } = await api.delete(`/time_table/remove_time_table/${tableId}`)
     return ok(data)
-  } catch (error) { return fail(error) }
+  } catch (error) { return fail(nx(error)) }
 }
 
-// --- Reference lists (filters & editor) ---
+/* --------------------------- Reference lists ------------------------------- */
+
+export async function listPrograms() {
+  try {
+    const { data } = await api.get(`/managements/get_all_program`)
+    const list = Array.isArray(data?.programs) ? data.programs : []
+    return ok(list.map(p => ({
+      id: p.id,
+      name: p.program_name,
+      department_id: p.department_id ?? null
+    })))
+  } catch (error) { return fail(nx(error)) }
+}
+
+export async function listSemestersByProgram(programId) {
+  try {
+    const { data } = await api.get(`/managements/get_semesters_by_program/${programId}`)
+    const list = Array.isArray(data?.semesters) ? data.semesters : []
+    return ok(list.map(s => ({
+      id: s.id,
+      name: s.semester_key || `Semester ${s.semester_number}`,
+      number: s.semester_number,
+      program_id: s.program_id ?? null,
+      academic_year_id: s.academic_year_id ?? null,
+      year_label: s.academic_year?.year_label ?? null,
+    })))
+  } catch (error) { return fail(nx(error)) }
+}
+
 export async function listGroups() {
   try {
     const { data } = await api.get(`/groups/get_all_groups`)
     const list = Array.isArray(data?.groups?.data) ? data.groups.data : []
-    return ok(list.map(g => ({ id: g.id, name: g.name })))
-  } catch (error) { return fail(error) }
-}
-
-export async function listSemesters() {
-  try {
-    const { data } = await api.get(`/managements/get_all_semesters`)
-    const list = Array.isArray(data?.semesters?.data) ? data.semesters.data : []
-    return ok(list.map(s => ({ id: s.id, name: s.semester_key || `Semester ${s.semester_number}` })))
-  } catch (error) { return fail(error) }
+    return ok(list.map(g => ({
+      id: g.id,
+      name: g.name,
+      department_id: g.department_id ?? null,
+      semester_id: g.semester_id ?? null,
+      description: g.description || ''
+    })))
+  } catch (error) { return fail(nx(error)) }
 }
 
 export async function listStaff() {
@@ -121,11 +189,13 @@ export async function listStaff() {
     const { data } = await api.get(`/users/get_all_users`, { params: { role: 'Staff' } })
     const list = Array.isArray(data?.users?.data) ? data.users.data : []
     const staff = list
-      .filter(u => (u.roles || []).some(r => r.role_key === 'Staff'))
+      .filter(u => (u.roles || []).some(r =>
+        (r.role_key === 'Staff') && (String(r.name).toLowerCase() === 'teacher')
+      ))
       .map(u => ({ id: u.id, name: u.name }))
       .sort((a,b)=> a.name.localeCompare(b.name))
     return ok(staff)
-  } catch (error) { return fail(error) }
+  } catch (error) { return fail(nx(error)) }
 }
 
 export async function listRooms() {
@@ -133,10 +203,11 @@ export async function listRooms() {
     const { data } = await api.get(`/locations/get_all_locations`)
     const list = Array.isArray(data?.locations?.data) ? data.locations.data : []
     return ok(list.map(l => ({ id: l.id, name: l.name })).sort((a,b)=> a.name.localeCompare(b.name)))
-  } catch (error) { return fail(error) }
+  } catch (error) { return fail(nx(error)) }
 }
 
-// --- Utilities to build payloads like your component did ---
+/* ------------------------------- Utilities -------------------------------- */
+
 export function eventToSlot(ev, subjectId = 1) {
   const sH = String(ev.start.getHours()).padStart(2,'0')
   const sM = String(ev.start.getMinutes()).padStart(2,'0')

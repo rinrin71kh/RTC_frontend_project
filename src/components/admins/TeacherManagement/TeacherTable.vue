@@ -2,7 +2,6 @@
   <ListTable
     :data="teachers"
     :loading="loading"
-    :show-selection="showSelection"
     :selected-ids="selectedIds"
     :columns="columns"
     :sort-field="sortField"
@@ -21,13 +20,11 @@
     @view="$emit('view', $event)"
     @edit="$emit('edit', $event)"
     @delete="$emit('delete', $event)"
-    @select="$emit('select', $event)"
-    @selectAll="$emit('selectAll', $event)"
     @sort="$emit('sort', $event)"
   >
     <!-- ID Column Slot -->
     <template #column-id_card="{ value }">
-      <span class="font-medium text-gray-700">#{{ value }}</span>
+      <span class="font-medium text-gray-700">{{ value }}</span>
     </template>
 
     <!-- Khmer Name Column Slot -->
@@ -49,23 +46,50 @@
       <span
         class="inline-flex items-center px-2 py-1 rounded-md bg-purple-50 text-purple-700 text-xs font-medium"
       >
-        {{ value }}
+        {{ value || 'N/A' }}
+      </span>
+    </template>
+
+    <!-- Department Name Column Slot -->
+    <template #column-department_name="{ value }">
+      <span
+        class="inline-flex items-center px-2 py-1 rounded-md bg-purple-50 text-purple-700 text-xs font-medium"
+      >
+        {{ value || 'N/A' }}
+      </span>
+    </template>
+
+    <!-- Position Column Slot -->
+    <template #column-position="{ value }">
+      <span
+        class="inline-flex items-center px-2 py-1 rounded-md bg-green-50 text-green-700 text-xs font-medium"
+      >
+        {{ value || 'N/A' }}
       </span>
     </template>
 
     <!-- Program Column Slot -->
     <template #column-program="{ value }">
       <span
-        class="inline-flex items-center px-2 py-1 rounded-md bg-orange-50 text-orange-700 text-xs font-medium"
+        class="inline-flex items-center px-2 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium"
       >
-        {{ value }}
+        {{ value || 'N/A' }}
       </span>
     </template>
 
     <!-- Phone Column Slot -->
-    <template #column-phone="{ value }">
+    <template #column-phone_number="{ value }">
       <span class="text-sm text-gray-600">
         {{ formatPhone(value) }}
+      </span>
+    </template>
+
+    <!-- Section Column Slot -->
+    <template #column-section="{ value }">
+      <span
+        class="inline-flex items-center px-2 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium"
+      >
+        {{ value || 'N/A' }}
       </span>
     </template>
 
@@ -128,9 +152,9 @@ const props = defineProps({
         sortable: true,
       },
       { key: "email", label: "Email", visible: true, sortable: true },
-      { key: "phone", label: "Phone", visible: true, sortable: false },
+      { key: "phone_number", label: "Phone", visible: true, sortable: false },
       { key: "department", label: "Department", visible: true, sortable: true },
-      { key: "program", label: "Program", visible: true, sortable: true },
+      { key: "section", label: "Section", visible: true, sortable: true },
     ],
   },
 

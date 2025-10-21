@@ -4,6 +4,11 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: rtc-battambang-nginx
-    ports:
-      - "80:80"
+    expose:
+      - "80"
     restart: always
+    networks:
+      - rtc_net
+networks:
+  rtc_net:
+    external: true

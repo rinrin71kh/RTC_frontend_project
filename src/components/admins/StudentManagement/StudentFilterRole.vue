@@ -162,30 +162,30 @@ const studentFilterDefinitions = computed(() => {
       options: ["All", "Male", "Female"],
       className: khmerClass,
     },
-    {
-      key: "promotion",
-      label: t("promotion"),
-      options: ["All", "Promoted", "Repeat"],
-      className: khmerClass,
-    },
-    {
-      key: "shift",
-      label: t("shift"),
-      options: ["All", "Morning", "Afternoon", "Evening"],
-      className: khmerClass,
-    },
-    {
-      key: "score_range",
-      label: t("score_range"),
-      options: ["All", "90-100", "80-89", "70-79", "<70"],
-      className: khmerClass,
-    },
-    {
-      key: "pass_fail",
-      label: t("pass_fail"),
-      options: ["All", "Pass", "Fail"],
-      className: khmerClass,
-    },
+    // {
+    //   key: "promotion",
+    //   label: t("promotion"),
+    //   options: ["All", "Promoted", "Repeat"],
+    //   className: khmerClass,
+    // },
+    // {
+    //   key: "shift",
+    //   label: t("shift"),
+    //   options: ["All", "Morning", "Afternoon", "Evening"],
+    //   className: khmerClass,
+    // },
+    // {
+    //   key: "score_range",
+    //   label: t("score_range"),
+    //   options: ["All", "90-100", "80-89", "70-79", "<70"],
+    //   className: khmerClass,
+    // },
+    // {
+    //   key: "pass_fail",
+    //   label: t("pass_fail"),
+    //   options: ["All", "Pass", "Fail"],
+    //   className: khmerClass,
+    // },
   ];
 });
 

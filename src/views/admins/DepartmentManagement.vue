@@ -1,94 +1,88 @@
+<!-- /src/views/admins/DepartmentManagement.vue -->
 <template>
   <div class="flex flex-col gap-4 py-5">
-    <!-- Top bar -->
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between px-5 gap-3">
-      <div class="flex items-center gap-3 w-full md:w-auto">
-        <!-- Search -->
-        <div class="relative max-w-md w-full">
-          <input
-            v-model="search"
-            type="text"
-            placeholder="Search departments…"
-            class="w-full rounded-xl border border-gray-300 pl-10 pr-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-            <Search />
-          </span>
-        </div>
-        <!-- Program filter removed -->
+    <!-- Top bar (match Program layout) -->
+    <div class="px-3 sm:px-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <!-- Search -->
+      <div class="relative w-full md:w-[28rem]">
+        <input
+          v-model="search"
+          type="text"
+          placeholder="Search departments…"
+          class="w-full h-10 rounded-xl border px-10 pr-3 outline-none focus:ring-2 focus:ring-[#235AA6]"
+        />
+        <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
       </div>
 
-      <div class="flex items-center gap-3">
-        <div v-if="selectedIds.length" class="text-sm text-gray-600 font-medium">
-          {{ selectedIds.length }} department{{ selectedIds.length > 1 ? 's' : '' }} selected
-        </div>
-
+      <!-- Actions -->
+      <div class="flex items-center gap-2">
         <button
           @click="onAdd"
-          class="inline-flex items-center gap-2 rounded-lg bg-[#235AA6] text-white px-4 py-2.5 hover:bg-blue-700 transition"
+          class="h-10 inline-flex items-center gap-2 rounded-xl bg-[#235AA6] text-white px-4 font-semibold hover:bg-[#1f4f93] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#235AA6]"
         >
-          <Plus /> Add Department
+          <Plus class="w-4 h-4" /><span class="text-sm">Add Department</span>
         </button>
 
         <button
           :disabled="exporting || loading"
           @click="onExport"
-          class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white text-gray-700 px-4 py-2.5 hover:bg-gray-50 transition disabled:opacity-60"
+          class="h-10 inline-flex items-center gap-2 rounded-xl border bg-white text-gray-700 px-4 font-semibold hover:bg-gray-50 transition disabled:opacity-60"
         >
-          <Download /> {{ exporting ? 'Exporting…' : 'Export' }}
+          <Download class="w-4 h-4" /><span class="text-sm">{{ exporting ? 'Exporting…' : 'Export' }}</span>
         </button>
       </div>
     </div>
 
     <!-- Error banner -->
-    <div v-if="error" class="mx-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-      {{ error }}
+    <div v-if="error" class="px-3 sm:px-5">
+      <div class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ error }}
+      </div>
     </div>
 
-    <!-- Listing -->
-    <div class="mx-5 bg-white rounded-lg border border-gray-200 overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full">
+    <!-- Listing (match Program card style) -->
+    <div class="px-3 sm:px-5">
+      <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+        <table class="w-full dept-table">
           <thead class="bg-gray-50 border-b">
-            <tr>
-              <th class="px-4 py-3">
-                <input type="checkbox" class="rounded border-gray-300" :checked="allOnPageSelected" @change="toggleSelectAllOnPage" />
-              </th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Department ID</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Department</th>
-              <!-- <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Program</th> -->
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Head of Department</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+            <tr class="text-xs font-medium text-gray-500 uppercase">
+              <th class="px-4 py-3 sticky-left text-left w-[70px]">ID</th>
+              <th class="px-6 py-3 text-left col-name">Department</th>
+              <th class="px-4 py-3 text-left sticky-right w-[88px]">Actions</th>
             </tr>
           </thead>
 
           <tbody v-if="!loading && pagedRows.length" class="divide-y">
             <tr v-for="d in pagedRows" :key="d.id" class="hover:bg-gray-50">
-              <td class="px-4 py-3">
-                <input type="checkbox" class="rounded border-gray-300" :value="d.id" v-model="selectedIds" />
+              <!-- ID -->
+              <td class="px-4 py-4 sticky-left bg-white text-sm whitespace-nowrap">{{ d.id }}</td>
+
+              <!-- Department -->
+              <td class="px-6 py-4 text-sm col-name">
+                <div class="name-3lines font-semibold text-gray-900">
+                  {{ d.name }}
+                </div>
+                <div class="desc-ellipsis text-gray-500 text-xs md:text-sm" :title="d.description">
+                  {{ d.description }}
+                </div>
               </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-[#235AA6]">#{{ d.id }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm">
-                <div class="font-medium text-gray-900">{{ d.name }}</div>
-                <div class="text-gray-500 line-clamp-1">{{ d.description }}</div>
-              </td>
-              <!-- <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ d.__program }}</td> -->
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ d.__hod.name }}</td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <span :class="(d.__status === 'Active'
-                  ? 'bg-green-100 text-green-700'
-                  : 'bg-red-100 text-red-700') + ' inline-flex px-2 py-1 text-xs font-semibold rounded-full'">
-                  {{ d.__status }}
-                </span>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
+
+              <!-- Actions -->
+              <td class="px-4 py-4 sticky-right bg-white">
                 <div class="flex items-center gap-2">
-                  <button class="inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 px-2.5 py-1.5 transition-colors" title="View" @click="onView(d)">
+                  <button
+                    class="inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 px-2.5 py-1.5 transition-colors"
+                    title="View"
+                    @click="onView(d)"
+                  >
                     <Eye class="w-4 h-4" />
                   </button>
-                  <button class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
-                          title="Delete" @click="requestDelete(d)" :disabled="deletingId === d.id">
+                  <button
+                    class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5 transition-colors"
+                    title="Delete"
+                    @click="requestDelete(d)"
+                    :disabled="deletingId === d.id"
+                  >
                     <Trash2 class="w-4 h-4" />
                   </button>
                 </div>
@@ -97,30 +91,35 @@
           </tbody>
 
           <tbody v-else-if="loading">
-            <tr><td colspan="7" class="px-6 py-10 text-center text-gray-500">Loading…</td></tr>
+            <tr><td colspan="3" class="px-6 py-10 text-center text-gray-500">Loading…</td></tr>
           </tbody>
           <tbody v-else>
-            <tr><td colspan="7" class="px-6 py-10 text-center text-gray-500">No departments found.</td></tr>
+            <tr><td colspan="3" class="px-6 py-10 text-center text-gray-500">No departments found.</td></tr>
           </tbody>
         </table>
       </div>
     </div>
 
-    <!-- Pagination -->
-    <Pagination
-      class="px-5"
-      v-model:current-page="page"
-      v-model:page-size="pageSize"
-      :total-items="pagedTotal"
-      :page-size-options="[10, 25, 50, 100]"
-      item-label="departments"
-      @page-change="handlePageChange"
-      @page-size-change="handlePageSizeChange"
-    />
+    <!-- Pagination (identical spacing & API to Program page) -->
+    <div class="px-3 sm:px-5">
+      <Pagination
+        class="mx-auto"
+        v-model:current-page="page"
+        v-model:page-size="pageSize"
+        :total-items="pagedTotal"
+        :page-size-options="[5,10,25,50,100]"
+        item-label="Departments"
+        @page-change="handlePageChange"
+        @page-size-change="handlePageSizeChange"
+      />
+    </div>
 
     <!-- Delete dialog -->
-    <div v-if="showDeleteDialog" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-         @keydown.esc.prevent="closeDeleteDialog">
+    <div
+      v-if="showDeleteDialog"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+      @keydown.esc.prevent="closeDeleteDialog"
+    >
       <div class="bg-white w-full max-w-sm rounded-xl shadow-xl p-6" role="dialog" aria-modal="true">
         <div class="flex items-center gap-3 mb-3">
           <h3 class="text-lg font-semibold text-gray-900">Confirm Delete</h3>
@@ -146,42 +145,35 @@
     <!-- Modals -->
     <AddDepartmentModal v-model="showAdd" @saved="handleDeptSaved" />
     <EditDepartmentModal v-model="showEdit" :department="editRow" @saved="loadAll" />
-
-    <!-- View modal (route-driven) -->
     <ViewDepartmentModal
       :model-value="isViewOpen"
       :department="viewRow"
       @update:modelValue="val => { if (!val) closeView() }"
-      @saved="handleViewSaved"   
+      @saved="handleViewSaved"
     />
-
   </div>
 </template>
 
 <script setup>
 import { ref, computed, watch, watchEffect, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import axios from 'axios'
-import { Plus, Download, Search, Eye, X, Trash2 } from 'lucide-vue-next'
+import api from '@/stores/apis/axios'
+import { Plus, Download, Search, Eye, Trash2 } from 'lucide-vue-next'
 import Pagination from '@/components/features/Pagination.vue'
 import AddDepartmentModal from '@/components/admins/department/AddDepartmentModal.vue'
 import ViewDepartmentModal from '@/components/admins/department/ViewDepartmentModal.vue'
 import EditDepartmentModal from '@/components/admins/department/EditDepartmentModal.vue'
 
-/* ===== API base (match Subject script style) ===== */
-const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
-
-/* ======================= Router ======================= */
+/* Router */
 const route = useRoute()
 const router = useRouter()
 
-/* ======================= State ======================= */
+/* State */
 const loading = ref(false)
 const error = ref(null)
 const raw = ref([])
 
 const search = ref('')
-const selectedIds = ref([])
 const page = ref(1)
 const pageSize = ref(25)
 const deletingId = ref(null)
@@ -194,7 +186,7 @@ const editRow  = ref(null)
 const showDeleteDialog = ref(false)
 const deletingItem = ref(null)
 
-/* ======================= View modal (route-driven) ======================= */
+/* View modal (route-driven) */
 const isViewOpen = computed(() => !!route.params.deptId)
 const viewRow = ref(null)
 function onView(d){
@@ -209,15 +201,13 @@ watchEffect(() => {
   viewRow.value = raw.value.find(r => String(r.id) === String(id)) || null
 })
 
-/* ======================= Normalizers ======================= */
+/* Normalizer */
 function toRow(it) {
   return {
     id: it.id,
     code: it.code ?? '',
     name: it.department_name ?? it.name ?? '',
     description: it.description ?? '',
-    programId: it.programId ?? null,
-    headId: it.department_head_id ?? it.headId ?? null,
     __program: '—',
     __hod: it.head_of_department ?? 'Not Assigned',
     __status: 'Active',
@@ -226,42 +216,36 @@ function toRow(it) {
   }
 }
 
-/* ======================= Loaders ======================= */
+/* Loaders */
 async function loadAll() {
   loading.value = true
   error.value = null
   try {
-    const { data } = await axios.get(`${BASE}/managements/get_all_department`)
+    const { data } = await api.get('/managements/get_all_department')
     const arr = Array.isArray(data?.all_department) ? data.all_department : []
     raw.value = arr.map(toRow)
     if (!raw.value.length) error.value = 'No departments found.'
   } catch (e) {
-    console.error('[Department] list-all error:', e)
     error.value = e?.response?.data?.message || e?.message || 'Load failed'
     raw.value = []
-  } finally {
-    loading.value = false
-  }
+  } finally { loading.value = false }
 }
 
 async function loadSearch(q) {
   loading.value = true
   error.value = null
   try {
-    const { data } = await axios.get(`${BASE}/managements/search_department`, { params: { search: q } })
+    const { data } = await api.get('/managements/search_department', { params: { search: q } })
     const arr = Array.isArray(data?.departments?.data) ? data.departments.data : []
     raw.value = arr.map(toRow)
     if (!raw.value.length) error.value = `No results for "${q}".`
   } catch (e) {
-    console.error('[Department] search error:', e)
     error.value = e?.response?.data?.message || e?.message || 'Search failed'
     raw.value = []
-  } finally {
-    loading.value = false
-  }
+  } finally { loading.value = false }
 }
 
-/* Decide which endpoint to hit based on search */
+/* Choose endpoint */
 async function load() {
   const q = search.value.trim()
   page.value = 1
@@ -270,38 +254,39 @@ async function load() {
 }
 onMounted(load)
 
-/* Debounce server search on typing */
+/* Debounce search */
 let searchTimer
-watch(search, () => {
-  clearTimeout(searchTimer)
-  searchTimer = setTimeout(load, 300)
-})
+watch(search, () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 300) })
 
-/* ======================= Pagination (client-side over current raw) ======================= */
+/* Pagination (same behavior as Program page) */
 const pagedTotal = computed(() => raw.value.length)
 const pagedRows = computed(() => {
   const start = (page.value - 1) * pageSize.value
-  const end = start + pageSize.value
-  return raw.value.slice(start, end)
+  return raw.value.slice(start, start + pageSize.value)
 })
-function handlePageChange(){ /* client-side only */ }
+function handlePageChange() { /* slicing handled by computed */ }
 function handlePageSizeChange(){ page.value = 1 }
 
-/* ======================= Selection ======================= */
-const allOnPageSelected = computed(
-  () => pagedRows.value.length > 0 && pagedRows.value.every(d => selectedIds.value.includes(d.id))
-)
-function toggleSelectAllOnPage(e) {
-  if (e.target.checked) {
-    const ids = new Set(selectedIds.value)
-    pagedRows.value.forEach(d => ids.add(d.id))
-    selectedIds.value = Array.from(ids)
-  } else {
-    selectedIds.value = selectedIds.value.filter(id => !pagedRows.value.some(d => d.id === id))
-  }
+/* keep page valid if data shrinks or size changes */
+watch(() => raw.value.length, () => {
+  if ((page.value - 1) * pageSize.value >= raw.value.length) page.value = 1
+})
+watch(pageSize, () => { page.value = 1 })
+
+/* Create — Option A: refresh list after modal saves */
+function onAdd(){ showAdd.value = true }
+async function handleDeptSaved () {
+  showAdd.value = false
+  await loadAll()     // refresh list from server
+  page.value = 1      // keep UX consistent
 }
 
-/* ======================= Delete ======================= */
+/* If your View modal also edits & emits "saved", refresh similarly */
+async function handleViewSaved () {
+  await loadAll()
+}
+
+/* Delete */
 function requestDelete(d) { deletingItem.value = d; showDeleteDialog.value = true }
 function closeDeleteDialog() { showDeleteDialog.value = false; deletingItem.value = null }
 
@@ -310,21 +295,16 @@ async function confirmDelete() {
   if (!d) return
   deletingId.value = d.id
   error.value = null
-
   try {
-    await axios.delete(`${BASE}/managements/delete_department/${d.id}`)
+    await api.delete(`/managements/delete_department/${d.id}`)
     raw.value = raw.value.filter(row => row.id !== d.id)
-    selectedIds.value = selectedIds.value.filter(id => id !== d.id)
     closeDeleteDialog()
   } catch (e) {
-    console.error('[Department] delete error:', e)
     error.value = `Delete failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`
-  } finally {
-    deletingId.value = null
-  }
+  } finally { deletingId.value = null }
 }
 
-/* ======================= Export ======================= */
+/* Export */
 function onExport() {
   try {
     exporting.value = true
@@ -339,7 +319,7 @@ function onExport() {
         sanitizeCSV(r.name),
         sanitizeCSV(r.description),
         sanitizeCSV(r.__program),
-        sanitizeCSV(r.__hod),
+        sanitizeCSV(r.__hod?.name || r.__hod),
         r.__status,
       ])
     }
@@ -360,29 +340,7 @@ function onExport() {
 function sanitizeCSV(v){ return v == null ? '' : String(v) }
 function fieldToCSV(v){ const s = String(v ?? ''); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s }
 
-/* ======================= Edit & Add ======================= */
-function onAdd() { showAdd.value = true }
-async function handleDeptSaved() { await load() }
-function onEdit(row){ editRow.value = { ...row }; showEdit.value = true }
-function handleViewSaved(payload) {
-  if (!payload?.id) { load(); return }
-  const idx = raw.value.findIndex(r => String(r.id) === String(payload.id))
-  if (idx !== -1) {
-    const curr = raw.value[idx]
-    raw.value[idx] = {
-      ...curr,
-      name: payload.name ?? curr.name,
-      description: payload.description ?? curr.description,
-      headId: payload.department_head_id ?? curr.headId,
-      __hod: payload.head_of_department || curr.__hod,
-      _raw: { ...curr._raw, ...payload },
-    }
-  } else {
-    load()
-  }
-}
-
-/* ======================= Misc ======================= */
+/* Misc */
 const openChip = ref(null)
 function handleClickOutside(e) {
   const inMenuOrChip = e.target.closest('.rounded-lg.shadow-lg, .rounded-full')
@@ -392,12 +350,43 @@ onMounted(() => document.addEventListener('click', handleClickOutside, true))
 onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside, true))
 </script>
 
-
 <style scoped>
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.table-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.dept-table { table-layout: auto; }
 
+/* Sticky edges */
+.sticky-left  { position: sticky; left: 0;  z-index: 2; background:#fff; box-shadow: 2px 0 0 rgba(0,0,0,.04); }
+.sticky-right { position: sticky; right: 0; z-index: 2; background:#fff; box-shadow: -2px 0 0 rgba(0,0,0,.04); }
+
+/* Column helpers */
+.col-name { white-space: normal; word-break: break-word; }
+
+/* Multi-line name (max 3 lines, then ellipsis) */
+.name-3lines{
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.25;
+}
+
+/* Description: single-line ellipsis */
+.desc-ellipsis{
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Phones / narrow */
 @media (max-width: 768px) {
-  table { font-size: 12px; }
+  .dept-table th, .dept-table td { padding-top: 10px; padding-bottom: 10px; }
+  .col-name { min-width: 320px; }
+}
+
+/* Very small */
+@media (max-width: 380px) {
+  .dept-table { min-width: 0; }
+  .col-name { min-width: 0; }
+  .dept-table th, .dept-table td { padding-left: 10px; padding-right: 10px; }
 }
 </style>

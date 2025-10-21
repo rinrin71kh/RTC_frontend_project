@@ -50,7 +50,7 @@ const columns = [
   { key: 'id_card', label: 'ID' },
   { key: 'latin_name', label: 'Name' },
   { key: 'leaveType', label: 'Leave Type' },
-  { key: 'submitDate', label: 'Submit Date', type: 'date' },
+  { key: 'submitDate', label: 'Submit At' },
   { key: 'status', label: 'Status', type: 'badge', badgeConfig: {
     classes: {
       'Pending': 'bg-orange-100 text-[#FF7700] border border-[#FF7700]',

@@ -1,5 +1,5 @@
 import { ref, computed } from 'vue'
-import axios from '@/stores/apis/axios'
+import api from '@/stores/apis/axios'
 
 // Global state for departments
 const departments = ref([])
@@ -23,23 +23,29 @@ export function useDepartment() {
   const getAllDepartments = async () => {
     loading.value = true
     error.value = null
+    
     try {
-      const response = await axios.get('/managements/get_all_department')
-
-      if (response.data.all_department) {
-        departments.value = response.data.all_department
-      } else if (response.data.departments) {
-        departments.value = response.data.departments
-      } else if (Array.isArray(response.data)) {
-        departments.value = response.data
-      } else {
-        departments.value = []
-        console.warn('⚠️ Unexpected API response structure:', response.data)
+      const response = await api.get('/managements/get_all_department')
+      const data = response.data
+      
+      // Extract departments array from various possible response structures
+      departments.value = data.all_department || data.departments || (Array.isArray(data) ? data : [])
+      
+      return { 
+        success: true, 
+        data: departments.value, 
+        count: departments.value.length 
       }
-      return { success: true, data: departments.value, count: departments.value.length }
     } catch (err) {
-      error.value = err.response?.data?.message || err.message || 'Failed to fetch departments'
-      return { success: false, error: error.value, data: [] }
+      const errorMessage = err.response?.data?.message || err.message || 'Failed to fetch departments'
+      error.value = errorMessage
+      departments.value = []
+      
+      return { 
+        success: false, 
+        error: errorMessage, 
+        data: [] 
+      }
     } finally {
       loading.value = false
     }
