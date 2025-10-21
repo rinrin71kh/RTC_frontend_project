@@ -5,15 +5,15 @@
       <p class="mb-2">Subject name: {{ subject }}</p>
       <div class="mb-4">
         <p class="mb-2">Attendance: 10%</p>
-        <input v-model="scoreInput.attendance" class="w-full p-2 border rounded" placeholder="Fill in score">
+        <input v-model="scoreInput.attendance" class="w-full p-2 border rounded" placeholder="Fill in score(1-100)">
       </div>
       <div class="mb-4">
         <p class="mb-2">Mid-term: 40%</p>
-        <input v-model="scoreInput.midterm" class="w-full p-2 border rounded" placeholder="Fill in score">
+        <input v-model="scoreInput.midterm" class="w-full p-2 border rounded" placeholder="Fill in score(1-100)">
       </div>
       <div class="mb-4">
         <p class="mb-2">Final: 50%</p>
-        <input v-model="scoreInput.final" class="w-full p-2 border rounded" placeholder="Fill in score">
+        <input v-model="scoreInput.final" class="w-full p-2 border rounded" placeholder="Fill in score(1-100)">
       </div>
       <button @click="submitScore" class="bg-blue-500 text-white p-2 rounded">Submit</button>
       <button @click="$emit('close')" class="ml-2 text-gray-700 p-2 border rounded">Cancel</button>
