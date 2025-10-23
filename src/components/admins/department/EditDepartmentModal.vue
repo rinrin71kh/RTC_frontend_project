@@ -5,8 +5,11 @@
       <div class="absolute inset-0 bg-black/50" @click="onClose" />
       <div class="relative bg-white w-full max-w-4xl rounded-2xl shadow-xl overflow-hidden" role="dialog" aria-modal="true">
         <!-- Header -->
-        <div class="px-6 py-4 border-b">
+        <div class="px-6 py-4 border-b flex items-center justify-between">
           <h3 class="text-xl font-semibold text-gray-900">Edit Department</h3>
+          <button class="p-2 rounded-full hover:bg-gray-100 disabled:opacity-60" @click="onClose" :disabled="saving" aria-label="Close">
+            <X class="w-5 h-5" />
+          </button>
         </div>
 
         <!-- Body -->
@@ -36,19 +39,25 @@
 
             <div>
               <label class="text-xs text-gray-500">Head of Department</label>
-              <select
-                v-model.number="form.hodUserId"
-                class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option :value="''">Not Assigned</option>
-                <option
-                  v-for="h in filteredHodOptions"
-                  :key="`${h.value}-${h.label}`"
-                  :value="h.value"
+              <div class="relative">
+                <select
+                  v-model.number="form.hodUserId"
+                  class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white
+                         appearance-none pr-10"
                 >
-                  {{ h.label }}
-                </option>
-              </select>
+                  <option :value="''">Not Assigned</option>
+                  <option
+                    v-for="h in filteredHodOptions"
+                    :key="`${h.value}-${h.label}`"
+                    :value="h.value"
+                  >
+                    {{ h.label }}
+                  </option>
+                </select>
+                <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center" aria-hidden="true">
+                  <ChevronDown class="w-4 h-4 text-gray-500" />
+                </span>
+              </div>
               <p class="text-xs text-gray-500 mt-1">
                 Sends <code>{ user_id }</code> to <code>/managements/assign_head/:id</code> if changed.
               </p>
@@ -88,11 +97,12 @@
 <script setup>
 import { reactive, ref, watch, onMounted, onBeforeUnmount, computed, nextTick } from 'vue'
 import api from '@/stores/apis/axios'
+import { ChevronDown, X } from 'lucide-vue-next'  // ⟵ added icons
 
 /* Props / Emits */
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
-  department : { type: Object, default: null }, // { id, name|department_name, description, head_of_department|department_head_id }
+  department : { type: Object, default: null },
 })
 const emit = defineEmits(['update:modelValue','saved'])
 
@@ -109,7 +119,7 @@ const rawHeads = ref([]) // [{ id, name, head_department|null }, ...]
 const N = (v) => (v === 0 || v ? Number(v) : null)
 const S = (v) => (v === 0 || v ? String(v) : '')
 
-/* Current dept context (from props, not from form to avoid timing issues) */
+/* Current dept context */
 const currentDeptId = computed(() => N(props.department?.id))
 const currentDeptIdStr = computed(() => S(props.department?.id))
 
@@ -131,14 +141,9 @@ const unassignWarning = computed(() =>
   changedHod.value && !form.hodUserId && !!original.hodUserId
 )
 
-/* STRICT computed filter:
-   Show ONLY:
-   - users with head_department === null
-   - the current head of THIS department (if any)
-*/
+/* Filter HOD options */
 const filteredHodOptions = computed(() => {
   const opts = []
-  const deptIdNum = currentDeptId.value
   const deptIdStr = currentDeptIdStr.value
   const currentHeadNum = currentHeadIdFromProp.value
 
@@ -159,7 +164,6 @@ const filteredHodOptions = computed(() => {
     }
   }
 
-  // Deduplicate & sort: current first, then name
   const seen = new Set()
   const uniq = opts.filter(o => (seen.has(o.value) ? false : (seen.add(o.value), true)))
   uniq.sort((a, b) => {
@@ -169,14 +173,10 @@ const filteredHodOptions = computed(() => {
     if (!ac && bc) return 1
     return a.label.localeCompare(b.label)
   })
-
-  // DEV: uncomment to verify exactly what feeds the select
-  // console.debug('[filteredHodOptions]', uniq)
-
   return uniq
 })
 
-/* Fetch raw heads (once per open) */
+/* Fetch raw heads */
 async function fetchHeads () {
   try {
     const { data } = await api.get('/users/get_all_head')
@@ -189,13 +189,12 @@ async function fetchHeads () {
 /* Hydrate form from prop */
 function hydrate(){
   const d = props.department || {}
-  const headId =
-    d?.head_of_department?.id ?? d?.department_head_id ?? null
+  const headId = d?.head_of_department?.id ?? d?.department_head_id ?? null
 
   form.id          = d.id ?? ''
   form.name        = d.name ?? d.department_name ?? ''
   form.description = d.description ?? ''
-  form.hodUserId   = N(headId) ?? ''   // keep select empty if none
+  form.hodUserId   = N(headId) ?? ''   // empty if none
 
   original.name        = form.name
   original.description = form.description
@@ -240,18 +239,13 @@ async function onSave(){
 
     if (changedHod.value && form.hodUserId) {
       try {
-        await api.post(`/managements/assign_head/${form.id}`, {
-          user_id: Number(form.hodUserId)
-        })
+        await api.post(`/managements/assign_head/${form.id}`, { user_id: Number(form.hodUserId) })
       } catch (e) {
-        // This is the warning you saw — server rejected because user is already a head elsewhere
         warnings.push(e?.response?.data?.message || e?.message || 'Failed to assign HOD')
       }
     }
 
-    if (warnings.length) {
-      alert(`Saved with warnings:\n- ${warnings.join('\n- ')}`)
-    }
+    if (warnings.length) alert(`Saved with warnings:\n- ${warnings.join('\n- ')}`)
 
     emit('saved')
     emit('update:modelValue', false)
@@ -263,8 +257,8 @@ async function onSave(){
 /* Boot & watchers */
 async function boot(){
   hydrate()
-  await nextTick()      // ensure props are applied
-  await fetchHeads()    // fill rawHeads; select shows computed filtered list only
+  await nextTick()
+  await fetchHeads()
 }
 watch(() => props.modelValue, (open) => { if (open) boot() })
 watch(() => props.department?.id, async () => { if (props.modelValue) boot() })
