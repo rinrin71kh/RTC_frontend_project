@@ -3,6 +3,7 @@
 import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
 import VueCal from 'vue-cal'
 import 'vue-cal/dist/vuecal.css'
+import { ChevronDown } from 'lucide-vue-next' // ⟵ added for custom dropdown arrows
 import { showNotification } from '@/lib/notifications'
 import {
   getAllTimeSlots,
@@ -49,17 +50,13 @@ const semestersByProgram = ref({})
 
 /* 🔹 Weekday picker (create-only) */
 const weekdayLabels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
-// 0..6 index with Monday = 0
 function weekdayIndexFromDate(d){ return (d.getDay() + 6) % 7 }
-// editor control for day-of-week (inside modal; used only when creating)
 const editorWeekday = ref(0)
 function moveDraftToWeekday(dayIdx){
   if (!draft.value) return
-  // keep duration and time-of-day; shift date to current week + dayIdx
   const durationMs = +draft.value.end - +draft.value.start
   const s = new Date(currentWeekStart.value)
   s.setDate(s.getDate() + Number(dayIdx))
-  // keep the time-of-day from current draft start
   s.setHours(draft.value.start.getHours(), draft.value.start.getMinutes(), 0, 0)
   const e = new Date(s.getTime() + Math.max(durationMs, MIN_MIN*60*1000))
   draft.value.start = s
@@ -113,8 +110,8 @@ function ensureMinDuration(start, end){
 function parseHHMMSS(t){ const [hh,mm]=(t||'').split(':').map(x=>parseInt(x||'0',10)); return { h:hh||0, m:mm||0 } }
 function parseAPIDate(d){
   const [a,b,c] = (d||'').split('-').map(x=>parseInt(x||'0',10))
-  if ((d||'').length>=10 && String(a).length===4) return { y:a||1970, m:b||1, d:c||1 }  // yyyy-mm-dd
-  return { y:c||1970, m:b||1, d:a||1 }                                                 // dd-mm-yyyy
+  if ((d||'').length>=10 && String(a).length===4) return { y:a||1970, m:b||1, d:c||1 }
+  return { y:c||1970, m:b||1, d:a||1 }
 }
 function slotToDates(dateStr, startTime, endTime){
   const { y, m, d } = parseAPIDate(dateStr)
@@ -198,9 +195,8 @@ async function refreshLayoutKeepFocus() {
     const d = new Date(desiredFocusDate.value)
     desiredFocusDate.value = null
     await jumpTo(d)
-  } else {
-    await forceLayout()
   }
+  await forceLayout()
 }
 function eventsFromCreateResponse(data) {
   const rows =
@@ -465,8 +461,8 @@ const isEditing = ref(false)
 const editingSlotId = ref(null)
 
 const draft = ref(null)
-const draftTeacherId = ref('')   // number via .number v-model
-const draftRoomId = ref('')      // number via .number v-model
+const draftTeacherId = ref('')
+const draftRoomId = ref('')
 const draftRemark = ref('New event')
 const draftStart = ref('08:00')
 const draftEnd   = ref('09:00')
@@ -486,7 +482,7 @@ function openCreateDialog(startApprox){
   draftTeacherId.value = ''
   draftRoomId.value = ''
   draftRemark.value = 'New event'
-  editorWeekday.value = weekdayIndexFromDate(s)   // set weekday picker initial value
+  editorWeekday.value = weekdayIndexFromDate(s)
   showEditor.value = true
 }
 
@@ -499,7 +495,6 @@ function openEditFromEvent(ev){
   draftTeacherId.value = ev.teacherId ?? ''
   draftRoomId.value = ev.roomId ?? ''
   draftRemark.value = ev.title
-  // no weekday selector in edit mode
   showEditor.value = true
 }
 function applyDraftToEvent(){
@@ -568,7 +563,7 @@ async function saveEditor(){
 }
 function cancelEditor(){ showEditor.value = false; draft.value = null; formError.value = null; isEditing.value=false; editingSlotId.value=null }
 
-/* 🔻 delete (double-click card OR dialog Delete) — closes dialog immediately if open */
+/* 🔻 delete */
 async function onEventDelete(ev){
   if (!selectedTimeTableId.value) return false
 
@@ -707,27 +702,47 @@ onMounted(load)
       </div>
     </div>
 
-    <!-- Filters -->
+    <!-- Filters with lucide ChevronDown -->
     <div class="flex flex-wrap gap-3 items-center">
-      <select v-model="yearLabel" class="pill-select" :disabled="loading">
-        <option :value="null" disabled>Year</option>
-        <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option>
-      </select>
+      <div class="relative">
+        <select v-model="yearLabel" class="pill-select appearance-none pr-10" :disabled="loading">
+          <option :value="null" disabled>Year</option>
+          <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option>
+        </select>
+        <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+          <ChevronDown class="w-4 h-4 text-gray-500" />
+        </span>
+      </div>
 
-      <select v-model="selectedProgramId" class="pill-select" :disabled="loading || !programOptions.length">
-        <option :value="null" disabled>Program</option>
-        <option v-for="p in programOptions" :key="p.id" :value="p.id">{{ p.name }}</option>
-      </select>
+      <div class="relative">
+        <select v-model="selectedProgramId" class="pill-select appearance-none pr-10" :disabled="loading || !programOptions.length">
+          <option :value="null" disabled>Program</option>
+          <option v-for="p in programOptions" :key="p.id" :value="p.id">{{ p.name }}</option>
+        </select>
+        <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+          <ChevronDown class="w-4 h-4 text-gray-500" />
+        </span>
+      </div>
 
-      <select v-if="selectedProgramId!=null" v-model="filterSemesterId" class="pill-select" :disabled="loading || !semesterOptions.length">
-        <option :value="null" disabled>Semester</option>
-        <option v-for="s in semesterOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
-      </select>
+      <div class="relative" v-if="selectedProgramId!=null">
+        <select v-model="filterSemesterId" class="pill-select appearance-none pr-10" :disabled="loading || !semesterOptions.length">
+          <option :value="null" disabled>Semester</option>
+          <option v-for="s in semesterOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
+        </select>
+        <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+          <ChevronDown class="w-4 h-4 text-gray-500" />
+        </span>
+      </div>
 
-      <select v-if="filterSemesterId!=null" v-model="filterGroupId" class="pill-select" :disabled="loading || !groupOptions.length">
-        <option :value="null" disabled>Group</option>
-        <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.name }}</option>
-      </select>
+      <div class="relative" v-if="filterSemesterId!=null">
+        <select v-model="filterGroupId" class="pill-select appearance-none pr-10" :disabled="loading || !groupOptions.length">
+          <option :value="null" disabled>Group</option>
+          <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.name }}</option>
+        </select>
+        <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+          <ChevronDown class="w-4 h-4 text-gray-500" />
+        </span>
+      </div>
     </div>
 
     <div class="text-[13px] text-gray-600">
@@ -829,13 +844,18 @@ onMounted(load)
           <!-- 🔹 Day-of-week (create only) -->
           <div v-if="!isEditing" class="md:col-span-2">
             <label class="block text-sm mb-1">Day of week</label>
-            <select
-              v-model.number="editorWeekday"
-              class="border rounded px-3 py-2 w-full"
-              @change="moveDraftToWeekday(editorWeekday)"
-            >
-              <option v-for="(lbl, idx) in weekdayLabels" :key="idx" :value="idx">{{ lbl }}</option>
-            </select>
+            <div class="relative">
+              <select
+                v-model.number="editorWeekday"
+                class="border rounded px-3 py-2 w-full appearance-none pr-10"
+                @change="moveDraftToWeekday(editorWeekday)"
+              >
+                <option v-for="(lbl, idx) in weekdayLabels" :key="idx" :value="idx">{{ lbl }}</option>
+              </select>
+              <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                <ChevronDown class="w-4 h-4 text-gray-500" />
+              </span>
+            </div>
           </div>
 
           <div>
@@ -846,20 +866,33 @@ onMounted(load)
             <label class="block text-sm mb-1">End</label>
             <input v-model="draftEnd" type="time" class="border rounded px-3 py-2 w-full" step="300" />
           </div>
+
           <div>
             <label class="block text-sm mb-1">Teacher</label>
-            <select v-model.number="draftTeacherId" class="border rounded px-3 py-2 w-full">
-              <option value="">—</option>
-              <option v-for="t in staffOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
-            </select>
+            <div class="relative">
+              <select v-model.number="draftTeacherId" class="border rounded px-3 py-2 w-full appearance-none pr-10">
+                <option value="">—</option>
+                <option v-for="t in staffOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
+              </select>
+              <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                <ChevronDown class="w-4 h-4 text-gray-500" />
+              </span>
+            </div>
           </div>
+
           <div>
             <label class="block text-sm mb-1">Room <span class="text-red-600">*</span></label>
-            <select v-model.number="draftRoomId" class="border rounded px-3 py-2 w-full">
-              <option value="">(pick a room)</option>
-              <option v-for="r in roomOptions" :key="r.id" :value="r.id">{{ r.name }}</option>
-            </select>
+            <div class="relative">
+              <select v-model.number="draftRoomId" class="border rounded px-3 py-2 w-full appearance-none pr-10">
+                <option value="">(pick a room)</option>
+                <option v-for="r in roomOptions" :key="r.id" :value="r.id">{{ r.name }}</option>
+              </select>
+              <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                <ChevronDown class="w-4 h-4 text-gray-500" />
+              </span>
+            </div>
           </div>
+
           <div class="md:col-span-2">
             <label class="block text-sm mb-1">Title</label>
             <input v-model="draftRemark" class="border rounded px-3 py-2 w-full" placeholder="Remark / Subject" />
@@ -900,10 +933,15 @@ onMounted(load)
           </div>
           <div>
             <label class="block text-sm mb-1">Group</label>
-            <select v-model.number="filterGroupId" class="border rounded px-3 py-2 w-full">
-              <option :value="null">(pick a group)</option>
-              <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.name }}</option>
-            </select>
+            <div class="relative">
+              <select v-model.number="filterGroupId" class="border rounded px-3 py-2 w-full appearance-none pr-10">
+                <option :value="null">(pick a group)</option>
+                <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.name }}</option>
+              </select>
+              <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                <ChevronDown class="w-4 h-4 text-gray-500" />
+              </span>
+            </div>
           </div>
         </div>
         <div class="flex justify-end gap-2">
