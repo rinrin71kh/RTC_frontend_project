@@ -76,19 +76,25 @@
                   <p v-if="errors.credit" class="text-xs text-red-600">{{ errors.credit }}</p>
                 </div>
 
-                <!-- Program (pick first) -->
+                <!-- Program (dropdown with ChevronDown) -->
                 <div class="flex flex-col gap-1">
                   <label class="text-sm">Program</label>
-                  <select
-                    v-model.number="form.program_id"
-                    @change="onProgramChange"
-                    class="w-full rounded-lg border px-3 py-2.5 pr-10 outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                  >
-                    <option :value="''" disabled>Select Program</option>
-                    <option v-for="p in programs" :key="p.id" :value="p.id">
-                      {{ p.name }}{{ programDeptSuffix(p) }}
-                    </option>
-                  </select>
+                  <div class="relative">
+                    <select
+                      v-model.number="form.program_id"
+                      @change="onProgramChange"
+                      class="w-full rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500 bg-white
+                             appearance-none pr-10"
+                    >
+                      <option :value="''" disabled>Select Program</option>
+                      <option v-for="p in programs" :key="p.id" :value="p.id">
+                        {{ p.name }}{{ programDeptSuffix(p) }}
+                      </option>
+                    </select>
+                    <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center" aria-hidden="true">
+                      <ChevronDown class="w-4 h-4 text-gray-500" />
+                    </span>
+                  </div>
                   <p v-if="errors.program_id" class="text-xs text-red-600">Program is required</p>
                 </div>
 
@@ -168,8 +174,8 @@
 
 <script setup>
 import { ref, watch, computed, onMounted } from 'vue'
-import api from '@/stores/apis/axios'      // ⬅️ use the tokenified axios
-import { X, Info } from 'lucide-vue-next'
+import api from '@/stores/apis/axios'
+import { X, Info, ChevronDown } from 'lucide-vue-next' // ⟵ added ChevronDown
 
 /* Props & emits */
 const props = defineProps({
@@ -207,12 +213,12 @@ const form = ref(normalizeIncoming(props.subject))
 const dialogKey = computed(() => String(form.value?.id ?? 'new') + '-' + (props.modelValue ? 'open' : 'closed'))
 
 /* reference data */
-const departments = ref([])           // [{id, name}]
-const deptMap = ref(new Map())        // id -> {id, name}
-const programs = ref([])              // [{id, name, department_id}]
+const departments = ref([])
+const deptMap = ref(new Map())
+const programs = ref([])
 const depsLoaded = ref(false)
 
-/* Hours as strings (preserve empty) */
+/* Hours as strings */
 const totalHoursInput = ref(form.value.total_hours !== '' ? String(form.value.total_hours) : '')
 const practiceHoursInput = ref(form.value.practice_hours !== '' ? String(form.value.practice_hours) : '')
 const parseHourString = (s) => {
@@ -223,7 +229,7 @@ const parseHourString = (s) => {
 function onTotalHoursInput () { form.value.total_hours = parseHourString(totalHoursInput.value) }
 function onPracticeHoursInput () { form.value.practice_hours = parseHourString(practiceHoursInput.value) }
 
-/* Credit input + suggestions */
+/* Credit */
 const creditInput = ref(form.value.credit !== '' ? String(form.value.credit) : '')
 const showCreditSuggest = ref(false)
 const creditSuggestions = computed(() => {
@@ -239,21 +245,9 @@ const creditSuggestions = computed(() => {
   return Array.from(set).sort((a,b)=>a-b).slice(0,8)
 })
 const formatCredit = (n) => Number(n ?? 0).toFixed(2)
-function onCreditInput () {
-  showCreditSuggest.value = true
-  const v = Number(creditInput.value)
-  form.value.credit = Number.isFinite(v) ? v : ''
-}
-function selectCreditSuggestion (val) {
-  creditInput.value = String(val)
-  form.value.credit = Number(val)
-  showCreditSuggest.value = false
-}
-function applyCreditFromInput () {
-  const v = Number(creditInput.value)
-  if (Number.isFinite(v)) form.value.credit = v
-  showCreditSuggest.value = false
-}
+function onCreditInput () { showCreditSuggest.value = true; const v = Number(creditInput.value); form.value.credit = Number.isFinite(v) ? v : '' }
+function selectCreditSuggestion (val) { creditInput.value = String(val); form.value.credit = Number(val); showCreditSuggest.value = false }
+function applyCreditFromInput () { const v = Number(creditInput.value); if (Number.isFinite(v)) form.value.credit = v; showCreditSuggest.value = false }
 function hideCreditSuggest () { setTimeout(() => (showCreditSuggest.value = false), 120) }
 
 /* Rule: practice must not exceed total */
@@ -277,13 +271,12 @@ function onProgramChange () {
   const depId = selectedDepartmentId.value
   form.value.department_id = depId || ''
 }
-/* helper: show " — Dept" in program dropdown */
 function programDeptSuffix(p) {
   const dname = p?.department_id ? (deptMap.value.get(String(p.department_id))?.name ?? '') : ''
   return dname ? ` — ${dname}` : ''
 }
 
-/* keep in sync with incoming props */
+/* sync with props */
 watch(() => props.subject, (v) => {
   const norm = normalizeIncoming(v || {})
   form.value = norm
@@ -291,7 +284,6 @@ watch(() => props.subject, (v) => {
   practiceHoursInput.value = norm.practice_hours !== '' ? String(norm.practice_hours) : ''
   creditInput.value = norm.credit !== '' ? String(norm.credit) : ''
 
-  // if deps already loaded, backfill department from program (if missing)
   if (depsLoaded.value && form.value.program_id && !form.value.department_id) {
     const depId = programs.value.find(p => Number(p.id) === Number(form.value.program_id))?.department_id
     if (depId) form.value.department_id = depId
@@ -317,7 +309,7 @@ function validate () {
 const currentUserId = ref(null)
 async function fetchMeMaybe () {
   try {
-    const { data } = await api.get('/auth/get_detail_user') // ⬅️ use api
+    const { data } = await api.get('/auth/get_detail_user')
     currentUserId.value = data?.id ?? data?.user?.id ?? null
   } catch { /* optional */ }
 }
@@ -336,9 +328,8 @@ async function submit () {
       total_hours: Number(form.value.total_hours),
       practice_hours: Number(form.value.practice_hours),
       description: form.value.description?.trim() || null,
-      // ...(currentUserId.value ? { user_id: Number(currentUserId.value) } : {}),
     }
-    const { data } = await api.put(`/managements/update_subject/${id}`, payload) // ⬅️ use api
+    const { data } = await api.put(`/managements/update_subject/${id}`, payload)
 
     const updated = data?.subject || {
       id,
@@ -352,8 +343,8 @@ async function submit () {
       department_id: payload.department_id,
     }
 
-    emit('updated', updated)          // ✅ tell parent
-    emit('update:modelValue', false)  // close modal
+    emit('updated', updated)
+    emit('update:modelValue', false)
     emit('close')
     close()
   } catch (err) {
@@ -375,8 +366,8 @@ function close () { emit('update:modelValue', false); emit('close') }
 async function fetchDeps () {
   try {
     const [{ data: dres }, { data: pres }] = await Promise.all([
-      api.get('/managements/get_all_department'), // ⬅️ use api
-      api.get('/managements/get_all_program'),    // ⬅️ use api
+      api.get('/managements/get_all_department'),
+      api.get('/managements/get_all_program'),
     ])
 
     const dlist = Array.isArray(dres?.all_department) ? dres.all_department : []
@@ -408,7 +399,6 @@ onMounted(() => {
   fetchMeMaybe()
 })
 </script>
-
 
 <style scoped>
 .fade-enter-active, .fade-leave-active { transition: opacity .15s ease }
