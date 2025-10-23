@@ -25,8 +25,8 @@
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Subject Code (optional; backend may auto-generate) -->
-               <div class="flex flex-col gap-1">
+                <!-- Subject Code (auto) -->
+                <div class="flex flex-col gap-1">
                   <label class="text-sm">
                     Subject Code <span class="text-gray-400">(auto)</span>
                   </label>
@@ -39,7 +39,6 @@
                   />
                   <p class="text-xs text-gray-500">The system will generate the code automatically.</p>
                 </div>
-
 
                 <!-- Subject Name -->
                 <div class="flex flex-col gap-1">
@@ -81,19 +80,25 @@
                   <p v-if="errors.credit" class="text-xs text-red-600">{{ errors.credit }}</p>
                 </div>
 
-                <!-- Program (auto-pins department) -->
+                <!-- Program (dropdown with ChevronDown) -->
                 <div class="flex flex-col gap-1">
                   <label class="text-sm">Program</label>
-                  <select
-                    v-model.number="form.program_id"
-                    @change="onProgramChange"
-                    class="rounded-lg border px-3 py-2.5 pr-10 outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                  >
-                    <option :value="''" disabled>Select Program</option>
-                    <option v-for="p in programs" :key="p.id" :value="p.id">
-                      {{ p.program_name }} — {{ programDeptName(p) }}
-                    </option>
-                  </select>
+                  <div class="relative">
+                    <select
+                      v-model.number="form.program_id"
+                      @change="onProgramChange"
+                      class="rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500 bg-white
+                             appearance-none pr-10 w-full"
+                    >
+                      <option :value="''" disabled>Select Program</option>
+                      <option v-for="p in programs" :key="p.id" :value="p.id">
+                        {{ p.program_name }} — {{ programDeptName(p) }}
+                      </option>
+                    </select>
+                    <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center" aria-hidden="true">
+                      <ChevronDown class="w-4 h-4 text-gray-500" />
+                    </span>
+                  </div>
                   <p v-if="errors.program_id" class="text-xs text-red-600">Program is required</p>
                 </div>
 
@@ -168,10 +173,9 @@
 
 <script setup>
 import { ref, watch, onMounted, computed } from 'vue'
-import api from '@/stores/apis/axios'        // ⬅️ tokenified axios instance
-import { X, Info } from 'lucide-vue-next'
+import api from '@/stores/apis/axios'
+import { X, Info, ChevronDown } from 'lucide-vue-next'  // ⟵ added ChevronDown
 
-// You can still keep BASE for filenames etc., but NOT for API calls
 const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
 const props = defineProps({ modelValue: { type: Boolean, default: false } })
@@ -184,18 +188,17 @@ const errors = ref({})
 const currentUserId = ref(null)
 async function fetchMeMaybe () {
   try {
-    const { data } = await api.get('/auth/get_detail_user') // ⬅️ use api
+    const { data } = await api.get('/auth/get_detail_user')
     currentUserId.value = data?.id ?? data?.user?.id ?? null
   } catch (e) {
-    // 401 → token missing/expired
     console.error('[AddSubject] get_detail_user failed', e)
     currentUserId.value = null
   }
 }
 
 /* reference */
-const programs = ref([]) // {id, program_name, department_id, department?}
-const deptMap = ref(new Map()) // id -> { id, name }
+const programs = ref([])
+const deptMap = ref(new Map())
 
 function programDeptName (p) {
   return p?.department?.department_name || deptMap.value.get(String(p.department_id))?.name || 'Unknown'
@@ -219,7 +222,7 @@ const selectedDepartmentName = computed(() =>
   selectedProgram.value?.department?.department_name
   || (selectedDepartmentId.value ? (deptMap.value.get(String(selectedDepartmentId.value))?.name || '') : '')
 )
-function onProgramChange () { /* department is derived & read-only */ }
+function onProgramChange () {}
 
 /* inputs */
 const totalHoursInput = ref('')
@@ -297,11 +300,9 @@ async function submit () {
       credit: Number(form.value.credit),
       description: form.value.description?.trim() || null,
       program_id: Number(form.value.program_id),
-      // ...(currentUserId.value ? { user_id: Number(currentUserId.value) } : {}),
-      // subject_code optional; server may generate
     }
 
-    const { data } = await api.post('/managements/create_subject', payload) // ⬅️ use api
+    const { data } = await api.post('/managements/create_subject', payload)
     const created = data?.subject
     if (!created) throw new Error(data?.message || 'Create subject failed')
 
@@ -352,7 +353,7 @@ onMounted(async () => {
 
   // departments
   try {
-    const { data } = await api.get('/managements/get_all_department') // ⬅️ use api
+    const { data } = await api.get('/managements/get_all_department')
     const list = Array.isArray(data?.all_department) ? data.all_department : []
     const rows = list.map(d => ({ id: Number(d.id), name: String(d.department_name) }))
     deptMap.value = new Map(rows.map(d => [String(d.id), d]))
@@ -362,7 +363,7 @@ onMounted(async () => {
 
   // programs
   try {
-    const { data } = await api.get('/managements/get_all_program') // ⬅️ use api
+    const { data } = await api.get('/managements/get_all_program')
     const plist = Array.isArray(data?.programs) ? data.programs : []
     programs.value = plist.map(p => ({
       id: Number(p.id),
@@ -376,7 +377,6 @@ onMounted(async () => {
   }
 })
 </script>
-
 
 <style scoped>
 .fade-enter-active, .fade-leave-active { transition: opacity 0.15s ease; }
