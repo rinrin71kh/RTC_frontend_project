@@ -26,14 +26,20 @@
             <!-- Degree Level (2/6) -->
             <div class="flex flex-col md:col-span-2">
               <label class="text-sm font-medium mb-1">Degree Level <span class="text-red-600">*</span></label>
-              <select
-                v-model="form.degree_level"
-                required
-                class="h-10 w-full rounded-2xl border px-3 outline-none bg-white focus:ring-2 focus:ring-[#235AA6]"
-              >
-                <option value="">Select degree level</option>
-                <option v-for="opt in degreeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-              </select>
+              <div class="relative">
+                <select
+                  v-model="form.degree_level"
+                  required
+                  class="h-10 w-full rounded-2xl border px-3 outline-none bg-white focus:ring-2 focus:ring-[#235AA6]
+                         appearance-none pr-9"
+                >
+                  <option value="">Select degree level</option>
+                  <option v-for="opt in degreeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+                <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center" aria-hidden="true">
+                  <ChevronDown class="w-4 h-4 text-gray-500" />
+                </span>
+              </div>
               <p v-if="errors.degree_level" class="text-red-600 text-sm mt-1">{{ errors.degree_level }}</p>
             </div>
 
@@ -53,15 +59,21 @@
             <!-- Department (4/6) -->
             <div class="flex flex-col md:col-span-4">
               <label class="text-sm font-medium mb-1">Department <span class="text-red-600">*</span></label>
-              <select
-                v-model="form.department_id"
-                class="h-10 w-full rounded-2xl border px-3 outline-none bg-white focus:ring-2 focus:ring-[#235AA6]"
-                :disabled="loadingDepartments"
-                required
-              >
-                <option value="">Select department…</option>
-                <option v-for="d in departments" :key="d.id" :value="String(d.id)">{{ d.department_name }}</option>
-              </select>
+              <div class="relative">
+                <select
+                  v-model="form.department_id"
+                  class="h-10 w-full rounded-2xl border px-3 outline-none bg-white focus:ring-2 focus:ring-[#235AA6]
+                         appearance-none pr-9 disabled:bg-gray-100"
+                  :disabled="loadingDepartments"
+                  required
+                >
+                  <option value="">Select department…</option>
+                  <option v-for="d in departments" :key="d.id" :value="String(d.id)">{{ d.department_name }}</option>
+                </select>
+                <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center" aria-hidden="true">
+                  <ChevronDown class="w-4 h-4 text-gray-500" />
+                </span>
+              </div>
               <p v-if="errors.department_id" class="text-red-600 text-sm mt-1">{{ errors.department_id }}</p>
             </div>
           </div>
@@ -164,16 +176,21 @@
                       </tr>
                       <tr v-for="(r, i) in newSem.rows" :key="`ns-${i}`" class="border-t">
                         <td class="px-3 py-2">
-                          <select
-                            class="w-full border rounded px-2 py-2 bg-white focus:ring-2 focus:ring-black"
-                            :value="r.subjectId || ''"
-                            @change="onNewSubjectPicked(i, $event.target.value)"
-                          >
-                            <option value="">Select subject…</option>
-                            <option v-for="s in subjectCatalog" :key="s.id" :value="s.id">
-                              {{ s.nameWithCode || s.name }}
-                            </option>
-                          </select>
+                          <div class="relative">
+                            <select
+                              class="w-full border rounded px-2 py-2 bg-white focus:ring-2 focus:ring-black appearance-none pr-9"
+                              :value="r.subjectId || ''"
+                              @change="onNewSubjectPicked(i, $event.target.value)"
+                            >
+                              <option value="">Select subject…</option>
+                              <option v-for="s in subjectCatalog" :key="s.id" :value="s.id">
+                                {{ s.nameWithCode || s.name }}
+                              </option>
+                            </select>
+                            <span class="pointer-events-none absolute inset-y-0 right-2 flex items-center" aria-hidden="true">
+                              <ChevronDown class="w-4 h-4 text-gray-500" />
+                            </span>
+                          </div>
                         </td>
                         <td class="px-3 py-2">{{ r.credit ?? '' }}</td>
                         <td class="px-3 py-2">{{ r.hour ?? '' }}</td>
@@ -293,17 +310,23 @@
             <!-- Subjects table -->
             <div class="px-4 pb-4">
               <div class="flex items-center gap-2 mb-2">
-                <select
-                  v-model="sem._subjectToAdd"
-                  class="h-9 rounded-xl border px-3 outline-none bg-white focus:ring-2 focus:ring-[#235AA6] min-w-[18rem]"
-                  :disabled="sem._adding || loadingAllSubjects"
-                  title="Select a subject to add"
-                >
-                  <option value="">Select subject…</option>
-                  <option v-for="s in availableSubjectsForSemester(sem.id)" :key="s.id" :value="String(s.id)">
-                    {{ s.subject_code ? `${s.subject_code} — ${s.subject_name}` : s.subject_name }}
-                  </option>
-                </select>
+                <div class="relative">
+                  <select
+                    v-model="sem._subjectToAdd"
+                    class="h-9 rounded-xl border px-3 outline-none bg-white focus:ring-2 focus:ring-[#235AA6] min-w-[18rem]
+                           appearance-none pr-9"
+                    :disabled="sem._adding || loadingAllSubjects"
+                    title="Select a subject to add"
+                  >
+                    <option value="">Select subject…</option>
+                    <option v-for="s in availableSubjectsForSemester(sem.id)" :key="s.id" :value="String(s.id)">
+                      {{ s.subject_code ? `${s.subject_code} — ${s.subject_name}` : s.subject_name }}
+                    </option>
+                  </select>
+                  <span class="pointer-events-none absolute inset-y-0 right-2 flex items-center" aria-hidden="true">
+                    <ChevronDown class="w-4 h-4 text-gray-500" />
+                  </span>
+                </div>
 
                 <button
                   type="button"
@@ -407,7 +430,7 @@
 <script setup>
 import { ref, computed, onMounted, watch, reactive } from 'vue'
 import api from '@/stores/apis/axios'
-import { Trash2, Pencil, Plus } from 'lucide-vue-next'
+import { Trash2, Pencil, Plus, ChevronDown } from 'lucide-vue-next'  // ⟵ added ChevronDown
 
 /* ---------- props / emits ---------- */
 const props = defineProps({ program: { type: Object, required: true } })
@@ -457,7 +480,6 @@ const removingSet = ref(new Set())     // keys "semesterId|subjectId"
 
 /* =============================== Date helpers =============================== */
 function pad2(n){ return String(n).padStart(2,'0') }
-/** Accepts 'YYYY-MM-DD' (keeps it) or 'DD-MM-YYYY' -> 'YYYY-MM-DD' */
 function toISO(dmyOrIso){
   if (!dmyOrIso) return ''
   if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(dmyOrIso)) {
@@ -467,7 +489,6 @@ function toISO(dmyOrIso){
   if (y && m && d) return `${y}-${pad2(m)}-${pad2(d)}`
   return ''
 }
-/** 'DD-MM-YYYY' -> 'YYYY-MM-DD' */
 function dmyToISO(dmy){
   const [d,m,y] = (dmy||'').split('-')
   if (y && m && d) return `${y}-${pad2(m)}-${pad2(d)}`
@@ -630,11 +651,9 @@ async function deleteSemester(sem){
   sem._deleting = true
   try{
     await api.delete(`/managements/delete_semester/${sem.id}`)
-    // remove from local lists
     semesters.value = semesters.value.filter(s => String(s.id) !== String(sem.id))
     delete semesterSubjects[sem.id]
   }catch(e){
-    // surface a small message in header
     sem._msgHead = e?.response?.data?.message || 'Failed to delete semester.'
     sem._okHead = false
     setTimeout(()=> { sem._msgHead = '' }, 3000)

@@ -88,40 +88,45 @@ onMounted(async () => {
     const response = await getAcademicInfo(); // call API
     console.log("Academic Info (raw):", response);
 
-    // ✅ Get duration from backend
-    const durationYears =
-      response.user?.user_detail?.program?.duration_years || 4;
+    // ✅ collect academic years from semesters
+    const semesters = response.semesters || [];
 
-    // ✅ Generate Year1 → YearN
-    years.value = Array.from({ length: durationYears }, (_, i) => `Year${i + 1}`);
-    selectedYear.value = years.value[0]; // default first year
+    // Extract unique academic years from response
+    const academicYears = [
+      ...new Set(semesters.map((s) => s.academic_year?.year_number)),
+    ];
 
-    // ✅ Initialize academicData for each year
+    // Build years like "Year1", "Year2"
+    years.value = academicYears.map((num) => `Year${num}`);
+    selectedYear.value = years.value[0] || "";
+
+    // Initialize academicData
     const mappedData = {};
     years.value.forEach((year) => {
       mappedData[year] = { semester1: [], semester2: [] };
     });
 
-    // ✅ Fill Year1 from groups (backend currently only returns Year1 groups)
-    if (response.groups) {
-      mappedData["Year1"].semester1 = response.groups
-        .filter((g) => g.semester_number === 1)
-        .map((g) => ({
-          subject: g.name || "Unknown Subject",
-          credit: "-", // backend doesn’t provide
-          absence: "-", // backend doesn’t provide
-          score: "-", // backend doesn’t provide
-        }));
+    // Map backend semesters → frontend structure
+    semesters.forEach((sem) => {
+      const yearKey = `Year${sem.academic_year?.year_number || 1}`;
 
-      mappedData["Year1"].semester2 = response.groups
-        .filter((g) => g.semester_number === 2)
-        .map((g) => ({ 
-          subject: g.name || "Unknown Subject",
-          credit: "-",
-          absence: "-",
-          score: "-",
+      // check semester_number to push into correct semester
+      if (sem.semester_number === 2) {
+        mappedData[yearKey].semester1 = sem.subjects.map((subj) => ({
+          subject: subj.subject_name,
+          credit: subj.credit,
+          absence: subj.attendance_count?.absent || 0,
+          score: subj.scores ?? "-",
         }));
-    }
+      } else if (sem.semester_number === 3) {
+        mappedData[yearKey].semester2 = sem.subjects.map((subj) => ({
+          subject: subj.subject_name,
+          credit: subj.credit,
+          absence: subj.attendance_count?.absent || 0,
+          score: subj.scores ?? "-",
+        }));
+      }
+    });
 
     academicData.value = mappedData;
     console.log("📌 academicData mapped:", academicData.value);
@@ -130,4 +135,3 @@ onMounted(async () => {
   }
 });
 </script>
- 

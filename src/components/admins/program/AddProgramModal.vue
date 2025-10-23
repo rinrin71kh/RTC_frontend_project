@@ -16,18 +16,26 @@
 
     <!-- Degree + Duration (Degree required) -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+      <!-- Degree Level -->
       <div class="flex flex-col gap-y-2 w-full min-w-0">
         <label class="text-[12px] pr-2">Degree Level <span class="text-red-600">*</span></label>
-        <select
-          v-model="degreeLevel"
-          class="border-black border rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-black"
-        >
-          <option value="">Select degree…</option>
-          <option v-for="opt in DEGREE_OPTIONS" :key="opt" :value="opt">{{ opt }}</option>
-        </select>
+        <div class="relative">
+          <select
+            v-model="degreeLevel"
+            class="border-black border rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-black
+                   appearance-none pr-9 w-full"
+          >
+            <option value="">Select degree…</option>
+            <option v-for="opt in DEGREE_OPTIONS" :key="opt" :value="opt">{{ opt }}</option>
+          </select>
+          <span class="pointer-events-none absolute inset-y-0 right-2 flex items-center" aria-hidden="true">
+            <ChevronDown class="w-4 h-4 text-gray-500" />
+          </span>
+        </div>
         <p v-if="degreeError" class="text-xs text-red-600 mt-1">{{ degreeError }}</p>
       </div>
 
+      <!-- Duration -->
       <div class="flex flex-col gap-y-2 w-full min-w-0">
         <label class="text-[12px] pr-2">Duration (years)</label>
         <input
@@ -44,16 +52,22 @@
     <div class="grid grid-cols-1 gap-2 items-start">
       <div class="flex flex-col gap-y-2 w-full min-w-0">
         <label class="text-[12px] pr-2">Department <span class="text-red-600">*</span></label>
-        <select
-          v-model="departmentId"
-          class="border-black border rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-black min-w-[16rem]"
-          :disabled="loadingDepartments"
-        >
-          <option value="">Select department…</option>
-          <option v-for="d in departments" :key="d.id" :value="String(d.id)">
-            {{ d.department_name }}
-          </option>
-        </select>
+        <div class="relative min-w-[16rem]">
+          <select
+            v-model="departmentId"
+            class="border-black border rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-black
+                   appearance-none pr-9 w-full disabled:bg-gray-100"
+            :disabled="loadingDepartments"
+          >
+            <option value="">Select department…</option>
+            <option v-for="d in departments" :key="d.id" :value="String(d.id)">
+              {{ d.department_name }}
+            </option>
+          </select>
+          <span class="pointer-events-none absolute inset-y-0 right-2 flex items-center" aria-hidden="true">
+            <ChevronDown class="w-4 h-4 text-gray-500" />
+          </span>
+        </div>
         <p v-if="deptError" class="text-xs text-red-600 mt-1">{{ deptError }}</p>
       </div>
 
@@ -106,7 +120,7 @@
         <div v-show="sem.expanded" class="px-5 pb-5 pt-0 space-y-6">
           <!-- Semester meta -->
           <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
-            <!-- Semester Number (auto-generated, read-only) -->
+            <!-- Semester Number (read-only) -->
             <div class="flex flex-col">
               <label class="text-xs text-gray-700 mb-1">Semester Number</label>
               <input
@@ -196,7 +210,7 @@
 import { ref, reactive, onMounted, h, defineComponent, watch } from 'vue'
 import api from '@/stores/apis/axios' // token-aware axios instance (adds Authorization)
 import { Input } from '@/components/ui/input'
-import { Plus, ChevronRight, Trash2 } from 'lucide-vue-next'
+import { Plus, ChevronRight, Trash2, ChevronDown } from 'lucide-vue-next'
 
 const DEGREE_OPTIONS = ['Bachelor', 'High Bachelor', 'Master', 'PhD']
 
@@ -224,21 +238,27 @@ const PickerTable = defineComponent({
             ...(props.rows.length
               ? props.rows.map((r, i) =>
                   h('tr', { class: 'border-t', key: i }, [
-                    // Subject select
+                    // Subject select (with ChevronDown)
                     h('td', { class: 'px-3 py-2' }, [
-                      h('select', {
-                        class: 'w-full border rounded px-2 py-2 bg-white focus:ring-2 focus:ring-black',
-                        value: r.subjectId || '',
-                        onChange: (e) => emit('subject-change', { index: i, value: e.target.value }),
-                      }, [
-                        h('option', { value: '' }, 'Select subject…'),
-                        ...props.subjects.map(s => h('option', { key: s.id, value: s.id }, s.nameWithCode || s.name))
-                      ]),
+                      h('div', { class: 'relative' }, [
+                        h('select', {
+                          class: 'w-full border rounded px-2 py-2 bg-white focus:ring-2 focus:ring-black ' +
+                                 'appearance-none pr-9',
+                          value: r.subjectId || '',
+                          onChange: (e) => emit('subject-change', { index: i, value: e.target.value }),
+                        }, [
+                          h('option', { value: '' }, 'Select subject…'),
+                          ...props.subjects.map(s => h('option', { key: s.id, value: s.id }, s.nameWithCode || s.name))
+                        ]),
+                        h('span', { class: 'pointer-events-none absolute inset-y-0 right-2 flex items-center', 'aria-hidden': 'true' }, [
+                          h(ChevronDown, { class: 'w-4 h-4 text-gray-500' })
+                        ])
+                      ])
                     ]),
                     // Credit + Hour (readonly)
                     h('td', { class: 'px-3 py-2' }, r.credit ?? ''),
                     h('td', { class: 'px-3 py-2' }, r.hour ?? ''),
-                    // Action (left-aligned by default)
+                    // Action
                     h('td', { class: 'px-3 py-2' }, [
                       h(
                         'button',
@@ -385,7 +405,7 @@ async function bulkAddSubjectsToSemester(semesterId, subjectIds) {
   })
 }
 
-// base_url: remove subjects from semester (bulk). Not used on create, but ready to call if needed.
+// base_url: remove subjects from semester (bulk)
 async function bulkRemoveSubjectsFromSemester(semesterId, subjectIds) {
   if (!semesterId || !Array.isArray(subjectIds) || subjectIds.length === 0) return
   await api.delete('/managements/remove_subject_from_semester', {
@@ -450,9 +470,6 @@ async function createProgram() {
         } catch (e) {
           console.error('⚠️ Bulk add subjects to semester failed:', e?.response?.data || e)
         }
-
-        // If you ever need to remove selected rows before submit, call:
-        // await bulkRemoveSubjectsFromSemester(createdSemId, [/* ids */])
       }
     }
 

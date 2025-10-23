@@ -18,7 +18,7 @@
         <div class="flex items-center gap-6 mb-8">
           <div class="w-32 h-32 rounded-full overflow-hidden flex-shrink-0">
             <img 
-              :src="profile.photo ? `https://ccunlms.com/api_smis_hospital/storage/${profile.photo}` : 'https://via.placeholder.com/150'"
+              :src="profile.photo ? `https://api.rtc-bb.camai.kh/storage/${profile.photo}` : 'https://via.placeholder.com/150'"
               alt="Profile picture" 
               class="w-full h-full object-cover"
             />
@@ -111,7 +111,7 @@ onMounted(async () => {
     profile.id = data.user.user_detail?.id_card || ''
     profile.program = data.user.user_detail?.program?.program_name || ''
     profile.grade = data.user.user_detail?.grade || ''
-    profile.department = data.user.user_detail?.department?.department_name || ''
+    profile.department = data.user.user_detail?.department?.department_name || '' 
     profile.promotion = data.promotion?.[0]?.name || ''
     profile.subDepartment = data.user.user_detail?.sub_department?.name || ''
   } catch (err) {

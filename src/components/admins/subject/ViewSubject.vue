@@ -57,7 +57,7 @@
                 />
               </div>
 
-              <!-- Department -->
+              <!-- Department (display-only with chevron) -->
               <div class="flex flex-col gap-1">
                 <label class="text-sm">Department</label>
                 <div class="w-full rounded-lg border px-3 py-2.5 bg-gray-50 text-gray-700 flex items-center justify-between">
@@ -66,7 +66,7 @@
                 </div>
               </div>
 
-              <!-- Program -->
+              <!-- Program (display-only with chevron) -->
               <div class="flex flex-col gap-1">
                 <label class="text-sm">Program</label>
                 <div class="w-full rounded-lg border px-3 py-2.5 bg-gray-50 text-gray-700 flex items-center justify-between">
@@ -153,19 +153,25 @@
             <!-- Assign new teacher -->
             <div class="flex flex-col md:flex-row gap-2 md:items-center">
               <div class="flex-1">
-                <select
-                  v-model="selectedStaffId"
-                  class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white"
-                >
-                  <option value="" disabled>Select teacher to assign</option>
-                  <option
-                    v-for="u in availableStaffOptions"
-                    :key="u.id"
-                    :value="u.id"
+                <div class="relative">
+                  <select
+                    v-model="selectedStaffId"
+                    class="w-full rounded-lg border px-3 py-2.5 outline-none bg-white
+                           appearance-none pr-10"
                   >
-                    {{ u.name }} — {{ u.email }}
-                  </option>
-                </select>
+                    <option value="" disabled>Select teacher to assign</option>
+                    <option
+                      v-for="u in availableStaffOptions"
+                      :key="u.id"
+                      :value="u.id"
+                    >
+                      {{ u.name }} — {{ u.email }}
+                    </option>
+                  </select>
+                  <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center" aria-hidden="true">
+                    <ChevronDown class="w-4 h-4 text-gray-500" />
+                  </span>
+                </div>
               </div>
               <button
                 class="rounded-md bg-[#235AA6] hover:bg-[#1e4a94] text-white px-4 py-2.5 disabled:opacity-60"
@@ -284,7 +290,7 @@ async function fetchDepartments () {
 async function fetchPrograms () {
   try {
     const { data } = await api.get('/managements/get_all_program')
-  const list = Array.isArray(data?.programs) ? data.programs : []
+    const list = Array.isArray(data?.programs) ? data.programs : []
     programs.value = list.map(p => ({ id: p.id, name: p.program_name }))
     programMap.value = new Map(programs.value.map(p => [String(p.id), p]))
   } catch (e) {
@@ -379,8 +385,6 @@ const removingIds = ref(new Set())
 function isRemoving(id) { return removingIds.value.has(String(id)) }
 
 function handleUnassign(t) {
-  // If you still want a confirm, uncomment:
-  // if (!confirm(`Unassign “${t.name}” from this subject?`)) return
   unassignTeacher(t.id)
 }
 
@@ -393,10 +397,8 @@ async function unassignTeacher(userId) {
       data: { user_id: Number(userId), subject_id: Number(view.value.id) }
     })
 
-    // Update list locally
     teachers.value = teachers.value.filter(t => String(t.id) !== String(userId))
 
-    // If API returns updated subject, merge to keep info fresh
     if (data?.subject) {
       const merged = normalize({ ...view.value, ...data.subject })
       view.value = merged

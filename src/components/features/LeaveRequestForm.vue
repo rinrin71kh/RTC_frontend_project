@@ -75,7 +75,7 @@
             <input
               v-model="form.endDate"
               type="date"
-              class="border p-2 rounded-[10px] w-full bg-white"
+              class="border p-2 rounded-[10px] w-full bg-white" 
               @change="updateTotalDays"
               required
             />

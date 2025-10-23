@@ -9,7 +9,9 @@
         <!-- Header -->
         <div class="px-6 py-4 border-b flex items-center justify-between">
           <h3 class="text-xl font-semibold text-gray-900">Add Department</h3>
-          <button class="p-2 rounded-full hover:bg-gray-100" @click="onClose" :disabled="saving" aria-label="Close">✕</button>
+          <button class="p-2 rounded-full hover:bg-gray-100 disabled:opacity-60" @click="onClose" :disabled="saving" aria-label="Close">
+            <X class="w-5 h-5" />
+          </button>
         </div>
 
         <!-- Body -->
@@ -22,16 +24,6 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <!-- <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Department Code</label>
-                <input
-                  v-model="form.code"
-                  type="text"
-                  placeholder="Enter Department Code"
-                  class="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div> -->
-
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">
                   Department Name <span class="text-red-500">*</span>
@@ -46,19 +38,24 @@
                 <p v-if="errors.department_name" class="text-xs text-red-600 mt-1">{{ errors.department_name }}</p>
               </div>
 
-              <!-- Head of Department (dropdown) -->
+              <!-- Head of Department (dropdown with ChevronDown) -->
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Head of Department</label>
-                <select
-                  v-model="hodUserId"
-                  class="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">Not Assigned</option>
-                  <option v-for="h in hodOptions" :key="h.value" :value="h.value">
-                    {{ h.label }}
-                  </option>
-                </select>
-                <!-- <p class="text-xs text-gray-500 mt-1">Optional. Sends <code>user_id</code> to the assign endpoint.</p> -->
+                <div class="relative">
+                  <select
+                    v-model="hodUserId"
+                    class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white
+                           appearance-none pr-10"
+                  >
+                    <option value="">Not Assigned</option>
+                    <option v-for="h in hodOptions" :key="h.value" :value="h.value">
+                      {{ h.label }}
+                    </option>
+                  </select>
+                  <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center" aria-hidden="true">
+                    <ChevronDown class="w-4 h-4 text-gray-500" />
+                  </span>
+                </div>
               </div>
 
               <div class="md:col-span-2">
@@ -115,11 +112,13 @@
 
                   <button
                     type="button"
-                    class="self-start p-2 rounded-lg border hover:bg-gray-50"
+                    class="self-start p-2 rounded-lg border hover:bg-gray-50 disabled:opacity-60"
                     @click="removeSubDep(i)"
                     aria-label="Remove"
                     :disabled="saving"
-                  >✕</button>
+                  >
+                    <X class="w-4 h-4" />
+                  </button>
                 </div>
               </div>
             </div>
@@ -137,9 +136,11 @@
     </div>
   </transition>
 </template>
+
 <script setup>
 import { ref, reactive, watch, onMounted, onBeforeUnmount } from 'vue'
-import api from '@/stores/apis/axios'   // ✅ token-aware axios instance
+import api from '@/stores/apis/axios'
+import { ChevronDown, X } from 'lucide-vue-next'  // ⟵ added icons
 
 /* Props / Emits */
 const props = defineProps({ modelValue: { type: Boolean, default: false } })
@@ -157,10 +158,7 @@ async function fetchHods() {
   try {
     const { data } = await api.get('/users/get_all_head')
     const list = Array.isArray(data?.users) ? data.users : []
-    hodOptions.value = list.map(u => ({
-      value: String(u.id),
-      label: u.name || `User ${u.id}`,
-    }))
+    hodOptions.value = list.map(u => ({ value: String(u.id), label: u.name || `User ${u.id}` }))
   } catch (e) {
     console.error('[AddDepartmentModal] fetchHods error:', e)
     hodOptions.value = []
@@ -196,21 +194,14 @@ function onKey(e){ if (e.key === 'Escape') onClose() }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
-/* ---- Save pipeline ----
-   1) POST  /managements/add_new_department
-      { department_name, description }
-   2) POST  /managements/assign_head/:deptId   (if hodUserId provided) { user_id }
-   3) POST  /managements/create_sub_department (for each sd) { name, department_id, description }
-*/
+/* ---- Save pipeline ---- */
 async function save() {
-  // Validate
   errors.department_name = form.department_name ? '' : 'Department name is required'
   let subErr = false
   subDeps.value.forEach(sd => { sd._errName = !sd.name?.trim(); subErr ||= sd._errName })
   if (errors.department_name || subErr) return
 
   saving.value = true
-  let createdDeptId = null
   const warnings = []
 
   try {
@@ -219,15 +210,13 @@ async function save() {
       department_name: form.department_name,
       description: form.description || '',
     })
-    createdDeptId = createRes?.Department?.id ?? createRes?.department?.id ?? createRes?.id
+    const createdDeptId = createRes?.Department?.id ?? createRes?.department?.id ?? createRes?.id
     if (!createdDeptId) throw new Error('Create department: missing ID in response')
 
     // 2) Assign head (optional)
     if (hodUserId.value) {
       try {
-        await api.post(`/managements/assign_head/${createdDeptId}`, {
-          user_id: Number(hodUserId.value)
-        })
+        await api.post(`/managements/assign_head/${createdDeptId}`, { user_id: Number(hodUserId.value) })
       } catch (e) {
         warnings.push(`Assign head: ${e?.response?.data?.message || e?.message || 'failed'}`)
       }
@@ -262,7 +251,6 @@ async function save() {
   }
 }
 </script>
-
 
 <style scoped>
 .fade-enter-active, .fade-leave-active { transition: opacity .2s; }
