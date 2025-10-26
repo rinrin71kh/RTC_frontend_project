@@ -63,9 +63,14 @@
             v-model="email"
             :placeholder="t('enter_email')"
             :disabled="authStore.isLoading"
-            class="w-full p-4 border border-gray-300 rounded-2xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-400 disabled:opacity-50"
-            required
+            :class="[
+              'w-full p-4 border rounded-2xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-400 disabled:opacity-50',
+              emailError ? 'border-red-500 focus:ring-red-500' : 'border-gray-300'
+            ]"
+            @blur="validateEmail"
+            @input="emailError = ''"
           />
+          <p v-if="emailError" class="text-red-500 text-sm mt-1">{{ emailError }}</p>
         </div>
 
         <!-- Password Field -->
@@ -83,8 +88,12 @@
               v-model="password"
               :placeholder="t('enter_password')"
               :disabled="authStore.isLoading"
-              class="w-full p-4 pr-12 border border-gray-300 rounded-2xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-400 disabled:opacity-50"
-              required
+              :class="[
+                'w-full p-4 pr-12 border rounded-2xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-400 disabled:opacity-50',
+                passwordError ? 'border-red-500 focus:ring-red-500' : 'border-gray-300'
+              ]"
+              @blur="validatePassword"
+              @input="passwordError = ''"
             />
             <button
               type="button"
@@ -95,6 +104,7 @@
               <EyeOff v-else class="w-5 h-5" />
             </button>
           </div>
+          <p v-if="passwordError" class="text-red-500 text-sm mt-1">{{ passwordError }}</p>
         </div>
 
         <!-- Remember Me & Forgot Password -->
@@ -198,10 +208,51 @@ const password = ref("");
 const rememberMe = ref(false);
 const showPassword = ref(false);
 const loginError = ref("");
+const emailError = ref("");
+const passwordError = ref("");
+
+// Validation functions
+const validateEmail = () => {
+  emailError.value = "";
+  if (!email.value.trim()) {
+    emailError.value = "Email is required";
+    return false;
+  }
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email.value)) {
+    emailError.value = "Please enter a valid email address";
+    return false;
+  }
+  return true;
+};
+
+const validatePassword = () => {
+  passwordError.value = "";
+  if (!password.value.trim()) {
+    passwordError.value = "Password is required";
+    return false;
+  }
+  if (password.value.length < 6) {
+    passwordError.value = "Password must be at least 6 characters";
+    return false;
+  }
+  return true;
+};
 
 const handleSubmit = async () => {
   try {
+    // Clear previous errors
     loginError.value = "";
+    emailError.value = "";
+    passwordError.value = "";
+    
+    // Validate fields
+    const isEmailValid = validateEmail();
+    const isPasswordValid = validatePassword();
+    
+    if (!isEmailValid || !isPasswordValid) {
+      return; // Stop submission if validation fails
+    }
     
     console.log('🔄 Starting login process for:', email.value);
 

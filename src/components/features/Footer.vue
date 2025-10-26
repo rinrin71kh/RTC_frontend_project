@@ -1,7 +1,7 @@
 <template>
   <footer class="flex flex-col lg:flex-row items-start lg:items-end bg-[#E3E3E3] py-4 sm:py-6 lg:py-8 px-3 sm:px-6 md:px-8 lg:px-12 xl:px-16 gap-4 sm:gap-6 lg:gap-8 justify-between">
     <!-- Contact Form Section -->
-    <div class="w-full lg:w-fit px-0 sm:px-2 md:px-4 lg:px-6">
+    <div class="w-full xl-w-fit px-0 sm:px-2 md:px-4 lg:px-6">
       <div>
         <div class="flex flex-col gap-1 sm:gap-2 mb-4 sm:mb-6">
           <h1
@@ -87,7 +87,7 @@
     </div>
 
     <!-- Copyright Section -->
-    <div class="text-center lg:text-right w-full lg:w-auto mt-4 sm:mt-6 lg:mt-0">
+    <div class="text-center xl:text-right w-full mt-4 sm:mt-6 lg:mt-0">
       <p class="text-xs sm:text-sm md:text-base text-gray-600 leading-relaxed">
         Copyright © 2025 RTC | Battambang. All rights reserved.
       </p>
