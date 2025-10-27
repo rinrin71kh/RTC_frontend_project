@@ -100,7 +100,7 @@
       </div>
     </div>
 
-    <!-- Pagination (identical spacing & API to Program page) -->
+    <!-- Pagination -->
     <div class="px-3 sm:px-5">
       <Pagination
         class="mx-auto"
@@ -158,6 +158,7 @@
 import { ref, computed, watch, watchEffect, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '@/stores/apis/axios'
+import { showNotification } from '@/lib/notifications.js'
 import { Plus, Download, Search, Eye, Trash2 } from 'lucide-vue-next'
 import Pagination from '@/components/features/Pagination.vue'
 import AddDepartmentModal from '@/components/admins/department/AddDepartmentModal.vue'
@@ -224,9 +225,14 @@ async function loadAll() {
     const { data } = await api.get('/managements/get_all_department')
     const arr = Array.isArray(data?.all_department) ? data.all_department : []
     raw.value = arr.map(toRow)
-    if (!raw.value.length) error.value = 'No departments found.'
+    if (!raw.value.length) {
+      error.value = 'No departments found.'
+      showNotification('No departments found.', 'warning')
+    }
   } catch (e) {
-    error.value = e?.response?.data?.message || e?.message || 'Load failed'
+    const msg = e?.response?.data?.message || e?.message || 'Load failed'
+    error.value = msg
+    showNotification(msg, 'error')
     raw.value = []
   } finally { loading.value = false }
 }
@@ -238,9 +244,15 @@ async function loadSearch(q) {
     const { data } = await api.get('/managements/search_department', { params: { search: q } })
     const arr = Array.isArray(data?.departments?.data) ? data.departments.data : []
     raw.value = arr.map(toRow)
-    if (!raw.value.length) error.value = `No results for "${q}".`
+    if (!raw.value.length) {
+      const msg = `No results for "${q}".`
+      error.value = msg
+      showNotification(msg, 'info')
+    }
   } catch (e) {
-    error.value = e?.response?.data?.message || e?.message || 'Search failed'
+    const msg = e?.response?.data?.message || e?.message || 'Search failed'
+    error.value = msg
+    showNotification(msg, 'error')
     raw.value = []
   } finally { loading.value = false }
 }
@@ -273,17 +285,19 @@ watch(() => raw.value.length, () => {
 })
 watch(pageSize, () => { page.value = 1 })
 
-/* Create — Option A: refresh list after modal saves */
+/* Create */
 function onAdd(){ showAdd.value = true }
 async function handleDeptSaved () {
   showAdd.value = false
-  await loadAll()     // refresh list from server
-  page.value = 1      // keep UX consistent
+  await loadAll()
+  page.value = 1
+  showNotification('Department created successfully!', 'success')
 }
 
-/* If your View modal also edits & emits "saved", refresh similarly */
+/* If your View modal edits & emits "saved" */
 async function handleViewSaved () {
   await loadAll()
+  showNotification('Department updated successfully!', 'success')
 }
 
 /* Delete */
@@ -299,8 +313,11 @@ async function confirmDelete() {
     await api.delete(`/managements/delete_department/${d.id}`)
     raw.value = raw.value.filter(row => row.id !== d.id)
     closeDeleteDialog()
+    showNotification('Department deleted successfully!', 'success')
   } catch (e) {
-    error.value = `Delete failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`
+    const msg = `Delete failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`
+    error.value = msg
+    showNotification(msg, 'error')
   } finally { deletingId.value = null }
 }
 
@@ -309,7 +326,10 @@ function onExport() {
   try {
     exporting.value = true
     const rows = pagedRows.value
-    if (!rows.length) { alert('Nothing to export.'); return }
+    if (!rows.length) {
+      showNotification('Nothing to export.', 'warning')
+      return
+    }
     const headers = ['Department ID','Code','Department','Description','Program','Head of Department','Status']
     const csvRows = [headers]
     for (const r of rows) {
@@ -335,6 +355,7 @@ function onExport() {
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
+    showNotification(`Exported ${rows.length} department${rows.length>1?'s':''}.`, 'success')
   } finally { exporting.value = false }
 }
 function sanitizeCSV(v){ return v == null ? '' : String(v) }

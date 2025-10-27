@@ -213,6 +213,15 @@ import {
   AlertDialogFooter, AlertDialogHeader,
   AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+import { showNotification } from '@/lib/notifications.js'
+
+/* ---------- robust base URL + helpers (prod safe) ---------- */
+const FALLBACK_BASE = 'https://api.rtc-bb.camai.kh/api'
+const RESOLVED_BASE =
+  (api?.defaults?.baseURL && String(api.defaults.baseURL).replace(/\/+$/, '')) ||
+  (import.meta?.env?.VITE_API_BASE_URL && String(import.meta.env.VITE_API_BASE_URL).replace(/\/+$/, '')) ||
+  FALLBACK_BASE
+const buildURL = (path) => `${RESOLVED_BASE}/${String(path || '').replace(/^\/+/, '')}`
 
 /* ---------- state ---------- */
 const loading = ref(false)
@@ -439,23 +448,46 @@ async function fetchSubjects (p = 1) {
   } finally { loading.value = false }
 }
 
-/* ✅ AlertDialog-backed delete (DELETE call preserved) */
+/* ✅ AlertDialog-backed delete with fallbacks + snackbars */
 async function confirmDelete () {
   const row = subjectToDelete.value
-  console.log('[Subject] delete confirmed for id=', row?.id)
   if (!row || !row.id) return
-  deletingId.value = row.id
-  try {
-    await api.delete(`/managements/remove_subject/${row.id}`)
-    subjects.value = subjects.value.filter(r => Number(r.id) !== Number(row.id))
-    if (subjects.value.length === 0 && page.value > 1) page.value = page.value - 1
-    await fetchSubjects(page.value)
-  } catch (e) {
-    alert(e?.response?.data?.message || e?.message || 'Failed to delete subject')
-  } finally {
-    deletingId.value = null
-    subjectToDelete.value = null
+  const id = row.id
+  deletingId.value = id
+
+  // try multiple endpoints (relative, absolute, alt)
+  const endpoints = [
+    `/managements/remove_subject/${id}`,
+    buildURL(`/managements/remove_subject/${id}`),
+    `/managements/delete_subject/${id}`,
+    buildURL(`/managements/delete_subject/${id}`),
+  ]
+
+  let lastErr = null
+  for (const url of endpoints) {
+    try {
+      await api.delete(url, { withCredentials: true })
+      subjects.value = subjects.value.filter(r => Number(r.id) !== Number(id))
+      if (subjects.value.length === 0 && page.value > 1) page.value = page.value - 1
+      await fetchSubjects(page.value)
+      showNotification('Subject deleted successfully!', 'success')
+      deletingId.value = null
+      subjectToDelete.value = null
+      return
+    } catch (e) {
+      lastErr = e
+      // continue to next candidate
+    }
   }
+
+  const msg =
+    lastErr?.response?.data?.message ||
+    lastErr?.response?.data?.error ||
+    lastErr?.message ||
+    'Failed to delete subject'
+  showNotification(msg, 'error')
+  deletingId.value = null
+  subjectToDelete.value = null
 }
 
 /* export */
@@ -476,7 +508,7 @@ async function exportData () {
     a.click()
     window.URL.revokeObjectURL(dl)
   } catch {
-    alert('Export is not available yet on the server.')
+    showNotification('Export is not available yet on the server.', 'error')
   } finally { exporting.value = false }
 }
 
