@@ -60,7 +60,7 @@
                   />
                   <div
                     v-if="showCreditSuggest && creditSuggestions.length"
-                    class="absolute z-20 mt-1 w-full rounded-lg border bg-white shadow"
+                    class="absolute left-0 right-0 top-full mt-1 z-20 w-full rounded-lg border bg-white shadow max-h-60 overflow-auto"
                   >
                     <button
                       v-for="opt in creditSuggestions"
@@ -173,6 +173,7 @@
 <script setup>
 import { ref, watch, computed, onMounted } from 'vue'
 import api from '@/stores/apis/axios'
+import { showNotification } from '@/lib/notifications.js'
 import { X, Info, ChevronDown } from 'lucide-vue-next'
 
 /* Props & emits */
@@ -305,7 +306,7 @@ function validate () {
 }
 
 async function submit () {
-  if (!validate()) return
+  if (!validate()) { showNotification('Please fix validation errors.', 'error'); return }
   submitting.value = true
   errors.value = { ...errors.value, submit: '' }
   try {
@@ -333,8 +334,8 @@ async function submit () {
       department_id: payload.department_id,
     }
 
-    /* Emit update then close; parent will refresh list */
     emit('updated', updated)
+    showNotification('Subject updated successfully!', 'success')
     emit('update:modelValue', false)
     emit('close')
   } catch (err) {
@@ -344,7 +345,9 @@ async function submit () {
         Object.entries(res.errors).map(([k, v]) => [k, Array.isArray(v) ? v.join(', ') : String(v)])
       )
     }
-    errors.value.submit = res?.message || err?.message || 'Update subject failed'
+    const msg = res?.message || err?.message || 'Update subject failed'
+    errors.value.submit = msg
+    showNotification(msg, 'error')
   } finally {
     submitting.value = false
   }
