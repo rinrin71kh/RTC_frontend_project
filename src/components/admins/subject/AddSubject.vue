@@ -66,7 +66,10 @@
                     placeholder="e.g., 1 or 1.5"
                     class="rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <div v-if="showCreditSuggest && creditSuggestions.length" class="absolute z-20 mt-1 w-full rounded-lg border bg-white shadow">
+                  <div
+                      v-if="showCreditSuggest && creditSuggestions.length"
+                      class="absolute left-0 right-0 top-full mt-1 z-20 w-full rounded-lg border bg-white shadow max-h-60 overflow-auto"
+                    >
                     <button
                       v-for="opt in creditSuggestions"
                       :key="'cr-'+opt"
