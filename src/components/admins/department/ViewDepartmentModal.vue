@@ -1,4 +1,4 @@
-<!-- ViewDepartmentModal.vue (drop-in, filtered HODs) -->
+<!-- ViewDepartmentModal.vue -->
 <template>
   <transition name="fade">
     <div v-if="modelValue" class="fixed inset-0 z-[9999] flex items-center justify-center">
@@ -41,7 +41,6 @@
                 <div>
                   <div class="text-xs text-gray-500">Head of Department</div>
                   <div v-if="!editMode" class="text-sm font-medium text-gray-900">{{ hodResolved }}</div>
-                  <!-- ✅ use filteredHods and v-model.number -->
                   <select
                     v-else
                     v-model.number="form.hodUserId"
@@ -112,7 +111,13 @@
                         <button class="inline-flex items-center justify-center rounded-md border border-blue-200 text-blue-600 hover:bg-blue-50 px-2.5 py-1.5" title="Edit" @click="openEditSubDept(row)">
                           <Pencil class="size-4" />
                         </button>
-                        <button type="button" class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5" title="Delete" @click="askDelete(row)">
+                        <button
+                          type="button"
+                          class="inline-flex items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 px-2.5 py-1.5"
+                          title="Delete"
+                          @click="askDelete(row)"
+                          :disabled="deleting && String(confirmRow?.id) === String(row.id)"
+                        >
                           <Trash2 class="size-4" />
                         </button>
                       </div>
@@ -196,15 +201,15 @@ const editMode = ref(false)
 const savingDept = ref(false)
 const errors = reactive({ name: '' })
 
-/* Detail loaded from backend */
-const detail = ref(null) // normalized from get_department_detail
+/* Detail from backend */
+const detail = ref(null)
 const dept = computed(() => detail.value ?? props.department ?? null)
 
-/* Original snapshot for change detection */
+/* Snapshots */
 const original = reactive({ name:'', description:'', hodUserId:'' })
 
-/* RAW HOD list (from API), plus filtered computed list */
-const rawHeads = ref([]) // [{id, name, head_department|null}, ...]
+/* HODs */
+const rawHeads = ref([])
 const filteredHods = computed(() => {
   const d = dept.value
   const depId = d?.id != null ? String(d.id) : ''
@@ -228,7 +233,6 @@ const filteredHods = computed(() => {
       })
     }
   }
-  // dedupe & sort (current first)
   const seen = new Set()
   const uniq = out.filter(o => (seen.has(o.value) ? false : (seen.add(o.value), true)))
   uniq.sort((a, b) => {
@@ -241,10 +245,10 @@ const filteredHods = computed(() => {
   return uniq
 })
 
-/* Sub-departments list */
+/* Sub-departments */
 const subDepts = ref([])
 
-/* Query-driven sub modal state */
+/* Sub modal (via query) */
 const subMode = computed({
   get: () => route.query.sub ?? null,
   set: (v) => {
@@ -271,7 +275,7 @@ function openCreateSubDept(){ router.replace({ query: { ...route.query, sub: 'cr
 function openEditSubDept(row){ router.replace({ query: { ...route.query, sub: 'edit', subId: row.id } }) }
 function openViewSubDept(row){ router.replace({ query: { ...route.query, sub: 'view', subId: row.id } }) }
 
-/* Delete dialog via query */
+/* Delete dialog state (via query) */
 const confirming = computed({
   get: () => !!route.query.confirmId,
   set: (v) => {
@@ -286,7 +290,38 @@ const confirmRow = computed(() => {
   return subDepts.value.find(s => String(s.id) === String(id)) || null
 })
 const deleting = ref(false)
-function askDelete(row){ router.replace({ query: { ...route.query, confirmId: row.id } }) }
+function askDelete(row){
+  console.log('[SubDept] askDelete', row?.id)
+  router.replace({ query: { ...route.query, confirmId: row.id } })
+}
+
+/* 🔥 Actual delete implementation (fixed endpoint) */
+async function doDelete(){
+  const row = confirmRow.value
+  if (!row?.id) return
+  console.log('[SubDept] doDelete -> id:', row.id)
+
+  deleting.value = true
+  try {
+    await api.delete(`/managements/delete_sub_department/${row.id}`)
+    console.log('[SubDept] deleted OK:', row.id)
+
+    // Optimistic remove
+    subDepts.value = subDepts.value.filter(s => String(s.id) !== String(row.id))
+
+    // Close dialog
+    confirming.value = false
+
+    // Final sync (optional but safer)
+    await refreshSubDepts()
+  } catch (e) {
+    console.error('[SubDept] delete failed:', e)
+    alert(e?.response?.data?.message || e?.message || 'Failed to delete sub-department')
+    confirming.value = false
+  } finally {
+    deleting.value = false
+  }
+}
 
 /* Labels */
 const hodResolved = computed(() => {
@@ -301,7 +336,6 @@ function onClose(){ emit('update:modelValue', false) }
 function enableEdit(){
   editMode.value = true
   copyIntoForm(dept.value)
-  // load and filter heads specifically for this dept
   loadHeads()
   errors.name = ''
 }
@@ -335,7 +369,7 @@ function copyIntoForm(d){
   original.hodUserId   = form.hodUserId
 }
 
-/* Save with change detection + emit updated row to listing */
+/* Save department (unchanged from your working logic) */
 async function saveDepartment(){
   if (!form.id) return
   errors.name = form.name ? '' : 'Name is required'
@@ -390,7 +424,6 @@ async function saveDepartment(){
   }
 }
 
-/* Build a stable payload for the listing to patch row */
 function buildEmitPayload(d, hodOptions, selectedHodId) {
   if (!d) return null
   const fallbackLabel = (() => {
@@ -412,7 +445,7 @@ function buildEmitPayload(d, hodOptions, selectedHodId) {
   }
 }
 
-/* ---- Data loading ---- */
+/* Data loading */
 function normalizeDetail(apiRow) {
   return {
     id: apiRow?.id ?? null,
@@ -459,7 +492,6 @@ async function refreshSubDepts(){ await fetchDepartmentDetail(dept.value?.id) }
 watch(() => props.modelValue, async (open) => {
   if (open) {
     await fetchDepartmentDetail(props.department?.id ?? route.params.deptId)
-    // pre-load heads for read-only label; editing loads again in enableEdit
     await loadHeads()
   } else {
     editMode.value = false

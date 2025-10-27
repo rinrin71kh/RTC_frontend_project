@@ -1,4 +1,3 @@
-<!-- /src/components/admins/subject/EditSubject.vue -->
 <template>
   <Teleport to="body">
     <transition name="fade">
@@ -76,15 +75,14 @@
                   <p v-if="errors.credit" class="text-xs text-red-600">{{ errors.credit }}</p>
                 </div>
 
-                <!-- Program (dropdown with ChevronDown) -->
+                <!-- Program -->
                 <div class="flex flex-col gap-1">
                   <label class="text-sm">Program</label>
                   <div class="relative">
                     <select
                       v-model.number="form.program_id"
                       @change="onProgramChange"
-                      class="w-full rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500 bg-white
-                             appearance-none pr-10"
+                      class="w-full rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500 bg-white appearance-none pr-10"
                     >
                       <option :value="''" disabled>Select Program</option>
                       <option v-for="p in programs" :key="p.id" :value="p.id">
@@ -98,7 +96,7 @@
                   <p v-if="errors.program_id" class="text-xs text-red-600">Program is required</p>
                 </div>
 
-                <!-- Department (auto from program; read-only) -->
+                <!-- Department (auto) -->
                 <div class="flex flex-col gap-1">
                   <label class="text-sm">Department (auto)</label>
                   <input
@@ -175,7 +173,7 @@
 <script setup>
 import { ref, watch, computed, onMounted } from 'vue'
 import api from '@/stores/apis/axios'
-import { X, Info, ChevronDown } from 'lucide-vue-next' // ⟵ added ChevronDown
+import { X, Info, ChevronDown } from 'lucide-vue-next'
 
 /* Props & emits */
 const props = defineProps({
@@ -306,14 +304,6 @@ function validate () {
   return Object.keys(e).length === 0
 }
 
-const currentUserId = ref(null)
-async function fetchMeMaybe () {
-  try {
-    const { data } = await api.get('/auth/get_detail_user')
-    currentUserId.value = data?.id ?? data?.user?.id ?? null
-  } catch { /* optional */ }
-}
-
 async function submit () {
   if (!validate()) return
   submitting.value = true
@@ -343,12 +333,11 @@ async function submit () {
       department_id: payload.department_id,
     }
 
+    /* Emit update then close; parent will refresh list */
     emit('updated', updated)
     emit('update:modelValue', false)
     emit('close')
-    close()
   } catch (err) {
-    console.error('Update subject failed', err)
     const res = err?.response?.data
     if (res?.errors && typeof res.errors === 'object') {
       errors.value = Object.fromEntries(
@@ -380,8 +369,7 @@ async function fetchDeps () {
       name: String(p.program_name),
       department_id: Number(p.department_id),
     }))
-  } catch (e) {
-    console.error('Failed to load departments/programs', e)
+  } catch {
     departments.value = []
     deptMap.value = new Map()
     programs.value = []
@@ -396,7 +384,6 @@ async function fetchDeps () {
 
 onMounted(() => {
   fetchDeps()
-  fetchMeMaybe()
 })
 </script>
 
