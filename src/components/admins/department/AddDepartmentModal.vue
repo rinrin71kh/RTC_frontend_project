@@ -1,3 +1,4 @@
+<!-- /src/components/admins/department/AddDepartmentModal.vue -->
 <template>
   <transition name="fade">
     <div v-if="modelValue" class="fixed inset-0 z-50 flex items-center justify-center">
@@ -38,14 +39,13 @@
                 <p v-if="errors.department_name" class="text-xs text-red-600 mt-1">{{ errors.department_name }}</p>
               </div>
 
-              <!-- Head of Department (dropdown with ChevronDown) -->
+              <!-- Head of Department -->
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Head of Department</label>
                 <div class="relative">
                   <select
                     v-model="hodUserId"
-                    class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white
-                           appearance-none pr-10"
+                    class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white appearance-none pr-10"
                   >
                     <option value="">Not Assigned</option>
                     <option v-for="h in hodOptions" :key="h.value" :value="h.value">
@@ -70,7 +70,7 @@
             </div>
           </div>
 
-          <!-- Sub-departments (section card) -->
+          <!-- Sub-departments -->
           <div class="border rounded-xl">
             <div class="flex items-center justify-between px-4 py-3 border-b bg-gray-50">
               <div class="flex items-center gap-2">
@@ -140,17 +140,18 @@
 <script setup>
 import { ref, reactive, watch, onMounted, onBeforeUnmount } from 'vue'
 import api from '@/stores/apis/axios'
-import { ChevronDown, X } from 'lucide-vue-next'  // ⟵ added icons
+import { showNotification } from '@/lib/notifications.js'
+import { ChevronDown, X } from 'lucide-vue-next'
 
 /* Props / Emits */
 const props = defineProps({ modelValue: { type: Boolean, default: false } })
-const emit = defineEmits(['update:modelValue', 'saved'])
+const emit = defineEmits(['update:modelValue', 'saved', 'error'])
 
 /* ---------------- State ---------------- */
 const saving = ref(false)
 const errors = reactive({ department_name: '' })
 
-/* -------- HOD options from /users/get_all_head (value is user_id) -------- */
+/* -------- HOD options -------- */
 const hodOptions = ref([])  // [{ value, label }]
 const hodUserId  = ref('')
 
@@ -199,7 +200,11 @@ async function save() {
   errors.department_name = form.department_name ? '' : 'Department name is required'
   let subErr = false
   subDeps.value.forEach(sd => { sd._errName = !sd.name?.trim(); subErr ||= sd._errName })
-  if (errors.department_name || subErr) return
+  if (errors.department_name || subErr) {
+    if (errors.department_name) showNotification(errors.department_name, 'warning')
+    else showNotification('Please fix validation errors before saving.', 'warning')
+    return
+  }
 
   saving.value = true
   const warnings = []
@@ -241,11 +246,28 @@ async function save() {
       })
     }
 
-    if (warnings.length) alert(`Saved with warnings:\n- ${warnings.join('\n- ')}`)
+    if (warnings.length) showNotification(`Saved with warnings:\n- ${warnings.join('\n- ')}`, 'warning')
+
+    showNotification('Department created successfully!', 'success')
     emit('saved')
     emit('update:modelValue', false)
+    resetForm()
   } catch (e) {
-    alert(`Create failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`)
+    // Extract best message
+    const res = e?.response?.data
+    const nameTaken =
+      res?.errors?.department_name?.[0] ||
+      (typeof res?.message === 'string' && /already|taken|exists/i.test(res.message) ? res.message : null)
+
+    if (nameTaken) {
+      errors.department_name = nameTaken
+      showNotification(nameTaken, 'error')
+      emit('error', nameTaken)
+    } else {
+      const msg = res?.message || e?.message || 'Create failed'
+      showNotification(msg, 'error')
+      emit('error', msg)
+    }
   } finally {
     saving.value = false
   }

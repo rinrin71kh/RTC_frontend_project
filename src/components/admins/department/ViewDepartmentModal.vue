@@ -150,7 +150,7 @@
         :mode="subModalMode"
         :department="dept"
         :sub-department="activeSubDept"
-        @saved="refreshSubDepts"
+        @saved="handleSubDeptSaved"
       />
 
       <!-- Delete Alert -->
@@ -179,9 +179,10 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '@/stores/apis/axios'
+import { showNotification } from '@/lib/notifications.js'
 import CreateSubDepartmentModal from './CreateSubDepartmentModal.vue'
 import { Eye, Pencil, Trash2 } from 'lucide-vue-next'
 
@@ -291,33 +292,51 @@ const confirmRow = computed(() => {
 })
 const deleting = ref(false)
 function askDelete(row){
-  console.log('[SubDept] askDelete', row?.id)
   router.replace({ query: { ...route.query, confirmId: row.id } })
 }
 
-/* 🔥 Actual delete implementation (fixed endpoint) */
+/* 🔥 Delete with fallbacks + snackbars (subject-style) */
 async function doDelete(){
   const row = confirmRow.value
   if (!row?.id) return
-  console.log('[SubDept] doDelete -> id:', row.id)
-
   deleting.value = true
+
+  // optimistic update
+  const prev = subDepts.value.slice()
+  subDepts.value = subDepts.value.filter(s => String(s.id) !== String(row.id))
+
   try {
+    // primary
     await api.delete(`/managements/delete_sub_department/${row.id}`)
-    console.log('[SubDept] deleted OK:', row.id)
-
-    // Optimistic remove
-    subDepts.value = subDepts.value.filter(s => String(s.id) !== String(row.id))
-
-    // Close dialog
+    showNotification('Sub-department deleted.', 'success')
     confirming.value = false
-
-    // Final sync (optional but safer)
+    // final sync
     await refreshSubDepts()
-  } catch (e) {
-    console.error('[SubDept] delete failed:', e)
-    alert(e?.response?.data?.message || e?.message || 'Failed to delete sub-department')
-    confirming.value = false
+  } catch (e1) {
+    // fallback A: some backends accept POST instead of DELETE
+    try {
+      await api.post(`/managements/delete_sub_department`, { id: Number(row.id) })
+      showNotification('Sub-department deleted.', 'success')
+      confirming.value = false
+      await refreshSubDepts()
+    } catch (e2) {
+      // fallback B: alternate route name
+      try {
+        await api.delete(`/managements/remove_sub_department/${row.id}`)
+        showNotification('Sub-department deleted.', 'success')
+        confirming.value = false
+        await refreshSubDepts()
+      } catch (e3) {
+        // restore optimistic removal on total failure
+        subDepts.value = prev
+        const msg =
+          e3?.response?.data?.message ||
+          e2?.response?.data?.message ||
+          e1?.response?.data?.message ||
+          e3?.message || e2?.message || e1?.message || 'Failed to delete sub-department'
+        showNotification(msg, 'error')
+      }
+    }
   } finally {
     deleting.value = false
   }
@@ -369,7 +388,7 @@ function copyIntoForm(d){
   original.hodUserId   = form.hodUserId
 }
 
-/* Save department (unchanged from your working logic) */
+/* Save department with snackbars */
 async function saveDepartment(){
   if (!form.id) return
   errors.name = form.name ? '' : 'Name is required'
@@ -378,6 +397,7 @@ async function saveDepartment(){
   if (!changedCore.value && !changedHod.value) {
     editMode.value = false
     emit('saved', buildEmitPayload(detail.value, filteredHods.value, form.hodUserId))
+    showNotification('No changes to save.', 'info')
     return
   }
 
@@ -397,7 +417,7 @@ async function saveDepartment(){
           e?.response?.data?.errors?.department_name?.[0] ||
           (msg && /name/i.test(msg) ? msg : '')
         if (fieldErr) errors.name = fieldErr
-        else alert(msg)
+        showNotification(fieldErr || msg, 'error')
         savingDept.value = false
         return
       }
@@ -411,14 +431,18 @@ async function saveDepartment(){
       }
     }
 
-    if (warnings.length) alert(`Saved with warnings:\n- ${warnings.join('\n- ')}`)
-
     await fetchDepartmentDetail(form.id)
     editMode.value = false
     errors.name = ''
     emit('saved', buildEmitPayload(detail.value, filteredHods.value, form.hodUserId))
+
+    if (warnings.length) {
+      showNotification(`Saved with warnings: ${warnings.join(' | ')}`, 'warning')
+    } else {
+      showNotification('Department updated successfully.', 'success')
+    }
   } catch (e) {
-    alert(`Save failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`)
+    showNotification(`Save failed: ${e?.response?.data?.message || e?.message || 'Unknown error'}`, 'error')
   } finally {
     savingDept.value = false
   }
@@ -473,6 +497,7 @@ async function fetchDepartmentDetail(id){
     subDepts.value = decorateSub(data?.department?.sub_departments || [])
   } catch (e) {
     console.error('[ViewDepartmentModal] detail load error:', e)
+    showNotification(e?.response?.data?.message || e?.message || 'Failed to load department details', 'error')
     detail.value = props.department || null
     subDepts.value = []
   }
@@ -483,10 +508,14 @@ async function loadHeads(){
     rawHeads.value = Array.isArray(data?.users) ? data.users : []
   } catch (e) {
     console.error('[ViewDepartmentModal] get_all_head error:', e)
+    showNotification(e?.response?.data?.message || e?.message || 'Failed to load HOD list', 'error')
     rawHeads.value = []
   }
 }
-async function refreshSubDepts(){ await fetchDepartmentDetail(dept.value?.id) }
+async function refreshSubDepts(){
+  await fetchDepartmentDetail(dept.value?.id)
+  showNotification('Sub-departments refreshed.', 'info')
+}
 
 /* Open/close + react to department change */
 watch(() => props.modelValue, async (open) => {

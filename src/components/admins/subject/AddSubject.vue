@@ -1,4 +1,3 @@
-<!-- /src/components/admins/subject/AddSubject.vue -->
 <template>
   <Teleport to="body">
     <transition name="fade">
@@ -66,10 +65,11 @@
                     placeholder="e.g., 1 or 1.5"
                     class="rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
                   />
+                  <!-- Suggestion dropdown placed below input -->
                   <div
-                      v-if="showCreditSuggest && creditSuggestions.length"
-                      class="absolute left-0 right-0 top-full mt-1 z-20 w-full rounded-lg border bg-white shadow max-h-60 overflow-auto"
-                    >
+                    v-if="showCreditSuggest && creditSuggestions.length"
+                    class="absolute left-0 right-0 top-full mt-1 z-20 w-full rounded-lg border bg-white shadow max-h-60 overflow-auto"
+                  >
                     <button
                       v-for="opt in creditSuggestions"
                       :key="'cr-'+opt"
@@ -83,15 +83,14 @@
                   <p v-if="errors.credit" class="text-xs text-red-600">{{ errors.credit }}</p>
                 </div>
 
-                <!-- Program (dropdown with ChevronDown) -->
+                <!-- Program -->
                 <div class="flex flex-col gap-1">
                   <label class="text-sm">Program</label>
                   <div class="relative">
                     <select
                       v-model.number="form.program_id"
                       @change="onProgramChange"
-                      class="rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500 bg-white
-                             appearance-none pr-10 w-full"
+                      class="rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500 bg-white appearance-none pr-10 w-full"
                     >
                       <option :value="''" disabled>Select Program</option>
                       <option v-for="p in programs" :key="p.id" :value="p.id">
@@ -105,7 +104,7 @@
                   <p v-if="errors.program_id" class="text-xs text-red-600">Program is required</p>
                 </div>
 
-                <!-- Department (auto from Program) -->
+                <!-- Department (auto) -->
                 <div class="flex flex-col gap-1">
                   <label class="text-sm">Department (auto)</label>
                   <input
@@ -177,7 +176,8 @@
 <script setup>
 import { ref, watch, onMounted, computed } from 'vue'
 import api from '@/stores/apis/axios'
-import { X, Info, ChevronDown } from 'lucide-vue-next'  // ⟵ added ChevronDown
+import { showNotification } from '@/lib/notifications.js'
+import { X, Info, ChevronDown } from 'lucide-vue-next'
 
 const BASE = (import.meta.env.VITE_API_BASE_URL || '{{base_url}}').replace(/\/+$/, '')
 
@@ -292,7 +292,7 @@ function validate () {
 function onClose () { emit('update:modelValue', false); emit('close') }
 async function submit () {
   if (submitting.value) return
-  if (!validate()) return
+  if (!validate()) { showNotification('Please fix validation errors.', 'error'); return }
   submitting.value = true
   errors.value = { ...errors.value, submit: '' }
   try {
@@ -325,6 +325,7 @@ async function submit () {
     }
 
     emit('created', emitPayload)
+    showNotification('Subject created successfully!', 'success')
     onClose()
 
     // reset
@@ -336,8 +337,9 @@ async function submit () {
     totalHoursInput.value = ''
     practiceHoursInput.value = ''
   } catch (err) {
-    console.error('Create subject failed', err)
-    errors.value.submit = err?.response?.data?.message || err?.message || 'Failed to create subject'
+    const msg = err?.response?.data?.message || err?.message || 'Failed to create subject'
+    errors.value.submit = msg
+    showNotification(msg, 'error')
   } finally {
     submitting.value = false
   }
