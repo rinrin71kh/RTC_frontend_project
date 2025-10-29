@@ -1,4 +1,4 @@
-<!-- EditDepartmentModal.vue -->
+<!-- /src/components/admins/department/EditDepartmentModal.vue -->
 <template>
   <transition name="fade">
     <div v-if="modelValue" class="fixed inset-0 z-[9999] flex items-center justify-center">
@@ -42,8 +42,7 @@
               <div class="relative">
                 <select
                   v-model.number="form.hodUserId"
-                  class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white
-                         appearance-none pr-10"
+                  class="w-full rounded-lg border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white appearance-none pr-10"
                 >
                   <option :value="''">Not Assigned</option>
                   <option
@@ -80,12 +79,14 @@
 
         <!-- Footer -->
         <div class="px-6 py-4 border-t bg-gray-50 flex items-center justify-end gap-2">
-          <button class="px-4 py-2.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
-                  @click="onClose" :disabled="saving">
+          <button
+            class="px-4 py-2.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
+            @click="onClose" :disabled="saving">
             Cancel
           </button>
-          <button class="px-4 py-2.5 rounded-lg bg-[#235AA6] text-white hover:bg-[#1f4c93] disabled:opacity-60"
-                  @click="onSave" :disabled="saving">
+          <button
+            class="px-4 py-2.5 rounded-lg bg-[#235AA6] text-white hover:bg-[#1f4c93] disabled:opacity-60"
+            @click="onSave" :disabled="saving">
             {{ saving ? 'Saving…' : 'Save' }}
           </button>
         </div>
@@ -97,14 +98,15 @@
 <script setup>
 import { reactive, ref, watch, onMounted, onBeforeUnmount, computed, nextTick } from 'vue'
 import api from '@/stores/apis/axios'
-import { ChevronDown, X } from 'lucide-vue-next'  // ⟵ added icons
+import { showNotification } from '@/lib/notifications.js'
+import { ChevronDown, X } from 'lucide-vue-next'
 
 /* Props / Emits */
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
   department : { type: Object, default: null },
 })
-const emit = defineEmits(['update:modelValue','saved'])
+const emit = defineEmits(['update:modelValue','saved','error'])
 
 /* -------- State -------- */
 const saving = ref(false)
@@ -208,9 +210,13 @@ function onClose(){ if(!saving.value) emit('update:modelValue', false) }
 /* Save pipeline */
 async function onSave(){
   errors.name = form.name ? '' : 'Name is required'
-  if (errors.name) return
+  if (errors.name) {
+    showNotification(errors.name, 'warning')
+    return
+  }
 
   if (!changedCore.value && !changedHod.value) {
+    showNotification('No changes to save.', 'info')
     emit('update:modelValue', false)
     return
   }
@@ -229,9 +235,15 @@ async function onSave(){
         const msg = e?.response?.data?.message || e?.message || 'Update failed'
         const fieldErr =
           e?.response?.data?.errors?.department_name?.[0] ||
-          (msg && /name/i.test(msg) ? msg : '')
-        if (fieldErr) errors.name = fieldErr
-        else alert(msg)
+          (msg && /name|exist|taken|already/i.test(msg) ? msg : '')
+        if (fieldErr) {
+          errors.name = fieldErr
+          showNotification(fieldErr, 'error')
+          emit('error', fieldErr)
+        } else {
+          showNotification(msg, 'error')
+          emit('error', msg)
+        }
         saving.value = false
         return
       }
@@ -241,14 +253,23 @@ async function onSave(){
       try {
         await api.post(`/managements/assign_head/${form.id}`, { user_id: Number(form.hodUserId) })
       } catch (e) {
-        warnings.push(e?.response?.data?.message || e?.message || 'Failed to assign HOD')
+        const warn = e?.response?.data?.message || e?.message || 'Failed to assign HOD'
+        warnings.push(warn)
       }
     }
 
-    if (warnings.length) alert(`Saved with warnings:\n- ${warnings.join('\n- ')}`)
+    if (warnings.length) {
+      showNotification(`Saved with warnings:\n- ${warnings.join('\n- ')}`, 'warning')
+    } else {
+      showNotification('Department updated successfully!', 'success')
+    }
 
     emit('saved')
     emit('update:modelValue', false)
+  } catch (e) {
+    const msg = e?.response?.data?.message || e?.message || 'Unexpected error'
+    showNotification(msg, 'error')
+    emit('error', msg)
   } finally {
     saving.value = false
   }
