@@ -79,7 +79,7 @@
             </div>
 
             <div class="mb-3 flex items-center gap-2">
-              <button class="px-3 py-2 rounded-lg border hover:bg-gray-50" @click="refreshSubDepts" title="Refresh">⟳</button>
+              <button class="px-3 py-2 rounded-lg border hover:bg-gray-50" @click="silentRefreshSubDepts" title="Refresh">⟳</button>
               <button class="px-3 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1f4c93]" @click="openCreateSubDept">
                 + New
               </button>
@@ -308,19 +308,19 @@ async function doDelete(){
     await api.delete(`/managements/delete_sub_department/${row.id}`)
     showNotification('Sub-department deleted.', 'success')
     confirming.value = false
-    await refreshSubDepts()
+    await silentRefreshSubDepts()
   } catch (e1) {
     try {
       await api.post(`/managements/delete_sub_department`, { id: Number(row.id) })
       showNotification('Sub-department deleted.', 'success')
       confirming.value = false
-      await refreshSubDepts()
+      await silentRefreshSubDepts()
     } catch (e2) {
       try {
         await api.delete(`/managements/remove_sub_department/${row.id}`)
         showNotification('Sub-department deleted.', 'success')
         confirming.value = false
-        await refreshSubDepts()
+        await silentRefreshSubDepts()
       } catch (e3) {
         subDepts.value = prev
         const msg =
@@ -506,24 +506,40 @@ async function loadHeads(){
     rawHeads.value = []
   }
 }
-async function refreshSubDepts(){
+
+/* Silent refresh (no blue info toast) */
+async function silentRefreshSubDepts(){
   await fetchDepartmentDetail(dept.value?.id)
-  showNotification('Sub-departments refreshed.', 'info')
 }
 
-/* Optimistic insert after sub-dept save, then sync */
-function handleSubDeptSaved(newItem){
-  if (newItem && newItem.name) {
-    const decorated = {
-      id: newItem.id ?? null,
-      name: newItem.name,
-      description: newItem.description ?? '',
-      active: true,
-      __key: `${newItem.id ?? 'temp'}-${Math.random().toString(36).slice(2,7)}`
-    }
-    subDepts.value = [decorated, ...(subDepts.value || [])]
+/* ✅ Handle create/update from child with green success toasts */
+function handleSubDeptSaved(payload){
+  if (!payload) return
+  const op = payload.__op || (payload.id ? 'update' : 'create')
+
+  if (op === 'create') {
+    subDepts.value = [
+      {
+        id: payload.id ?? null,
+        name: payload.name,
+        description: payload.description ?? '',
+        active: true,
+        __key: `${payload.id ?? 'temp'}-${Math.random().toString(36).slice(2,7)}`
+      },
+      ...subDepts.value
+    ]
+    showNotification('Create sub-department successful', 'success')
+  } else {
+    subDepts.value = subDepts.value.map(s =>
+      String(s.id) === String(payload.id)
+        ? { ...s, name: payload.name, description: payload.description ?? '' }
+        : s
+    )
+    showNotification('Update sub-department successful', 'success')
   }
-  refreshSubDepts()
+
+  // Optional: sync with backend silently to pick up any server-side fields
+  silentRefreshSubDepts()
 }
 
 /* Open/close + react to department change */

@@ -75,7 +75,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch } from 'vue'
-import api from '@/stores/apis/axios' // token-aware axios
+import api from '@/stores/apis/axios'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -122,20 +122,26 @@ async function onSave(){
         description: form.description || '',
       })
       const created = (data?.sub_department || data?.data || data) ?? null
-      const payload = {
+      emit('saved', {
+        __op: 'create',
         id: created?.id ?? null,
         name: created?.name ?? form.name,
         description: created?.description ?? form.description ?? '',
         active: true,
-      }
-      emit('saved', payload)
+      })
     } else {
       await api.put(`/managements/update_sub_department/${form.id}`, {
         name: form.name,
         department_id: departmentId.value,
         description: form.description || '',
       })
-      emit('saved', { id: form.id, name: form.name, description: form.description ?? '', active: true })
+      emit('saved', {
+        __op: 'update',
+        id: form.id,
+        name: form.name,
+        description: form.description ?? '',
+        active: true,
+      })
     }
     onClose()
   }catch(e){
