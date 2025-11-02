@@ -1,4 +1,3 @@
-<!-- ViewDepartmentModal.vue -->
 <template>
   <transition name="fade">
     <div v-if="modelValue" class="fixed inset-0 z-[9999] flex items-center justify-center">
@@ -80,7 +79,7 @@
             </div>
 
             <div class="mb-3 flex items-center gap-2">
-              <button class="px-3 py-2 rounded-lg border hover:bg-gray-50" @click="refreshSubDepts" title="Refresh">⟳</button>
+              <button class="px-3 py-2 rounded-lg border hover:bg-gray-50" @click="silentRefreshSubDepts" title="Refresh">⟳</button>
               <button class="px-3 py-2 rounded-lg bg-[#235AA6] text-white hover:bg-[#1f4c93]" @click="openCreateSubDept">
                 + New
               </button>
@@ -295,7 +294,7 @@ function askDelete(row){
   router.replace({ query: { ...route.query, confirmId: row.id } })
 }
 
-/* 🔥 Delete with fallbacks + snackbars (subject-style) */
+/* Delete with fallbacks + snackbars */
 async function doDelete(){
   const row = confirmRow.value
   if (!row?.id) return
@@ -306,28 +305,23 @@ async function doDelete(){
   subDepts.value = subDepts.value.filter(s => String(s.id) !== String(row.id))
 
   try {
-    // primary
     await api.delete(`/managements/delete_sub_department/${row.id}`)
     showNotification('Sub-department deleted.', 'success')
     confirming.value = false
-    // final sync
-    await refreshSubDepts()
+    await silentRefreshSubDepts()
   } catch (e1) {
-    // fallback A: some backends accept POST instead of DELETE
     try {
       await api.post(`/managements/delete_sub_department`, { id: Number(row.id) })
       showNotification('Sub-department deleted.', 'success')
       confirming.value = false
-      await refreshSubDepts()
+      await silentRefreshSubDepts()
     } catch (e2) {
-      // fallback B: alternate route name
       try {
         await api.delete(`/managements/remove_sub_department/${row.id}`)
         showNotification('Sub-department deleted.', 'success')
         confirming.value = false
-        await refreshSubDepts()
+        await silentRefreshSubDepts()
       } catch (e3) {
-        // restore optimistic removal on total failure
         subDepts.value = prev
         const msg =
           e3?.response?.data?.message ||
@@ -512,9 +506,40 @@ async function loadHeads(){
     rawHeads.value = []
   }
 }
-async function refreshSubDepts(){
+
+/* Silent refresh (no blue info toast) */
+async function silentRefreshSubDepts(){
   await fetchDepartmentDetail(dept.value?.id)
-  showNotification('Sub-departments refreshed.', 'info')
+}
+
+/* ✅ Handle create/update from child with green success toasts */
+function handleSubDeptSaved(payload){
+  if (!payload) return
+  const op = payload.__op || (payload.id ? 'update' : 'create')
+
+  if (op === 'create') {
+    subDepts.value = [
+      {
+        id: payload.id ?? null,
+        name: payload.name,
+        description: payload.description ?? '',
+        active: true,
+        __key: `${payload.id ?? 'temp'}-${Math.random().toString(36).slice(2,7)}`
+      },
+      ...subDepts.value
+    ]
+    showNotification('Create sub-department successful', 'success')
+  } else {
+    subDepts.value = subDepts.value.map(s =>
+      String(s.id) === String(payload.id)
+        ? { ...s, name: payload.name, description: payload.description ?? '' }
+        : s
+    )
+    showNotification('Update sub-department successful', 'success')
+  }
+
+  // Optional: sync with backend silently to pick up any server-side fields
+  silentRefreshSubDepts()
 }
 
 /* Open/close + react to department change */

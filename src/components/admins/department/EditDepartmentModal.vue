@@ -122,7 +122,6 @@ const N = (v) => (v === 0 || v ? Number(v) : null)
 const S = (v) => (v === 0 || v ? String(v) : '')
 
 /* Current dept context */
-const currentDeptId = computed(() => N(props.department?.id))
 const currentDeptIdStr = computed(() => S(props.department?.id))
 
 const currentHeadIdFromProp = computed(() => {
@@ -143,7 +142,7 @@ const unassignWarning = computed(() =>
   changedHod.value && !form.hodUserId && !!original.hodUserId
 )
 
-/* Filter HOD options */
+/* Filter HOD options (free OR current of this department) */
 const filteredHodOptions = computed(() => {
   const opts = []
   const deptIdStr = currentDeptIdStr.value
@@ -153,10 +152,8 @@ const filteredHodOptions = computed(() => {
     const free = (u && u.head_department === null)
     const isCurrentOfThis =
       !!currentHeadNum &&
-      u &&
-      Number(u.id) === Number(currentHeadNum) &&
-      u.head_department &&
-      String(u.head_department.id) === String(deptIdStr)
+      u && Number(u.id) === Number(currentHeadNum) &&
+      u.head_department && String(u.head_department.id) === String(deptIdStr)
 
     if (free || isCurrentOfThis) {
       opts.push({
