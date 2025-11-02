@@ -1,4 +1,3 @@
-<!-- /src/components/admins/department/AddDepartmentModal.vue -->
 <template>
   <transition name="fade">
     <div v-if="modelValue" class="fixed inset-0 z-50 flex items-center justify-center">
@@ -6,11 +5,15 @@
       <div class="absolute inset-0 bg-black/50" @click="onClose" />
 
       <!-- Dialog -->
-      <div class="relative bg-white w-full max-w-3xl rounded-2xl shadow-xl overflow-hidden" role="dialog" aria-modal="true">
+      <div
+        class="relative bg-white w-full max-w-3xl rounded-2xl shadow-xl overflow-hidden"
+        role="dialog" aria-modal="true" @click.stop
+      >
         <!-- Header -->
         <div class="px-6 py-4 border-b flex items-center justify-between">
           <h3 class="text-xl font-semibold text-gray-900">Add Department</h3>
-          <button class="p-2 rounded-full hover:bg-gray-100 disabled:opacity-60" @click="onClose" :disabled="saving" aria-label="Close">
+          <button class="p-2 rounded-full hover:bg-gray-100 disabled:opacity-60"
+                  @click="onClose" :disabled="saving" aria-label="Close">
             <X class="w-5 h-5" />
           </button>
         </div>
@@ -25,6 +28,7 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Name -->
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">
                   Department Name <span class="text-red-500">*</span>
@@ -39,7 +43,7 @@
                 <p v-if="errors.department_name" class="text-xs text-red-600 mt-1">{{ errors.department_name }}</p>
               </div>
 
-              <!-- Head of Department -->
+              <!-- Head of Department (ONLY available) -->
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Head of Department</label>
                 <div class="relative">
@@ -58,6 +62,7 @@
                 </div>
               </div>
 
+              <!-- Description -->
               <div class="md:col-span-2">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
                 <textarea
@@ -77,13 +82,17 @@
                 <span class="w-2 h-2 rounded-full bg-gray-900"></span>
                 <h4 class="font-semibold text-gray-900">Sub-departments</h4>
               </div>
-              <button type="button" class="px-3 py-1.5 rounded-lg border hover:bg-gray-100" @click="addSubDep">+ Add sub-department</button>
+              <button type="button" class="px-3 py-1.5 rounded-lg border hover:bg-gray-100" @click="addSubDep">
+                + Add sub-department
+              </button>
             </div>
 
             <div class="p-4 space-y-3">
-              <div v-if="!subDeps.length" class="text-sm text-gray-500">No sub-departments. Add one if needed.</div>
+              <div v-if="!subDeps.length" class="text-sm text-gray-500">
+                No sub-departments. Add one if needed.
+              </div>
 
-              <div v-for="(sd, i) in subDeps" :key="i" class="rounded-lg border p-3">
+              <div v-for="(sd, i) in subDeps" :key="sd.__key" class="rounded-lg border p-3">
                 <div class="flex items-start gap-3">
                   <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
@@ -99,6 +108,7 @@
                       />
                       <p v-if="sd._errName" class="text-xs text-red-600 mt-1">Name is required.</p>
                     </div>
+
                     <div>
                       <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
                       <input
@@ -127,8 +137,10 @@
 
         <!-- Footer -->
         <div class="px-6 py-4 border-t bg-gray-50 flex items-center justify-end gap-3">
-          <button class="px-4 py-2.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100" @click="onClose" :disabled="saving">Cancel</button>
-          <button class="px-4 py-2.5 rounded-lg bg-[#235AA6] text-white hover:bg-[#1f4c93] disabled:opacity-60" @click="save" :disabled="saving">
+          <button class="px-4 py-2.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
+                  @click="onClose" :disabled="saving">Cancel</button>
+          <button class="px-4 py-2.5 rounded-lg bg-[#235AA6] text-white hover:bg-[#1f4c93] disabled:opacity-60"
+                  @click="save" :disabled="saving">
             {{ saving ? 'Saving…' : 'Save' }}
           </button>
         </div>
@@ -140,7 +152,6 @@
 <script setup>
 import { ref, reactive, watch, onMounted, onBeforeUnmount } from 'vue'
 import api from '@/stores/apis/axios'
-import { showNotification } from '@/lib/notifications.js'
 import { ChevronDown, X } from 'lucide-vue-next'
 
 /* Props / Emits */
@@ -151,7 +162,7 @@ const emit = defineEmits(['update:modelValue', 'saved', 'error'])
 const saving = ref(false)
 const errors = reactive({ department_name: '' })
 
-/* -------- HOD options -------- */
+/* -------- HOD options (only available) -------- */
 const hodOptions = ref([])  // [{ value, label }]
 const hodUserId  = ref('')
 
@@ -159,7 +170,9 @@ async function fetchHods() {
   try {
     const { data } = await api.get('/users/get_all_head')
     const list = Array.isArray(data?.users) ? data.users : []
-    hodOptions.value = list.map(u => ({ value: String(u.id), label: u.name || `User ${u.id}` }))
+    // Only heads that are NOT currently assigned anywhere
+    const free = list.filter(u => u?.head_department == null)
+    hodOptions.value = free.map(u => ({ value: String(u.id), label: u.name || `User ${u.id}` }))
   } catch (e) {
     console.error('[AddDepartmentModal] fetchHods error:', e)
     hodOptions.value = []
@@ -175,8 +188,8 @@ const form = reactive({
 })
 
 /* -------- Sub-departments -------- */
-const subDeps = ref([]) // [{ name:'', description:'', _errName:false }]
-function addSubDep() { subDeps.value.push({ name: '', description: '', _errName: false }) }
+const subDeps = ref([]) // [{ name:'', description:'', _errName:false, __key }]
+function addSubDep() { subDeps.value.push({ name: '', description: '', _errName: false, __key: (crypto?.randomUUID?.() || Math.random().toString(36).slice(2)) }) }
 function removeSubDep(i) { subDeps.value.splice(i, 1) }
 
 /* -------- Utilities -------- */
@@ -197,12 +210,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 /* ---- Save pipeline ---- */
 async function save() {
+  // validate
   errors.department_name = form.department_name ? '' : 'Department name is required'
   let subErr = false
   subDeps.value.forEach(sd => { sd._errName = !sd.name?.trim(); subErr ||= sd._errName })
   if (errors.department_name || subErr) {
-    if (errors.department_name) showNotification(errors.department_name, 'warning')
-    else showNotification('Please fix validation errors before saving.', 'warning')
     return
   }
 
@@ -215,7 +227,8 @@ async function save() {
       department_name: form.department_name,
       description: form.description || '',
     })
-    const createdDeptId = createRes?.Department?.id ?? createRes?.department?.id ?? createRes?.id
+    const createdDeptId =
+      createRes?.Department?.id ?? createRes?.department?.id ?? createRes?.id
     if (!createdDeptId) throw new Error('Create department: missing ID in response')
 
     // 2) Assign head (optional)
@@ -246,14 +259,21 @@ async function save() {
       })
     }
 
-    if (warnings.length) showNotification(`Saved with warnings:\n- ${warnings.join('\n- ')}`, 'warning')
+    // Build minimal payload for parent to insert immediately
+    const payload = {
+      id: createdDeptId,
+      name: form.department_name,
+      description: form.description || '',
+      head_of_department: hodUserId.value
+        ? { id: Number(hodUserId.value), name: (hodOptions.value.find(o => o.value === String(hodUserId.value))?.label) || `User ${hodUserId.value}` }
+        : null,
+    }
 
-    showNotification('Department created successfully!', 'success')
-    emit('saved')
+    // Let the parent handle the single success toast to avoid duplicates
+    emit('saved', payload)
     emit('update:modelValue', false)
     resetForm()
   } catch (e) {
-    // Extract best message
     const res = e?.response?.data
     const nameTaken =
       res?.errors?.department_name?.[0] ||
@@ -261,11 +281,9 @@ async function save() {
 
     if (nameTaken) {
       errors.department_name = nameTaken
-      showNotification(nameTaken, 'error')
       emit('error', nameTaken)
     } else {
       const msg = res?.message || e?.message || 'Create failed'
-      showNotification(msg, 'error')
       emit('error', msg)
     }
   } finally {

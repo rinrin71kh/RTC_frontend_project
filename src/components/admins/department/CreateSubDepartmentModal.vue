@@ -1,8 +1,15 @@
 <template>
   <transition name="fade">
-    <div v-if="modelValue" class="fixed inset-0 z-[10001] flex items-center justify-center" @keydown.esc.stop.prevent="onClose">
+    <div
+      v-if="modelValue"
+      class="fixed inset-0 z-[10001] flex items-center justify-center"
+      @keydown.esc.stop.prevent="onClose"
+    >
       <div class="absolute inset-0 bg-black/50" @click.stop="onClose" />
-      <div class="relative bg-white w-full max-w-3xl rounded-2xl shadow-xl overflow-hidden" role="dialog" aria-modal="true" @click.stop>
+      <div
+        class="relative bg-white w-full max-w-3xl rounded-2xl shadow-xl overflow-hidden"
+        role="dialog" aria-modal="true" @click.stop
+      >
         <!-- Header -->
         <div class="px-6 py-4 border-b flex items-center justify-between">
           <h3 class="text-xl font-semibold">{{ modeTitle }}</h3>
@@ -68,7 +75,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch } from 'vue'
-import api from '@/stores/apis/axios' // ✅ token-aware axios instance
+import api from '@/stores/apis/axios'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -109,10 +116,18 @@ async function onSave(){
   saving.value = true
   try{
     if (props.mode === 'create'){
-      await api.post('/managements/create_sub_department', {
+      const { data } = await api.post('/managements/create_sub_department', {
         name: form.name,
         department_id: departmentId.value,
         description: form.description || '',
+      })
+      const created = (data?.sub_department || data?.data || data) ?? null
+      emit('saved', {
+        __op: 'create',
+        id: created?.id ?? null,
+        name: created?.name ?? form.name,
+        description: created?.description ?? form.description ?? '',
+        active: true,
       })
     } else {
       await api.put(`/managements/update_sub_department/${form.id}`, {
@@ -120,8 +135,14 @@ async function onSave(){
         department_id: departmentId.value,
         description: form.description || '',
       })
+      emit('saved', {
+        __op: 'update',
+        id: form.id,
+        name: form.name,
+        description: form.description ?? '',
+        active: true,
+      })
     }
-    emit('saved')
     onClose()
   }catch(e){
     alert(e?.response?.data?.message || e?.message || 'Operation failed')
@@ -133,7 +154,6 @@ async function onSave(){
 watch(() => props.modelValue, (open) => { if (open) hydrate() })
 watch(() => props.subDepartment?.id, () => { if (props.modelValue) hydrate() })
 </script>
-
 
 <style scoped>
 .fade-enter-active,.fade-leave-active{transition:opacity .2s}
