@@ -72,7 +72,8 @@
 
     <!-- Table -->
     <div class="px-3 sm:px-5">
-      <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+      <!-- ✨ add table-wrap to contain sticky column -->
+      <div class="table-wrap overflow-x-auto rounded-xl border border-gray-200 bg-white">
         <table class="w-full subject-table">
           <thead class="bg-gray-50 border-b border-gray-200">
             <tr class="text-xs font-semibold text-gray-600 uppercase">
@@ -476,7 +477,6 @@ async function confirmDelete () {
       return
     } catch (e) {
       lastErr = e
-      // continue to next candidate
     }
   }
 
@@ -583,8 +583,25 @@ onMounted(async () => {
 .subject-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .subject-table  { table-layout: auto; }
 
-/* keep actions on top & clickable */
-.sticky-right { position: sticky; right: 0; z-index: 50; background:#fff; box-shadow: -2px 0 0 rgba(0,0,0,.04); pointer-events: auto; }
+/* ✨ contain sticky cell so it doesn't cover other components */
+.table-wrap {
+  position: relative;     /* containing block */
+  isolation: isolate;     /* new stacking context (prevents z-index bleed) */
+  overflow-y: clip;       /* block vertical bleed of sticky-right */
+}
+@supports not (overflow: clip) {
+  .table-wrap { overflow-y: hidden; }
+}
+
+/* keep actions on top of table cells, but inside the table only */
+.sticky-right {
+  position: sticky;
+  right: 0;
+  z-index: 1;             /* lowered from 50 */
+  background:#fff;
+  box-shadow: -2px 0 0 rgba(0,0,0,.04);
+  pointer-events: auto;
+}
 
 /* text behavior */
 .name-wrap { white-space: normal; word-break: break-word; line-height: 1.25; }
