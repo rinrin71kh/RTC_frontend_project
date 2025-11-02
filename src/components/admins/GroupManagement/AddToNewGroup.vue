@@ -1,33 +1,33 @@
 <template>
   <div
     v-if="isOpen"
-    class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+    class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
     @click.self="closeModal"
   >
     <div
-      class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden"
+      class="bg-white rounded-xl shadow-2xl w-full max-w-md sm:max-w-2xl lg:max-w-4xl max-h-[90vh] overflow-hidden"
     >
       <!-- Modal Header -->
       <div
-        class="flex items-center justify-between p-6 border-b border-gray-200"
+        class="flex items-center justify-between p-4 sm:p-6 border-b border-gray-200"
       >
-        <h2 class="text-xl font-semibold text-gray-900">
+        <h2 class="text-lg sm:text-xl font-semibold text-gray-900">
           Add Students into New Group
         </h2>
         <button
           @click="closeModal"
           class="text-gray-400 hover:text-gray-600 transition-colors"
         >
-          <X class="w-6 h-6" />
+          <X class="w-5 h-5 sm:w-6 sm:h-6" />
         </button>
       </div>
 
       <!-- Modal Body -->
-      <div class="p-6 overflow-y-auto max-h-[calc(90vh-140px)]">
+      <div class="p-4 sm:p-6 overflow-y-auto max-h-[calc(90vh-140px)]">
         <!-- Group Information Form -->
-        <div class="space-y-6">
+        <div class="space-y-4 sm:space-y-6">
           <!-- Group Basic Info -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-2">
                 Group Name <span class="text-red-500">*</span>
@@ -72,7 +72,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-2">
@@ -178,15 +178,15 @@
           </div>
 
           <!-- Student Selection -->
-          <div class="border-t border-gray-200 pt-6">
-            <h3 class="text-lg font-medium text-gray-900 mb-4">
+          <div class="border-t border-gray-200 pt-4 sm:pt-6">
+            <h3 class="text-base sm:text-lg font-medium text-gray-900 mb-3 sm:mb-4">
               Selected Students for this Group
             </h3>
 
             <!-- Students List -->
-            <div class="border border-gray-200 rounded-lg max-h-60 overflow-y-auto">
+            <div class="border border-gray-200 rounded-lg max-h-48 sm:max-h-60 overflow-y-auto">
               <div class="p-3 border-b border-gray-200 bg-gray-50">
-                <span class="text-sm font-medium text-gray-700">
+                <span class="text-xs sm:text-sm font-medium text-gray-700">
                   {{ props.students.length }} student{{ props.students.length !== 1 ? 's' : '' }} selected
                 </span>
               </div>
@@ -197,10 +197,10 @@
                   class="flex items-center gap-3 p-3"
                 >
                   <div class="flex-1 min-w-0">
-                    <p class="text-sm font-medium text-gray-900 truncate">
+                    <p class="text-xs sm:text-sm font-medium text-gray-900 truncate">
                       {{ student.latin_name || student.khmer_name || student.name || 'Unknown Student' }}
                     </p>
-                    <p class="text-xs text-gray-500">
+                    <p class="text-xs text-gray-500 break-words">
                       ID: {{ student.id_card || student.id }} | 
                       {{ getDepartmentName(student.department_id) || 'Unknown Dept' }} - 
                       {{ getSectionName(student.sub_department_id) || 'Unknown Section' }}
@@ -215,19 +215,20 @@
 
       <!-- Modal Footer -->
       <div
-        class="flex items-center justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50"
+        class="flex items-center justify-end gap-3 p-4 sm:p-6 border-t border-gray-200 bg-gray-50"
       >
         <button
           @click="closeModal"
-          class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+          class="px-4 py-2 border border-gray-300 bg-red-500 rounded-lg text-white hover:bg-red-600 transition-colors text-sm sm:text-base"
         >
           Cancel
         </button>
         <button
           @click="createGroupWithStudents"
           :disabled="!isFormValid || departmentsLoading || programsLoading || sectionsLoading"
-          class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+          class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 text-sm sm:text-base"
         >
+          <div v-if="departmentsLoading || programsLoading || sectionsLoading" class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
           <span v-if="departmentsLoading || programsLoading || sectionsLoading">
             Loading...
           </span>

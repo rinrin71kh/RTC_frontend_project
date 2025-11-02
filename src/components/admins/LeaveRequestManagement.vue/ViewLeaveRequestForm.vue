@@ -189,7 +189,7 @@
           </div>
 
           <!-- Remark -->
-          <div>
+          <div v-if="isPending">
             <label class="block text-sm font-semibold mb-1">Remark</label>
             <textarea
               v-model="remark"
@@ -198,11 +198,21 @@
             ></textarea>
           </div>
 
+          <!-- Show existing remark for processed requests -->
+          <div v-else-if="existingRemark">
+            <label class="block text-sm font-semibold mb-1">Admin Remark</label>
+            <textarea
+              :value="existingRemark"
+              class="w-full p-2 border border-gray-400 rounded-lg bg-gray-50 h-16 resize-none"
+              readonly
+            ></textarea>
+          </div>
+
         </div>
       </div>
 
       <!-- Footer - Fixed -->
-      <div class="flex justify-center space-x-4 p-6 border-t flex-shrink-0">
+      <div v-if="isPending" class="flex justify-center space-x-4 p-6 border-t flex-shrink-0">
         <button
           @click="handleReject"
           :disabled="loading || !remark || !remark.trim()"
@@ -217,6 +227,21 @@
         >
           {{ loading && actionType === 'approve' ? 'Approving...' : 'Approve' }}
         </button>
+      </div>
+
+      <!-- Status Display for Non-Pending Requests -->
+      <div v-else class="flex justify-center p-6 border-t flex-shrink-0">
+        <div class="text-center">
+          <p class="text-sm text-gray-600 mb-2">This request has been processed</p>
+          <span 
+            :class="[
+              'px-4 py-2 rounded-full text-sm font-medium',
+              currentStatus === 'approved' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+            ]"
+          >
+            {{ currentStatus === 'approved' ? 'Approved' : 'Rejected' }}
+          </span>
+        </div>
       </div>
 
     </div>
@@ -314,6 +339,21 @@ const fileDisplayName = computed(() =>
 )
 
 const fileName = computed(() => fileDisplayName.value)
+
+// ---------- STATUS CHECK ----------
+const currentStatus = computed(() => {
+  const status = currentReq.value?.status || props.leaveRequest?.status || 'pending'
+  return status.toLowerCase()
+})
+
+const isPending = computed(() => currentStatus.value === 'pending')
+
+const existingRemark = computed(() => {
+  return currentReq.value?.remark || 
+         currentReq.value?.approval_notes || 
+         currentReq.value?.admin_remark || 
+         null
+})
 
 const showPreview = ref(false)
 const previewLoading = ref(false)
