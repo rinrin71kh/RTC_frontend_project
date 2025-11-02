@@ -137,7 +137,7 @@
 
         <!-- Footer -->
         <div class="px-6 py-4 border-t bg-gray-50 flex items-center justify-end gap-3">
-          <button class="px-4 py-2.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
+          <button class="rounded-md bg-red-500 hover:bg-red-600 text-white px-4 py-2.5"
                   @click="onClose" :disabled="saving">Cancel</button>
           <button class="px-4 py-2.5 rounded-lg bg-[#235AA6] text-white hover:bg-[#1f4c93] disabled:opacity-60"
                   @click="save" :disabled="saving">
