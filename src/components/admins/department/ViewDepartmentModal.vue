@@ -1,4 +1,3 @@
-<!-- ViewDepartmentModal.vue -->
 <template>
   <transition name="fade">
     <div v-if="modelValue" class="fixed inset-0 z-[9999] flex items-center justify-center">
@@ -295,7 +294,7 @@ function askDelete(row){
   router.replace({ query: { ...route.query, confirmId: row.id } })
 }
 
-/* 🔥 Delete with fallbacks + snackbars (subject-style) */
+/* Delete with fallbacks + snackbars */
 async function doDelete(){
   const row = confirmRow.value
   if (!row?.id) return
@@ -306,28 +305,23 @@ async function doDelete(){
   subDepts.value = subDepts.value.filter(s => String(s.id) !== String(row.id))
 
   try {
-    // primary
     await api.delete(`/managements/delete_sub_department/${row.id}`)
     showNotification('Sub-department deleted.', 'success')
     confirming.value = false
-    // final sync
     await refreshSubDepts()
   } catch (e1) {
-    // fallback A: some backends accept POST instead of DELETE
     try {
       await api.post(`/managements/delete_sub_department`, { id: Number(row.id) })
       showNotification('Sub-department deleted.', 'success')
       confirming.value = false
       await refreshSubDepts()
     } catch (e2) {
-      // fallback B: alternate route name
       try {
         await api.delete(`/managements/remove_sub_department/${row.id}`)
         showNotification('Sub-department deleted.', 'success')
         confirming.value = false
         await refreshSubDepts()
       } catch (e3) {
-        // restore optimistic removal on total failure
         subDepts.value = prev
         const msg =
           e3?.response?.data?.message ||
@@ -515,6 +509,21 @@ async function loadHeads(){
 async function refreshSubDepts(){
   await fetchDepartmentDetail(dept.value?.id)
   showNotification('Sub-departments refreshed.', 'info')
+}
+
+/* Optimistic insert after sub-dept save, then sync */
+function handleSubDeptSaved(newItem){
+  if (newItem && newItem.name) {
+    const decorated = {
+      id: newItem.id ?? null,
+      name: newItem.name,
+      description: newItem.description ?? '',
+      active: true,
+      __key: `${newItem.id ?? 'temp'}-${Math.random().toString(36).slice(2,7)}`
+    }
+    subDepts.value = [decorated, ...(subDepts.value || [])]
+  }
+  refreshSubDepts()
 }
 
 /* Open/close + react to department change */

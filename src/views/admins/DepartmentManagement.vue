@@ -1,7 +1,6 @@
-<!-- /src/views/admins/DepartmentManagement.vue -->
 <template>
   <div class="flex flex-col gap-4 py-5">
-    <!-- Top bar (match Program layout) -->
+    <!-- Top bar -->
     <div class="px-3 sm:px-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
       <!-- Search -->
       <div class="relative w-full md:w-[28rem]">
@@ -40,7 +39,7 @@
       </div>
     </div>
 
-    <!-- Listing (match Program card style) -->
+    <!-- Listing -->
     <div class="px-3 sm:px-5">
       <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white">
         <table class="w-full dept-table">
@@ -120,7 +119,7 @@
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
       @keydown.esc.prevent="closeDeleteDialog"
     >
-      <div class="bg-white w-full max-w-sm rounded-xl shadow-xl p-6" role="dialog" aria-modal="true">
+      <div class="bg-white w/full max-w-sm rounded-xl shadow-xl p-6" role="dialog" aria-modal="true">
         <div class="flex items-center gap-3 mb-3">
           <h3 class="text-lg font-semibold text-gray-900">Confirm Delete</h3>
         </div>
@@ -227,12 +226,10 @@ async function loadAll() {
     raw.value = arr.map(toRow)
     if (!raw.value.length) {
       error.value = 'No departments found.'
-      showNotification('No departments found.', 'warning')
     }
   } catch (e) {
     const msg = e?.response?.data?.message || e?.message || 'Load failed'
     error.value = msg
-    showNotification(msg, 'error')
     raw.value = []
   } finally { loading.value = false }
 }
@@ -245,14 +242,11 @@ async function loadSearch(q) {
     const arr = Array.isArray(data?.departments?.data) ? data.departments.data : []
     raw.value = arr.map(toRow)
     if (!raw.value.length) {
-      const msg = `No results for "${q}".`
-      error.value = msg
-      showNotification(msg, 'info')
+      error.value = `No results for "${q}".`
     }
   } catch (e) {
     const msg = e?.response?.data?.message || e?.message || 'Search failed'
     error.value = msg
-    showNotification(msg, 'error')
     raw.value = []
   } finally { loading.value = false }
 }
@@ -270,7 +264,7 @@ onMounted(load)
 let searchTimer
 watch(search, () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 300) })
 
-/* Pagination (same behavior as Program page) */
+/* Pagination */
 const pagedTotal = computed(() => raw.value.length)
 const pagedRows = computed(() => {
   const start = (page.value - 1) * pageSize.value
@@ -287,14 +281,19 @@ watch(pageSize, () => { page.value = 1 })
 
 /* Create */
 function onAdd(){ showAdd.value = true }
-async function handleDeptSaved () {
+async function handleDeptSaved (payload) {
+  // close modal
   showAdd.value = false
-  await loadAll()
+  // optimistic insert to top if payload provided
+  if (payload?.id) raw.value.unshift(toRow(payload))
   page.value = 1
+  // single success toast (child stays silent)
   showNotification('Department created successfully!', 'success')
+  // sync with server
+  await loadAll()
 }
 
-/* If your View modal edits & emits "saved" */
+/* If View modal edits & emits "saved" */
 async function handleViewSaved () {
   await loadAll()
   showNotification('Department updated successfully!', 'success')
