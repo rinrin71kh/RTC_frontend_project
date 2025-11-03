@@ -19,6 +19,16 @@ const emit = defineEmits(["update:filters", "clear-filters", "filter-change"]);
 // Leave request-specific filter definitions
 const leaveRequestFilterDefinitions = computed(() => [
   {
+    key: "status",
+    label: "Status",
+    options: ["All", "Pending", "Approved", "Rejected"],
+  },
+  {
+    key: "type",
+    label: "Leave Type",
+    options: ["All", "Annual", "Sick Leave", "Personal Leave", "Maternity", "Other"],
+  },
+  {
     key: "role",
     label: "Role",
     options: ["All", "Student", "Teacher", "HOD"],
@@ -29,14 +39,14 @@ const leaveRequestFilterDefinitions = computed(() => [
     options: ["All", "2025", "2024", "2023"],
   },
   {
-    key: "program",
-    label: "Program",
-    options: ["All", "IT", "Business", "Engineering"],
-  },
-  {
     key: "department",
     label: "Department",
     options: ["All", "CS", "Math", "Physics"],
+  },
+  {
+    key: "program",
+    label: "Program",
+    options: ["All", "IT", "Business", "Engineering"],
   },
   {
     key: "section",
@@ -56,6 +66,8 @@ const leaveRequestFilterDefinitions = computed(() => [
 ]);
 
 const initialLeaveRequestFilters = computed(() => ({
+  status: "All",
+  type: "All",
   role: "All",
   academicYear: "All",
   program: "All",
