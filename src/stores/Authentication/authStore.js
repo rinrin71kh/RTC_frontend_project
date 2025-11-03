@@ -3,6 +3,67 @@ import { defineStore } from 'pinia'
 import api from '@/stores/apis/axios.js'
 
 export const useAuthStore = defineStore('auth', () => {
+  // Cookie utilities for cross-subdomain authentication (defined first)
+  const setCookie = (name, value, days = 7) => {
+    const expires = new Date();
+    expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
+    // Set cookie for all subdomains under rtc-bb.camai.kh
+    document.cookie = `${name}=${value};expires=${expires.toUTCString()};path=/;domain=.rtc-bb.camai.kh;SameSite=Lax;Secure`;
+    console.log(`🍪 Cookie set: ${name} for domain .rtc-bb.camai.kh`);
+  };
+
+  const getCookie = (name) => {
+    const nameEQ = name + "=";
+    const cookies = document.cookie.split(';');
+    for (let i = 0; i < cookies.length; i++) {
+      let c = cookies[i];
+      while (c.charAt(0) === ' ') c = c.substring(1, c.length);
+      if (c.indexOf(nameEQ) === 0) {
+        const value = c.substring(nameEQ.length, c.length);
+        console.log(`🍪 Cookie retrieved: ${name} = ${value.substring(0, 20)}...`);
+        return value;
+      }
+    }
+    console.log(`🍪 Cookie not found: ${name}`);
+    return null;
+  };
+
+  const deleteCookie = (name) => {
+    document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/;domain=.rtc-bb.camai.kh`;
+    console.log(`🍪 Cookie deleted: ${name}`);
+  };
+
+  // Helper function to get token from storage (now includes cookies)
+  function getStoredToken() {
+    // Priority 1: Check cookie (cross-subdomain)
+    let storedToken = getCookie('auth_token');
+    if (storedToken) {
+      console.log('🔑 Token found in cookie (cross-subdomain)');
+      return storedToken;
+    }
+    
+    // Priority 2: Check localStorage (remember me)
+    storedToken = localStorage.getItem('auth_token')
+    if (storedToken) {
+      console.log('🔑 Token found in localStorage');
+      // Migrate to cookie for cross-subdomain support
+      setCookie('auth_token', storedToken, 30);
+      return storedToken;
+    }
+    
+    // Priority 3: Check sessionStorage (session only)
+    storedToken = sessionStorage.getItem('auth_token')
+    if (storedToken) {
+      console.log('🔑 Token found in sessionStorage');
+      // Set as session cookie (expires when browser closes)
+      setCookie('auth_token', storedToken, 0.04); // ~1 hour
+      return storedToken;
+    }
+    
+    console.log('🔑 No token found in any storage');
+    return null
+  }
+
   // State
   const user = ref(null)
   const token = ref(getStoredToken())
@@ -12,19 +73,6 @@ export const useAuthStore = defineStore('auth', () => {
   // Use API from .env via axios instance
   console.log('🌐 Auth Store using API from .env:', import.meta.env.VITE_API_BASE_URL)
   console.log('🌐 Auth Store using API target from .env:', import.meta.env.VITE_API_TARGET_URL)
-
-  // Helper function to get token from storage
-  function getStoredToken() {
-    // Check localStorage first (remember me)
-    let storedToken = localStorage.getItem('auth_token')
-    if (storedToken) return storedToken
-    
-    // Check sessionStorage (session only)
-    storedToken = sessionStorage.getItem('auth_token')
-    if (storedToken) return storedToken
-    
-    return null
-  }
 
   // User roles enum - Updated to match API response
   const USER_ROLES = {
@@ -177,25 +225,32 @@ export const useAuthStore = defineStore('auth', () => {
         // Set token from API response
         token.value = response.token
         
-        // Store token based on remember me preference
+        // Store token in cookie for cross-subdomain access + localStorage/sessionStorage as backup
         if (rememberMe) {
+          // Store for 30 days (remember me)
+          setCookie('auth_token', response.token, 30);
           localStorage.setItem('auth_token', response.token)
           localStorage.setItem('remember_me', 'true')
           localStorage.setItem('remember_me_preference', 'true')
           localStorage.setItem('user_data', JSON.stringify(user.value))
           localStorage.setItem('saved_email', credentials.email)
           localStorage.setItem('saved_password', credentials.password)
+          console.log('✅ Token stored with Remember Me (30 days) - available on all *.rtc-bb.camai.kh subdomains');
         } else {
+          // Store as session cookie (expires when browser closes)
+          setCookie('auth_token', response.token, 0.04); // ~1 hour
           sessionStorage.setItem('auth_token', response.token)
           sessionStorage.setItem('user_data', JSON.stringify(user.value))
           localStorage.removeItem('remember_me')
+          console.log('✅ Token stored as session (~1 hour) - available on all *.rtc-bb.camai.kh subdomains');
         }
         
         console.log('Login successful:', {
           email: credentials.email,
           apiRoles: response.roles,
           mappedRole: userRole,
-          user: user.value
+          user: user.value,
+          crossSubdomainEnabled: true
         })
         
         return { success: true, user: user.value }
@@ -216,12 +271,15 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = null
     error.value = null
     
-    // Clear auth tokens and session data (but keep remember me preference and saved email)
+    // Clear auth tokens from all storage locations (including cookie)
+    deleteCookie('auth_token');
     localStorage.removeItem('auth_token')
     localStorage.removeItem('remember_me')
     localStorage.removeItem('user_data')
     sessionStorage.removeItem('auth_token')
     sessionStorage.removeItem('user_data')
+    
+    console.log('🚪 Logged out - token cleared from all subdomains');
     
     // Note: We keep 'remember_me_preference' and 'saved_email' in localStorage so they persist after logout
   }
@@ -340,6 +398,22 @@ export const useAuthStore = defineStore('auth', () => {
   // Helper function to get saved password
   const getSavedPassword = () => {
     return localStorage.getItem('saved_password') || ''
+  }
+
+  // Helper function to redirect to library with token
+  const redirectToLibrary = () => {
+    console.log('🔗 Redirecting to library...')
+    if (token.value) {
+      // URL encode the token to handle special characters
+      const encodedToken = encodeURIComponent(token.value)
+      const libraryUrl = `https://library.rtc-bb.camai.kh/index.php?token=${encodedToken}`
+      console.log('🔗 Library URL:', libraryUrl)
+      console.log('🔗 Token being passed:', token.value.substring(0, 20) + '...')
+      window.location.href = libraryUrl
+    } else {
+      console.error('❌ No token available for library access')
+      throw new Error('No authentication token available. Please login first.')
+    }
   }
 
   // Initialize user data from storage on store creation
@@ -465,6 +539,7 @@ export const useAuthStore = defineStore('auth', () => {
     clearRememberMePreference,
     getSavedEmail,
     getSavedPassword,
-    loadUserFromStorage
+    loadUserFromStorage,
+    redirectToLibrary
   }
 })

@@ -70,6 +70,16 @@
             <div class="border-t border-gray-200 my-1"></div>
             
             <button
+              @click="goToLibrary"
+              class="flex items-center gap-3 w-full px-4 py-3 text-gray-900 hover:bg-blue-50 transition-colors text-left"
+            >
+              <BookOpen class="w-4 h-4 flex-shrink-0" />
+              <span :class="['text-sm font-medium', locale === 'kh' ? 'khmer-text' : '']">📚 Library</span>
+            </button>
+            
+            <div class="border-t border-gray-200 my-1"></div>
+            
+            <button
               @click="logout"
               class="flex items-center gap-3 w-full px-4 py-3 text-red-600 hover:bg-red-50 transition-colors text-left"
             >
@@ -89,7 +99,7 @@ import { useRouter, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useAuthStore } from "@/stores/Authentication/authStore.js";
 import ChangeLanguage from "@/components/language/ChangLanguage.vue";
-import { Bell, LogOut } from "lucide-vue-next";
+import { Bell, LogOut, BookOpen } from "lucide-vue-next";
 import { getStudentProfile } from '@/stores/Student/StudentProfile';
 // import { getTeacherProfile } from '@/stores/Teacher/TeacherProfile';
 // import { getHodProfile } from '@/stores/Hod/HodProfile';
@@ -142,6 +152,17 @@ const viewProfile = () => {
   }
   router.push(profileRoute);
   isDropdownOpen.value = false;
+};
+
+const goToLibrary = () => {
+  console.log('📚 Library button clicked!');
+  try {
+    authStore.redirectToLibrary();
+    isDropdownOpen.value = false;
+  } catch (error) {
+    console.error('❌ Error redirecting to library:', error);
+    alert('Please login first to access the library');
+  }
 };
 
 const logout = () => {
