@@ -101,8 +101,9 @@ function buildTeacherRegisterPayload(t) {
     profile_picture: safeString(t?.photo_url || t?.profile_picture),
 
     degree: safeString(t?.degree),
-    graduate_from: safeString(t?.graduate_from),
-    join_rtc: t?.join_rtc || null,
+    graduated_from: safeString(t?.graduated_from),
+    graduated_at: safeString(t?.graduated_at),
+    join_at: t?.join_at || null,
     start_year: t?.start_year || null,
     end_year: t?.end_year || null,
     experience_years: safeNumber(t?.experience_years) || 0,
@@ -111,9 +112,8 @@ function buildTeacherRegisterPayload(t) {
     academic_year: safeString(t?.academic_year) || '2024-2025',
 
     password: randomTempPassword(),
-    address: safeString(t?.current_address || t?.address),
+    address: safeString(t?.address),
     current_address: safeString(t?.current_address || t?.address),
-    permanent_address: safeString(t?.permanent_address),
     origin: safeString(t?.origin),
     bio: safeString(t?.bio),
     place_of_birth: safeString(t?.place_of_birth),
@@ -206,17 +206,17 @@ export const TeacherCRUD = {
           section: userDetail.section || teacher.section || "",
           position: userDetail.position || teacher.position || teacherRole?.description || 'Teacher',
           degree: userDetail.degree || teacher.degree || "",
-          graduate_from: userDetail.graduate_from || teacher.graduate_from || "",
-          join_rtc: userDetail.join_rtc || teacher.join_rtc || userDetail.hire_date || teacher.hire_date || null,
+          graduated_from: userDetail.graduated_from || teacher.graduated_from || "",
+          join_at: userDetail.join_at || teacher.join_at || null,
+          graduated_at: userDetail.graduated_at || teacher.graduated_at || null,
           start_year: userDetail.start_year || teacher.start_year || null,
           end_year: userDetail.end_year || teacher.end_year || null,
           experience_years: userDetail.experience_years || teacher.experience_years || 0,
           academic_year: userDetail.academic_year || teacher.academic_year || "2024-2025",
           
           // Contact info
-          address: userDetail.address || teacher.address || userDetail.current_address || teacher.current_address || "",
-          current_address: userDetail.current_address || teacher.current_address || userDetail.address || teacher.address || "",
-          permanent_address: userDetail.permanent_address || teacher.permanent_address || "",
+          address: userDetail.address || teacher.address || "",
+          current_address: userDetail.current_address || teacher.current_address || "",
           origin: userDetail.origin || teacher.origin || "",
           place_of_birth: userDetail.place_of_birth || teacher.place_of_birth || "",
           
@@ -313,17 +313,17 @@ export const TeacherCRUD = {
         section: userDetail.section || teacher.section || "",
         position: userDetail.position || teacher.position || "",
         degree: userDetail.degree || teacher.degree || "",
-        graduate_from: userDetail.graduate_from || teacher.graduate_from || "",
-        join_rtc: userDetail.join_rtc || teacher.join_rtc || userDetail.hire_date || teacher.hire_date || null,
+        graduated_from: userDetail.graduated_from || teacher.graduated_from || "",
+        join_at: userDetail.join_at || teacher.join_at || null,
+        graduated_at: userDetail.graduated_at || teacher.graduated_at || null,
         start_year: userDetail.start_year || teacher.start_year || null,
         end_year: userDetail.end_year || teacher.end_year || null,
         experience_years: userDetail.experience_years || teacher.experience_years || 0,
         academic_year: userDetail.academic_year || teacher.academic_year || "2024-2025",
         
         // Contact info
-        address: userDetail.address || teacher.address || userDetail.current_address || teacher.current_address || "",
-        current_address: userDetail.current_address || teacher.current_address || userDetail.address || teacher.address || "",
-        permanent_address: userDetail.permanent_address || teacher.permanent_address || "",
+        address: userDetail.address || teacher.address || "",
+        current_address: userDetail.current_address || teacher.current_address || "",
         origin: userDetail.origin || teacher.origin || "",
         place_of_birth: userDetail.place_of_birth || teacher.place_of_birth || "",
         
@@ -557,8 +557,11 @@ export const TeacherCRUD = {
         department: (updateData?.department || '').toString().trim() || null,
         position: (updateData?.position || '').trim() || null,
         degree: (updateData?.degree || '').trim() || null,
-        graduate_from: (updateData?.graduate_from || '').trim() || null,
-        join_rtc: normalizeDateToYMD(updateData?.join_rtc) || null,
+        graduated_from: (updateData?.graduated_from || '').trim() || null,
+        join_at: normalizeDateToYMD(updateData?.join_at) || null,
+        graduated_at: updateData?.graduated_at !== undefined && updateData?.graduated_at !== null
+          ? Number(updateData.graduated_at)
+          : null,
         start_year: (updateData?.start_year || '').toString().trim() || null,
         end_year: (updateData?.end_year || '').toString().trim() || null,
         experience_years:
@@ -568,7 +571,7 @@ export const TeacherCRUD = {
         academic_year: (updateData?.academic_year || '').trim() || null,
 
         current_address: (updateData?.current_address || updateData?.address || '').trim() || null,
-        permanent_address: (updateData?.permanent_address || '').trim() || null,
+        address: (updateData?.address || '').trim() || null,
         origin: (updateData?.origin || '').trim() || null,
         place_of_birth: (updateData?.place_of_birth || '').trim() || null,
         bio: (updateData?.bio || '').trim() || null,
