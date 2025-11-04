@@ -217,6 +217,9 @@ const loadTeachers = async () => {
       if (transformedTeachers.length > 0) {
         console.log("🔍 Sample transformed teacher data:", transformedTeachers[0]);
         console.log("🔍 Available fields:", Object.keys(transformedTeachers[0]));
+        console.log("🔍 permanent_address:", transformedTeachers[0].permanent_address);
+        console.log("🔍 address:", transformedTeachers[0].address);
+        console.log("🔍 current_address:", transformedTeachers[0].current_address);
       }
     } else {
       console.error("❌ Failed to load teachers:", result.error);
@@ -279,6 +282,10 @@ const closeEditModal = () => {
 };
 
 const handleEditSave = async (updatedTeacher) => {
+  console.log("🔄 handleEditSave received:", updatedTeacher);
+  console.log("🔄 permanent_address in updatedTeacher:", updatedTeacher?.permanent_address);
+  console.log("🔄 address in updatedTeacher:", updatedTeacher?.address);
+  
   // The modal now handles the API call and notifications
   // We just need to refresh the data and close the modal
   await loadTeachers();

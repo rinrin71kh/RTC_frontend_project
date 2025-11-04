@@ -260,7 +260,7 @@
                       <div class="sm:col-span-2">
                         <label class="block text-xs sm:text-sm text-gray-600 mb-1">Permanent Address</label>
                         <input
-                          v-model="form.permanent_address"
+                          v-model="form.address"
                           class="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
@@ -298,7 +298,7 @@
                       >Join RTC <span class="text-red-500">*</span></label
                     >
                     <input
-                      v-model="form.join_rtc"
+                      v-model="form.join_at"
                       type="date"
                       class="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                     />
@@ -308,7 +308,7 @@
                       >Graduate From <span class="text-red-500">*</span></label
                     >
                     <input
-                      v-model="form.graduate_from"
+                      v-model="form.graduated_from"
                       class="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
@@ -318,7 +318,7 @@
                       >Graduate Year <span class="text-red-500">*</span></label
                     >
                     <input
-                      v-model="form.graduate_year"
+                      v-model="form.graduated_at"
                       type="number"
                       min="1950"
                       max="2030"
@@ -461,11 +461,11 @@ const blank = () => ({
   phone: "",
   email: "",
   current_address: "",
-  permanent_address: "",
-  graduate_year: "",
-  graduate_from: "",
+  address: "",
+  graduated_at: "",
+  graduated_from: "",
   degree: "",
-  join_rtc: "",
+  join_at: "",
   start_year: "",
   end_year: "",
   department_id: "",
@@ -517,8 +517,8 @@ watch(
       date_of_birth: toDateInputValue(
         data.user_detail?.date_of_birth ?? data.date_of_birth ?? ""
       ),
-      join_rtc: toDateInputValue(
-        data.join_rtc ?? data.hire_date ?? ""
+      join_at: toDateInputValue(
+        data.join_at ?? data.hire_date ?? ""
       ),
 
       // common field name mismatches
@@ -580,7 +580,7 @@ const saveChanges = async () => {
 
     // date normalization
     formData.date_of_birth = toApiDate(formData.date_of_birth);
-    formData.join_rtc      = toApiDate(formData.join_rtc);
+    formData.join_at = toApiDate(formData.join_at);
 
     // phone alias
     if (!formData.phone_number && formData.phone) {
@@ -619,6 +619,11 @@ const saveChanges = async () => {
     }
     if (typeof formData.phone_number === "string") {
       formData.phone_number = formData.phone_number.trim() || null;
+    }
+
+    // Convert graduated_at to integer
+    if (formData.graduated_at) {
+      formData.graduated_at = parseInt(formData.graduated_at) || null;
     }
 
     console.log("EditTeacherModal submitting:", {

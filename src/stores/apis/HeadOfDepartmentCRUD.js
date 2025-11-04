@@ -73,20 +73,17 @@ function buildHODRegisterPayload(h) {
     profile_picture: incomingFile ? null : (h?.photo_url || null),  // string/URL if any
 
     degree: String(h?.degree || '').trim() || null,
-    graduate_from: String(h?.graduate_from || '').trim() || null,
-    join_rtc: h?.join_rtc || null,
-    join_at: h?.join_rtc || null,
-    start_year: h?.start_year || null,
-    end_year: h?.end_year || null,
+    graduated_from: String(h?.graduated_from || '').trim() || null,
+    graduated_at: h?.graduated_at || null,
+    join_at: h?.join_at || null,
     experience_years: h?.experience_years ? Number(h.experience_years) : 0,
     position: String(h?.position || 'Head of Department').trim(),
     department: String(h?.department || '').trim() || null,
     academic_year: String(h?.academic_year || '2024-2025').trim(),
 
     password: randomTempPassword(),
-    address: String(h?.current_address || h?.address || '').trim() || null,
-    current_address: String(h?.current_address || h?.address || '').trim() || null,
-    permanent_address: String(h?.permanent_address || '').trim() || null,
+    address: String(h?.address || '').trim() || null,
+    current_address: String(h?.current_address || '').trim() || null,
     origin: String(h?.origin || '').trim() || null,
     bio: String(h?.bio || '').trim() || null,
     place_of_birth: String(h?.place_of_birth || '').trim() || null,
@@ -209,17 +206,15 @@ export const HODCRUD = {
           section: userDetail.section || hod.section || '',
           position: userDetail.position || hod.position || hodRole?.description || 'Head of Department',
           degree: userDetail.degree || hod.degree || '',
-          graduate_from: userDetail.graduate_from || hod.graduate_from || '',
-          join_rtc: userDetail.join_rtc || hod.join_rtc || userDetail.hire_date || hod.hire_date || null,
-          start_year: userDetail.start_year ?? hod.start_year ?? null,
-          end_year: userDetail.end_year ?? hod.end_year ?? null,
+          graduated_from: userDetail.graduated_from || hod.graduated_from || '',
+          graduated_at: userDetail.graduated_at || hod.graduated_at || null,
+          join_at: userDetail.join_at || hod.join_at || null,
           experience_years: userDetail.experience_years ?? hod.experience_years ?? 0,
           academic_year: userDetail.academic_year || hod.academic_year || '2024-2025',
 
           // Addresses
-          address: userDetail.address || hod.address || userDetail.current_address || hod.current_address || '',
-          current_address: userDetail.current_address || hod.current_address || userDetail.address || hod.address || '',
-          permanent_address: userDetail.permanent_address || hod.permanent_address || '',
+          address: userDetail.address || hod.address || '',
+          current_address: userDetail.current_address || hod.current_address || '',
           origin: userDetail.origin || hod.origin || '',
           place_of_birth: userDetail.place_of_birth || hod.place_of_birth || '',
 
@@ -319,17 +314,15 @@ export const HODCRUD = {
         department: userDetail.department || hod.department,
         position: userDetail.position || hod.position || 'Head of Department',
         degree: userDetail.degree || hod.degree,
-        graduate_from: userDetail.graduate_from || hod.graduate_from,
-        join_rtc: userDetail.join_rtc || hod.join_rtc || userDetail.hire_date || hod.hire_date,
-        start_year: userDetail.start_year || hod.start_year,
-        end_year: userDetail.end_year || hod.end_year,
+        graduated_from: userDetail.graduated_from || hod.graduated_from,
+        graduated_at: userDetail.graduated_at || hod.graduated_at,
+        join_at: userDetail.join_at || hod.join_at,
         experience_years: userDetail.experience_years || hod.experience_years || 0,
         academic_year: userDetail.academic_year || hod.academic_year,
         
         // Contact info
-        current_address: userDetail.current_address || hod.current_address || userDetail.address || hod.address,
-        permanent_address: userDetail.permanent_address || hod.permanent_address,
-        address: userDetail.address || hod.address || userDetail.current_address || hod.current_address,
+        current_address: userDetail.current_address || hod.current_address,
+        address: userDetail.address || hod.address,
         origin: userDetail.origin || hod.origin,
         place_of_birth: userDetail.place_of_birth || hod.place_of_birth,
         
@@ -525,24 +518,18 @@ export const HODCRUD = {
 
         position: (updateData?.position || 'Head of Department').trim(),
         degree: (updateData?.degree || '').trim() || null,
-        graduate_from: (updateData?.graduate_from || '').trim() || null,
-        join_rtc: normalizeDateToYMD(updateData?.join_rtc) || null,
-        join_at: normalizeDateToYMD(updateData?.join_rtc || updateData?.join_at) || null,
-        // Year-only integers
-        start_year: toYearInt(updateData?.start_year ?? base?.start_year ?? base?.user_detail?.start_year),
-        end_year: toYearInt(updateData?.end_year ?? base?.end_year ?? base?.user_detail?.end_year),
-        graduated_at: toYearInt(updateData?.graduate_year ?? base?.graduate_year ?? base?.user_detail?.graduated_at),
+        graduated_from: (updateData?.graduated_from || '').trim() || null,
+        graduated_at: updateData?.graduated_at !== undefined && updateData?.graduated_at !== null ? Number(updateData.graduated_at) : null,
+        join_at: normalizeDateToYMD( updateData?.join_at) || null,
 
         academic_year: (updateData?.academic_year || '').trim() || null,
 
-        address: (updateData?.current_address || updateData?.address || '').trim() || null,
-        current_address: (updateData?.current_address || updateData?.address || '').trim() || null,
-        permanent_address: (updateData?.permanent_address || '').trim() || null,
+        address: ( updateData?.address || '').trim() || null,
+        current_address: (updateData?.current_address || '').trim() || null,
         origin: (updateData?.origin || '').trim() || null,
         place_of_birth: (updateData?.place_of_birth || '').trim() || null,
         bio: (updateData?.bio || '').trim() || null,
 
-        graduated_from: (updateData?.graduate_from || '').trim() || null,
         experience: updateData?.experience_years ? `${updateData.experience_years} years` : null,
 
         is_radie: updateData?.radie !== undefined ? Boolean(updateData.radie)
@@ -569,7 +556,7 @@ export const HODCRUD = {
 
 
       // Drop year fields if not real integers (prevents "must be an integer")
-      ['start_year', 'end_year', 'graduated_at'].forEach((k) => {
+      ['graduated_at'].forEach((k) => {
         const v = payload[k];
         if (v === null || v === undefined || v === '' || Number.isNaN(v)) {
           delete payload[k];

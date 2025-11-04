@@ -74,7 +74,7 @@
               class="flex items-center gap-3 w-full px-4 py-3 text-gray-900 hover:bg-blue-50 transition-colors text-left"
             >
               <BookOpen class="w-4 h-4 flex-shrink-0" />
-              <span :class="['text-sm font-medium', locale === 'kh' ? 'khmer-text' : '']">📚 Library</span>
+              <span :class="['text-sm font-medium', locale === 'kh' ? 'khmer-text' : '']">Library</span>
             </button>
             
             <div class="border-t border-gray-200 my-1"></div>
