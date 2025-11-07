@@ -69,6 +69,8 @@ export const useAuthStore = defineStore('auth', () => {
   const token = ref(getStoredToken())
   const isLoading = ref(false)
   const error = ref(null)
+  const lastTokenCheck = ref(Date.now())
+  const syncInterval = ref(null)
 
   // Use API from .env via axios instance
   console.log('🌐 Auth Store using API from .env:', import.meta.env.VITE_API_BASE_URL)
@@ -253,6 +255,12 @@ export const useAuthStore = defineStore('auth', () => {
           crossSubdomainEnabled: true
         })
         
+        // Broadcast login to all tabs/windows including cross-domain
+        broadcastAuthChange('login', user.value);
+        
+        // Start token sync interval
+        startTokenSync();
+        
         return { success: true, user: user.value }
       } else {
         throw new Error(response.message || 'Login failed')
@@ -278,6 +286,15 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('user_data')
     sessionStorage.removeItem('auth_token')
     sessionStorage.removeItem('user_data')
+    
+    // Broadcast logout to all tabs/windows including cross-domain
+    broadcastAuthChange('logout');
+    
+    // Stop sync interval
+    if (syncInterval.value) {
+      clearInterval(syncInterval.value);
+      syncInterval.value = null;
+    }
     
     console.log('🚪 Logged out - token cleared from all subdomains');
     
@@ -421,6 +438,149 @@ export const useAuthStore = defineStore('auth', () => {
     loadUserFromStorage()
   }
 
+  // Cross-domain authentication synchronization
+  const broadcastAuthChange = (action, userData = null) => {
+    try {
+      // Store the auth state change timestamp
+      const authState = {
+        action,
+        userData,
+        timestamp: Date.now(),
+        source: window.location.hostname
+      };
+      
+      // Store in localStorage to trigger storage event in other tabs
+      localStorage.setItem('auth_sync', JSON.stringify(authState));
+      
+      // Remove immediately to allow repeated events
+      setTimeout(() => {
+        localStorage.removeItem('auth_sync');
+      }, 100);
+      
+      console.log(`🔄 Broadcasting auth change: ${action} from ${window.location.hostname}`);
+    } catch (err) {
+      console.error('Error broadcasting auth change:', err);
+    }
+  };
+
+  // Listen for auth changes from other tabs/windows
+  const setupAuthSync = () => {
+    // Listen for storage events (cross-tab communication)
+    window.addEventListener('storage', (event) => {
+      if (event.key === 'auth_sync' && event.newValue) {
+        try {
+          const authState = JSON.parse(event.newValue);
+          console.log(`🔄 Received auth sync from ${authState.source}:`, authState.action);
+          
+          // Don't process our own events
+          if (authState.source === window.location.hostname) {
+            return;
+          }
+          
+          if (authState.action === 'logout') {
+            console.log('🚪 Syncing logout from main server...');
+            // Perform local logout without broadcasting again
+            user.value = null;
+            token.value = null;
+            error.value = null;
+            
+            // Stop sync interval
+            if (syncInterval.value) {
+              clearInterval(syncInterval.value);
+              syncInterval.value = null;
+            }
+            
+            // Redirect to login page
+            window.location.href = '/login';
+          } else if (authState.action === 'login' && authState.userData) {
+            console.log('✅ Syncing login from main server...');
+            // Update local user data
+            user.value = authState.userData;
+            token.value = getStoredToken();
+            
+            // Start token sync
+            startTokenSync();
+            
+            // Reload page to update UI
+            window.location.reload();
+          }
+        } catch (err) {
+          console.error('Error processing auth sync:', err);
+        }
+      }
+    });
+    
+    console.log('🔄 Auth sync listener setup complete');
+  };
+
+  // Periodically check if token has changed (for cross-domain sync)
+  const startTokenSync = () => {
+    // Clear any existing interval
+    if (syncInterval.value) {
+      clearInterval(syncInterval.value);
+    }
+    
+    // Check every 5 seconds
+    syncInterval.value = setInterval(() => {
+      const currentToken = getStoredToken();
+      
+      // If token changed (different or removed)
+      if (currentToken !== token.value) {
+        console.log('🔄 Token changed detected!');
+        console.log('🔄 Old token:', token.value?.substring(0, 20) + '...');
+        console.log('🔄 New token:', currentToken?.substring(0, 20) + '...');
+        
+        if (!currentToken) {
+          // Token was removed (logged out)
+          console.log('🚪 Token removed - logging out...');
+          user.value = null;
+          token.value = null;
+          error.value = null;
+          
+          if (syncInterval.value) {
+            clearInterval(syncInterval.value);
+            syncInterval.value = null;
+          }
+          
+          // Redirect to login
+          window.location.href = '/login';
+        } else {
+          // Token changed (account switched)
+          console.log('🔄 Token changed - reloading user data...');
+          token.value = currentToken;
+          
+          // Reload user data from storage or verify with API
+          if (!loadUserFromStorage()) {
+            // If no user data in storage, verify token with API
+            checkAuth().then((isValid) => {
+              if (isValid) {
+                console.log('✅ New token verified - reloading page...');
+                window.location.reload();
+              } else {
+                console.log('❌ Invalid token - logging out...');
+                logout();
+              }
+            });
+          } else {
+            console.log('✅ User data loaded - reloading page...');
+            window.location.reload();
+          }
+        }
+      }
+    }, 5000); // Check every 5 seconds
+    
+    console.log('🔄 Token sync interval started (checking every 5 seconds)');
+  };
+
+  // Initialize sync on store creation
+  setupAuthSync();
+  
+  // Start token sync if already authenticated
+  if (token.value && user.value) {
+    startTokenSync();
+    console.log('🔄 Token sync started for existing session');
+  }
+
   // Real API functions - Enhanced with debugging for the real API
   const loginAPI = async (credentials) => {
     try {
@@ -540,6 +700,10 @@ export const useAuthStore = defineStore('auth', () => {
     getSavedEmail,
     getSavedPassword,
     loadUserFromStorage,
-    redirectToLibrary
+    redirectToLibrary,
+    
+    // Sync functions
+    startTokenSync,
+    broadcastAuthChange
   }
 })
