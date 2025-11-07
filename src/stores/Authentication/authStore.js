@@ -426,7 +426,8 @@ export const useAuthStore = defineStore('auth', () => {
       const libraryUrl = `https://library.rtc-bb.camai.kh/index.php?token=${encodedToken}`
       console.log('🔗 Library URL:', libraryUrl)
       console.log('🔗 Token being passed:', token.value.substring(0, 20) + '...')
-      window.location.href = libraryUrl
+      // Open in new tab instead of replacing current tab
+      window.open(libraryUrl, '_blank')
     } else {
       console.error('❌ No token available for library access')
       throw new Error('No authentication token available. Please login first.')
