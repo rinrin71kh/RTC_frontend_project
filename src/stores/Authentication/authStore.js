@@ -9,7 +9,6 @@ export const useAuthStore = defineStore('auth', () => {
     expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
     // Set cookie for all subdomains under rtc-bb.camai.kh
     document.cookie = `${name}=${value};expires=${expires.toUTCString()};path=/;domain=.rtc-bb.camai.kh;SameSite=Lax;Secure`;
-    console.log(`🍪 Cookie set: ${name} for domain .rtc-bb.camai.kh`);
   };
 
   const getCookie = (name) => {
@@ -20,17 +19,14 @@ export const useAuthStore = defineStore('auth', () => {
       while (c.charAt(0) === ' ') c = c.substring(1, c.length);
       if (c.indexOf(nameEQ) === 0) {
         const value = c.substring(nameEQ.length, c.length);
-        console.log(`🍪 Cookie retrieved: ${name} = ${value.substring(0, 20)}...`);
         return value;
       }
     }
-    console.log(`🍪 Cookie not found: ${name}`);
     return null;
   };
 
   const deleteCookie = (name) => {
     document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/;domain=.rtc-bb.camai.kh`;
-    console.log(`🍪 Cookie deleted: ${name}`);
   };
 
   // Helper function to get token from storage (now includes cookies)
@@ -38,14 +34,12 @@ export const useAuthStore = defineStore('auth', () => {
     // Priority 1: Check cookie (cross-subdomain)
     let storedToken = getCookie('auth_token');
     if (storedToken) {
-      console.log('🔑 Token found in cookie (cross-subdomain)');
       return storedToken;
     }
     
     // Priority 2: Check localStorage (remember me)
     storedToken = localStorage.getItem('auth_token')
     if (storedToken) {
-      console.log('🔑 Token found in localStorage');
       // Migrate to cookie for cross-subdomain support
       setCookie('auth_token', storedToken, 30);
       return storedToken;
@@ -54,13 +48,11 @@ export const useAuthStore = defineStore('auth', () => {
     // Priority 3: Check sessionStorage (session only)
     storedToken = sessionStorage.getItem('auth_token')
     if (storedToken) {
-      console.log('🔑 Token found in sessionStorage');
       // Set as session cookie (expires when browser closes)
       setCookie('auth_token', storedToken, 0.04); // ~1 hour
       return storedToken;
     }
     
-    console.log('🔑 No token found in any storage');
     return null
   }
 
@@ -71,10 +63,6 @@ export const useAuthStore = defineStore('auth', () => {
   const error = ref(null)
   const lastTokenCheck = ref(Date.now())
   const syncInterval = ref(null)
-
-  // Use API from .env via axios instance
-  console.log('🌐 Auth Store using API from .env:', import.meta.env.VITE_API_BASE_URL)
-  console.log('🌐 Auth Store using API target from .env:', import.meta.env.VITE_API_TARGET_URL)
 
   // User roles enum - Updated to match API response
   const USER_ROLES = {
@@ -152,20 +140,6 @@ export const useAuthStore = defineStore('auth', () => {
         if (response.roles && response.roles.length > 0) {
           const apiRole = response.roles[0] // Get the exact role from API
           
-          // Add specific teacher debugging
-          if (credentials.email.includes('teacher')) {
-            console.log('🧑‍🏫 TEACHER LOGIN DEBUG:')
-            console.log('🧑‍🏫 Full API response:', response)
-            console.log('🧑‍🏫 Roles array:', response.roles)
-            console.log('🧑‍🏫 First role:', apiRole)
-            console.log('🧑‍🏫 Role type:', typeof apiRole)
-            console.log('🧑‍🏫 Role exact string:', JSON.stringify(apiRole))
-          }
-          
-          console.log('🔍 Processing API role:', apiRole)
-          console.log('🔍 API role type:', typeof apiRole)
-          console.log('🔍 API role length:', apiRole?.length)
-          
           // Map API roles to our internal roles (exact match first)
           if (apiRole === 'Admin') userRole = USER_ROLES.ADMIN
           else if (apiRole === 'Teacher') userRole = USER_ROLES.TEACHER
@@ -174,23 +148,18 @@ export const useAuthStore = defineStore('auth', () => {
           else {
             // Fallback for case-insensitive and variation matching
             const lowerApiRole = apiRole.toLowerCase().trim()
-            console.log('🔍 Checking lowercase role:', lowerApiRole)
             
             if (lowerApiRole === 'admin' || lowerApiRole === 'administrator') userRole = USER_ROLES.ADMIN
             else if (lowerApiRole === 'teacher' || lowerApiRole === 'teachers' || lowerApiRole === 'instructor') userRole = USER_ROLES.TEACHER
             else if (lowerApiRole.includes('head') || lowerApiRole.includes('department') || lowerApiRole === 'hod') userRole = USER_ROLES.HEAD_OF_DEPARTMENT
             else if (lowerApiRole === 'student' || lowerApiRole === 'students' || lowerApiRole === 'learner') userRole = USER_ROLES.STUDENT
             else {
-              console.warn('⚠️ Unknown role variation:', apiRole)
               // Force teacher role if email contains teacher and role doesn't match
               if (credentials.email.includes('teacher')) {
-                console.log('🧑‍🏫 Forcing teacher role due to email pattern')
                 userRole = USER_ROLES.TEACHER
               }
             }
           }
-          
-          console.log('🎯 Mapped role from', apiRole, 'to', userRole)
         }
         
         // Set user data based on actual API response structure
@@ -204,21 +173,10 @@ export const useAuthStore = defineStore('auth', () => {
           rawRoles: response.roles // Keep original roles for debugging
         }
         
-        console.log('✅ User object created:', user.value)
-        console.log('✅ Final mapped role:', userRole)
-        console.log('✅ Is teacher role?', userRole === USER_ROLES.TEACHER)
-        
         // Additional teacher verification
         if (credentials.email.includes('teacher')) {
-          console.log('🧑‍🏫 TEACHER VERIFICATION:')
-          console.log('🧑‍🏫 Expected role constant:', USER_ROLES.TEACHER)
-          console.log('🧑‍🏫 Actual role assigned:', userRole)
-          console.log('🧑‍🏫 Strict equality check:', userRole === USER_ROLES.TEACHER)
-          console.log('🧑‍🏫 Type comparison:', typeof userRole, 'vs', typeof USER_ROLES.TEACHER)
-          
           // Force role to teacher if email indicates teacher
           if (userRole !== USER_ROLES.TEACHER) {
-            console.log('🚨 FORCING TEACHER ROLE - Email indicates teacher but role mismatch!')
             user.value.role = USER_ROLES.TEACHER
             userRole = USER_ROLES.TEACHER
           }
@@ -237,23 +195,13 @@ export const useAuthStore = defineStore('auth', () => {
           localStorage.setItem('user_data', JSON.stringify(user.value))
           localStorage.setItem('saved_email', credentials.email)
           localStorage.setItem('saved_password', credentials.password)
-          console.log('✅ Token stored with Remember Me (30 days) - available on all *.rtc-bb.camai.kh subdomains');
         } else {
           // Store as session cookie (expires when browser closes)
           setCookie('auth_token', response.token, 0.04); // ~1 hour
           sessionStorage.setItem('auth_token', response.token)
           sessionStorage.setItem('user_data', JSON.stringify(user.value))
           localStorage.removeItem('remember_me')
-          console.log('✅ Token stored as session (~1 hour) - available on all *.rtc-bb.camai.kh subdomains');
         }
-        
-        console.log('Login successful:', {
-          email: credentials.email,
-          apiRoles: response.roles,
-          mappedRole: userRole,
-          user: user.value,
-          crossSubdomainEnabled: true
-        })
         
         // Broadcast login to all tabs/windows including cross-domain
         broadcastAuthChange('login', user.value);
@@ -295,8 +243,6 @@ export const useAuthStore = defineStore('auth', () => {
       clearInterval(syncInterval.value);
       syncInterval.value = null;
     }
-    
-    console.log('🚪 Logged out - token cleared from all subdomains');
     
     // Note: We keep 'remember_me_preference' and 'saved_email' in localStorage so they persist after logout
   }
@@ -419,13 +365,10 @@ export const useAuthStore = defineStore('auth', () => {
 
   // Helper function to redirect to library with token
   const redirectToLibrary = () => {
-    console.log('🔗 Redirecting to library...')
     if (token.value) {
       // URL encode the token to handle special characters
       const encodedToken = encodeURIComponent(token.value)
       const libraryUrl = `https://library.rtc-bb.camai.kh/index.php?token=${encodedToken}`
-      console.log('🔗 Library URL:', libraryUrl)
-      console.log('🔗 Token being passed:', token.value.substring(0, 20) + '...')
       // Open in new tab instead of replacing current tab
       window.open(libraryUrl, '_blank')
     } else {
@@ -457,8 +400,6 @@ export const useAuthStore = defineStore('auth', () => {
       setTimeout(() => {
         localStorage.removeItem('auth_sync');
       }, 100);
-      
-      console.log(`🔄 Broadcasting auth change: ${action} from ${window.location.hostname}`);
     } catch (err) {
       console.error('Error broadcasting auth change:', err);
     }
@@ -471,7 +412,6 @@ export const useAuthStore = defineStore('auth', () => {
       if (event.key === 'auth_sync' && event.newValue) {
         try {
           const authState = JSON.parse(event.newValue);
-          console.log(`🔄 Received auth sync from ${authState.source}:`, authState.action);
           
           // Don't process our own events
           if (authState.source === window.location.hostname) {
@@ -479,7 +419,6 @@ export const useAuthStore = defineStore('auth', () => {
           }
           
           if (authState.action === 'logout') {
-            console.log('🚪 Syncing logout from main server...');
             // Perform local logout without broadcasting again
             user.value = null;
             token.value = null;
@@ -494,7 +433,6 @@ export const useAuthStore = defineStore('auth', () => {
             // Redirect to login page
             window.location.href = '/login';
           } else if (authState.action === 'login' && authState.userData) {
-            console.log('✅ Syncing login from main server...');
             // Update local user data
             user.value = authState.userData;
             token.value = getStoredToken();
@@ -510,8 +448,6 @@ export const useAuthStore = defineStore('auth', () => {
         }
       }
     });
-    
-    console.log('🔄 Auth sync listener setup complete');
   };
 
   // Periodically check if token has changed (for cross-domain sync)
@@ -527,13 +463,8 @@ export const useAuthStore = defineStore('auth', () => {
       
       // If token changed (different or removed)
       if (currentToken !== token.value) {
-        console.log('🔄 Token changed detected!');
-        console.log('🔄 Old token:', token.value?.substring(0, 20) + '...');
-        console.log('🔄 New token:', currentToken?.substring(0, 20) + '...');
-        
         if (!currentToken) {
           // Token was removed (logged out)
-          console.log('🚪 Token removed - logging out...');
           user.value = null;
           token.value = null;
           error.value = null;
@@ -547,7 +478,6 @@ export const useAuthStore = defineStore('auth', () => {
           window.location.href = '/login';
         } else {
           // Token changed (account switched)
-          console.log('🔄 Token changed - reloading user data...');
           token.value = currentToken;
           
           // Reload user data from storage or verify with API
@@ -555,22 +485,17 @@ export const useAuthStore = defineStore('auth', () => {
             // If no user data in storage, verify token with API
             checkAuth().then((isValid) => {
               if (isValid) {
-                console.log('✅ New token verified - reloading page...');
                 window.location.reload();
               } else {
-                console.log('❌ Invalid token - logging out...');
                 logout();
               }
             });
           } else {
-            console.log('✅ User data loaded - reloading page...');
             window.location.reload();
           }
         }
       }
     }, 5000); // Check every 5 seconds
-    
-    console.log('🔄 Token sync interval started (checking every 5 seconds)');
   };
 
   // Initialize sync on store creation
@@ -579,14 +504,11 @@ export const useAuthStore = defineStore('auth', () => {
   // Start token sync if already authenticated
   if (token.value && user.value) {
     startTokenSync();
-    console.log('🔄 Token sync started for existing session');
   }
 
   // Real API functions - Enhanced with debugging for the real API
   const loginAPI = async (credentials) => {
     try {
-      console.log('🚀 Attempting login with:', { email: credentials.email })
-      
       // Use axios instead of fetch
       const response = await api.post('/auth/login', {
         email: credentials.email,
@@ -594,13 +516,8 @@ export const useAuthStore = defineStore('auth', () => {
       })
 
       const data = response.data
-      
-      console.log('📡 API Response Status:', response.status)
-      console.log('📡 API Response Data:', data)
 
       if (response.status === 200 && data.message === "Login successful") {
-        console.log('✅ Login successful for:', credentials.email)
-        console.log('🎭 Roles returned by API:', data.roles)
         return {
           success: true,
           user: data.user || {},
@@ -609,8 +526,6 @@ export const useAuthStore = defineStore('auth', () => {
           message: data.message
         }
       } else {
-        console.log('❌ Login failed for:', credentials.email)
-        console.log('❌ Error message:', data.message)
         return {
           success: false,
           message: data.message || 'Login failed'
@@ -621,7 +536,6 @@ export const useAuthStore = defineStore('auth', () => {
       
       // Handle axios error response
       if (error.response) {
-        console.log('❌ Error response:', error.response.data)
         return {
           success: false,
           message: error.response.data?.message || 'Login failed'
