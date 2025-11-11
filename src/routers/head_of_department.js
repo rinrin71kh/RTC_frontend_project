@@ -40,6 +40,12 @@ export const hodRoutes = [
         name: 'HODLeaveRequest',
         component: () => import('@/views/head-of-departments/LeaveRequest.vue'),
       },
+      {
+        path: 'change-password',
+        name: 'HODChangePassword',
+        component: () => import('@/views/Authentication/ChangePassword.vue'),
+        meta: { title: 'Change Password' }
+      },
       // Catch-all route for invalid HOD paths
       {
         path: ':pathMatch(.*)*',

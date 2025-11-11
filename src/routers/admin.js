@@ -80,6 +80,16 @@ export const adminRoutes = [
         name: 'AdminFeedbackManagement',
         component: () => import('@/views/admins/Feedback.vue'),
       },
+      {
+        path: 'admin-profile',
+        name: 'AdminProfile',
+        component: () => import('@/views/admins/AdminProfile.vue'),
+      },
+      {
+        path: 'change-password',
+        name: 'AdminChangePassword',
+        component: () => import('@/views/Authentication/ChangePassword.vue'),
+      },
       // Catch-all route for invalid admin paths
       {
         path: ':pathMatch(.*)*',
