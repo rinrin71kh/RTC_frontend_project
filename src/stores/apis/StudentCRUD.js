@@ -114,7 +114,6 @@ function buildRegisterPayload(s) {
     id_prefix: "e",
     role_key: (s?.role_key?.toString().toLowerCase() === "student") ? "Student" : "Student",
   };
-  console.log("  - start_year:", payload.start_year);
 
   // Validate required fields
   if (!payload.name) {
@@ -159,13 +158,6 @@ export const StudentCRUD = {
       // Extract users from the actual backend structure
       const usersData = response.data.users || {};
       const students = usersData.data || [];
-
-      console.log("🎯 Backend response structure (students):", {
-        hasUsers: !!response.data.users,
-        hasData: !!usersData.data,
-        studentsCount: students.length,
-        firstStudent: students[0],
-      });
 
       // Transform the data to a rich "student" shape, but stay resilient if backend lacks details
       const transformedStudents = students.map((student) => {
@@ -338,10 +330,6 @@ export const StudentCRUD = {
         message: response.data.message || "Students fetched successfully",
       };
     } catch (error) {
-      console.error(
-        "❌ Get all students error:",
-        error.response?.data || error.message
-      );
       return {
         success: false,
         data: [],
@@ -525,45 +513,16 @@ export const StudentCRUD = {
    */
   async createStudent(formModel) {
     try {
-      console.log("📋 Input form model:", formModel);
-
       const payload = buildRegisterPayload(formModel);
-
-      console.log("🚀 Sending payload to backend:", payload);
-      console.log("  - name:", payload.name);
-      console.log("  - email:", payload.email);
-      console.log("  - phone_number:", payload.phone_number);
-      console.log("  - gender:", payload.gender);
-      console.log(
-        "  - department_id:",
-        payload.department_id,
-        typeof payload.department_id
-      );
-      console.log(
-        "  - sub_department_id:",
-        payload.sub_department_id,
-        typeof payload.sub_department_id
-      );
-      console.log(
-        "  - program_id:",
-        payload.program_id,
-        typeof payload.program_id
-      );
-      console.log("  - academic_year:", payload.academic_year);
-      console.log("  - special:", payload.special, typeof payload.special);
-      console.log("  - is_radie:", payload.is_radie, typeof payload.is_radie);
-      console.log("  - has file:", !!payload.file);
 
       // If there's a file, use FormData for multipart upload
       if (payload.file && payload.file instanceof File) {
-        console.log("📁 Creating FormData for file upload...");
         const formData = new FormData();
 
         // Add all fields to FormData (except file which gets special handling)
         Object.keys(payload).forEach((key) => {
           if (key === "file") {
             // Add file as profile_picture (backend expects this field name)
-            console.log("Adding file as profile_picture:", payload.file.name);
             formData.append("profile_picture", payload.file);
           } else if (
             payload[key] !== null &&
@@ -580,17 +539,6 @@ export const StudentCRUD = {
           }
         });
 
-        // Log FormData contents for debugging
-        console.log("📝 FormData entries:");
-        for (let pair of formData.entries()) {
-          console.log(
-            `  ${pair[0]}:`,
-            pair[1] instanceof File
-              ? `File(${pair[1].name}, ${pair[1].size} bytes)`
-              : pair[1]
-          );
-        }
-
         const response = await api.post(`${AUTH_ENDPOINT}/register`, formData, {
           headers: {
             "Content-Type": "multipart/form-data",
@@ -603,14 +551,9 @@ export const StudentCRUD = {
           message: "Student created successfully with photo",
         };
       } else {
-        // No file, send JSON (remove file and profile_picture fields)
-        // const { file, profile_picture, ...jsonPayload } = payload;
-        // console.log("📝 Sending JSON payload (no file):", jsonPayload);
-
         // No file, send JSON (remove file, profile_picture, and omit email if backend generates it)
         const { file, profile_picture, email, ...jsonPayload } = payload;
         if (email) { jsonPayload.email = email; }
-        console.log("📝 Sending JSON payload (no file):", jsonPayload);
 
         const response = await api.post(
           `${AUTH_ENDPOINT}/register`,
@@ -629,17 +572,6 @@ export const StudentCRUD = {
         };
       }
     } catch (error) {
-      console.error(
-        "❌ Create Student Error:",
-        error.response?.data || error.message
-      );
-      console.error("❌ Full error response:", error.response);
-      console.error("❌ Error status:", error.response?.status);
-      console.error(
-        "❌ Error data details:",
-        JSON.stringify(error.response?.data, null, 2)
-      );
-
       const status = error.response?.status;
       const data = error.response?.data;
 
@@ -709,13 +641,6 @@ export const StudentCRUD = {
           message: "Could not resolve user ID",
         };
       }
-
-      console.log("🔄 Update student called:", {
-        studentId,
-        hasFile: updateData?.file instanceof File,
-        hasProfilePicture: !!updateData?.profile_picture,
-        profilePictureType: typeof updateData?.profile_picture,
-      });
 
       // Is there a real File selected?
       // const wantsFile =
@@ -959,7 +884,6 @@ export const StudentCRUD = {
       }
 
       // ---- Branch 2: No file → JSON (do NOT send profile_picture) ----
-      console.log("📝 Updating without file upload...");
       const response = await api.put(
         `/auth/update_user/${studentId}`,
         payload,
@@ -1061,11 +985,6 @@ export const StudentCRUD = {
         message: "Student updated successfully",
       };
     } catch (error) {
-      console.error(
-        "❌ Update student error:",
-        error.response?.data || error.message
-      );
-
       // Parse error message
       let errorMessage = "Failed to update student";
       if (error.response?.data) {

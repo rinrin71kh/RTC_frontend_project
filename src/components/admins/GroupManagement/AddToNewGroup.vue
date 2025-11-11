@@ -154,7 +154,7 @@
                   :key="s.id"
                   :value="s.id"
                 >
-                  {{ s.semester_key }} • {{ s.start_date }} → {{ s.end_date }}
+                  Semester {{ s.semester_number || s.semester_key || s.id }} - {{ s.start_date }}/{{ s.end_date }}
                 </option>
               </select>
               <ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
@@ -226,7 +226,7 @@
         <button
           @click="createGroupWithStudents"
           :disabled="!isFormValid || departmentsLoading || programsLoading || sectionsLoading"
-          class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 text-sm sm:text-base"
+          class="px-4 py-2 bg-[#235AA6] text-white rounded-lg disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 text-sm sm:text-base"
         >
           <div v-if="departmentsLoading || programsLoading || sectionsLoading" class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
           <span v-if="departmentsLoading || programsLoading || sectionsLoading">
