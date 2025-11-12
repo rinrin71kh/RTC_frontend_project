@@ -257,7 +257,6 @@ const loadBuildings = async () => {
     
     if (result.success) {
       buildings.value = result.data;
-      showNotification('Buildings loaded successfully', 'success');
       
       // Auto-expand first building
       if (buildings.value.length > 0) {
