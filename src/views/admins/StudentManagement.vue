@@ -61,15 +61,10 @@
               <span class="sm:hidden">Add Student</span>
             </button>
 
-            <!-- Export -->
-            <button
-              @click="exportCsv"
-              class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-[#FF7700] text-white px-3 sm:px-4 py-2.5 text-sm sm:text-base transition whitespace-nowrap"
-            >
-              <Download class="w-4 h-4 sm:w-5 sm:h-5" />
-              <span class="hidden sm:inline">{{ t('export') }}</span>
-              <span class="sm:hidden">Export</span>
-            </button>
+            <!-- Export (uses ExcelForm component) -->
+            <div>
+              <ExcelForm :filteredRows="filteredRows" />
+            </div>
           </div>
         </div>
       </div>
@@ -171,6 +166,7 @@ import StudentTable from "@/components/admins/StudentManagement/StudentTable.vue
 import Pagination from "@/components/features/Pagination.vue";
 import AddToExistGroup from "@/components/admins/GroupManagement/AddToExistGroup.vue";
 import AddToNewGroup from "@/components/admins/GroupManagement/AddToNewGroup.vue";
+import ExcelForm from '@/components/features/ExcelForm.vue'
 import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
 import { GroupCRUD } from "@/stores/apis/GroupCRUD.js";
 import { showNotification } from "@/lib/notifications.js";
@@ -648,38 +644,38 @@ const handleCreateNewGroupWithStudents = async (groupData) => {
   }
 };
 
-function exportCsv() {
-  const header = [
-    "ID",
-    "Khmer Fullname",
-    "Latin Fullname",
-    "DOB",
-    "Gender",
-    "Program",
-    "Department",
-    "Section",
-  ];
-  const body = filteredRows.value.map((r) => [
-    r.id_card || r.id,
-    r.khmer_name,
-    r.latin_name,
-    r.date_of_birth,
-    r.gender,
-    r.program_name || r.program_id,
-    r.department_name || r.department_id,
-    r.sub_department_id || r.section || "N/A",
-  ]);
-  const csv = [header, ...body]
-    .map((r) => r.map((x) => `"${String(x).replaceAll('"', '""')}"`).join(","))
-    .join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "students.csv";
-  a.click();
-  URL.revokeObjectURL(url);
-}
+// function exportCsv() {
+//   const header = [
+//     "ID",
+//     "Khmer Fullname",
+//     "Latin Fullname",
+//     "DOB",
+//     "Gender",
+//     "Program",
+//     "Department",
+//     "Section",
+//   ];
+//   const body = filteredRows.value.map((r) => [
+//     r.id_card || r.id,
+//     r.khmer_name,
+//     r.latin_name,
+//     r.date_of_birth,
+//     r.gender,
+//     r.program_name || r.program_id,
+//     r.department_name || r.department_id,
+//     r.sub_department_id || r.section || "N/A",
+//   ]);
+//   const csv = [header, ...body]
+//     .map((r) => r.map((x) => `"${String(x).replaceAll('"', '""')}"`).join(","))
+//     .join("\n");
+//   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+//   const url = URL.createObjectURL(blob);
+//   const a = document.createElement("a");
+//   a.href = url;
+//   a.download = "students.csv";
+//   a.click();
+//   URL.revokeObjectURL(url);
+// }
 </script>
 
 <style scoped>
