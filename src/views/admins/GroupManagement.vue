@@ -9,7 +9,7 @@
           <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Group Management</h1>
           <button
             @click="openCreateModal"
-            class="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-[#235AA6] text-white rounded-lg hover:bg-blue-700 transition-colors text-sm sm:text-base whitespace-nowrap"
+            class="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-[#235AA6] text-white rounded-lg transition-colors text-sm sm:text-base whitespace-nowrap"
           >
             <Plus class="w-4 h-4 sm:w-5 sm:h-5" />
             <span class="hidden xs:inline">Create Group</span>

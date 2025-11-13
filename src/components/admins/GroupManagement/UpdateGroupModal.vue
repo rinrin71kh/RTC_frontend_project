@@ -131,7 +131,7 @@
                   :key="s.id"
                   :value="s.id"
                 >
-                  {{ s.semester_key }} • {{ s.start_date }} → {{ s.end_date }}
+                  Semester {{ s.semester_number || s.semester_key || s.id }} - {{ s.start_date }}/{{ s.end_date }}
                 </option>
               </select>
               <ChevronDown class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -156,7 +156,7 @@
       <div class="flex items-center justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50">
         <button
           @click="closeModal"
-          class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+          class="px-4 py-2 border border-gray-300 bg-red-500 rounded-lg text-white hover:bg-red-600 transition-colors"
         >
           Cancel
         </button>
@@ -177,6 +177,7 @@
 import { ref, computed, watch } from "vue";
 import { X, ChevronDown } from "lucide-vue-next";
 import { getSemestersByProgram } from "@/stores/global/SemesterByProgram";
+import { showNotification } from "@/lib/notifications.js";
 
 const semesters = ref([]);
 const loadingSemesters = ref(false);
@@ -301,22 +302,26 @@ const resetForm = async () => {
   const g = props.group ?? {};
   suppressDeptWatcher.value = true;            // 👈 prevent watcher from nuking fields
 
-  // Load data only when modal opens (lazy loading)
-  if (props.isOpen && (!departments.value?.length || !allPrograms.value?.length || !allSections.value?.length)) {
+  // Always load data when modal opens to ensure fresh data
+  if (props.isOpen) {
     try {
-      // Load all data in parallel for better performance
-      await Promise.allSettled([
-        // Load departments if not already loaded
-        !departments.value?.length && departmentOptions.load?.(),
-        // Load programs if not already loaded  
-        !allPrograms.value?.length && programsFiltered.load?.(),
-        // Load sections if not already loaded
-        !allSections.value?.length && sectionsFiltered.load?.()
+      // Load all data in parallel and wait for completion
+      await Promise.all([
+        // Always reload departments to ensure fresh data
+        departmentOptions.load?.(),
+        // Always reload programs to ensure fresh data
+        programsFiltered.load?.(),
+        // Always reload sections to ensure fresh data
+        sectionsFiltered.load?.()
       ].filter(Boolean));
     } catch (error) {
-      console.warn('Some data failed to load:', error);
+      console.error('Failed to load data:', error);
+      showNotification('Failed to load form data', 'error');
     }
   }
+
+  // Wait a tick to ensure reactive data is updated
+  await new Promise(resolve => setTimeout(resolve, 0));
 
   // set department first so filters are ready
   groupForm.value.department_id = g.department_id ?? g.department?.id ?? null;
@@ -324,6 +329,9 @@ const resetForm = async () => {
   if (groupForm.value.department_id) {
     setProgramsDepartment(groupForm.value.department_id);
     setSectionsDepartment(groupForm.value.department_id);
+    
+    // Wait for filters to update
+    await new Promise(resolve => setTimeout(resolve, 0));
   } else {
     setProgramsDepartment("");
     setSectionsDepartment("");

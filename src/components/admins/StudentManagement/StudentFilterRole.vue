@@ -117,6 +117,20 @@ const getCurrentAcademicYear = () => {
   return `${currentYear}-${currentYear + 1}`;
 };
 
+// Generate academic year options dynamically (current year + 5 previous years)
+const academicYearOptions = computed(() => {
+  const currentYear = new Date().getFullYear();
+  const years = ["All"];
+  
+  for (let i = 0; i <= 5; i++) {
+    const startYear = currentYear - i;
+    const endYear = startYear + 1;
+    years.push(`${startYear}-${endYear}`);
+  }
+  
+  return years;
+});
+
 // Student-specific filter definitions
 const studentFilterDefinitions = computed(() => {
   // Make this computed property reactive to locale changes
@@ -129,7 +143,7 @@ const studentFilterDefinitions = computed(() => {
     {
       key: "academic_year",
       label: t("academic_year"),
-      options: ["All", "2022-2023", "2023-2024", "2024-2025"],
+      options: academicYearOptions.value,
       className: khmerClass,
     },
     {
@@ -191,7 +205,7 @@ const studentFilterDefinitions = computed(() => {
 
 // Initial filter values for students
 const initialStudentFilters = computed(() => ({
-  academic_year: getCurrentAcademicYear(),
+  academic_year: "All",
   department: "All",
   program: "All",
   section: "All",
@@ -219,7 +233,7 @@ watch(departmentFilterOptions, () => {
 const handleClearFilters = () => {
   // Reset current filters to match initial filters
   currentFilters.value = {
-    academic_year: getCurrentAcademicYear(),
+    academic_year: "All",
     department: "All",
     program: "All", 
     section: "All",

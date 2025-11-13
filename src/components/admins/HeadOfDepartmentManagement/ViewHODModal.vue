@@ -262,7 +262,7 @@
               <div class="flex gap-3">
                 <button
                   @click="closeModal"
-                  class="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors font-medium"
+                  class="px-6 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors font-medium"
                 >
                   Close
                 </button>

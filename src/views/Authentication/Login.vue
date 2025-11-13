@@ -168,6 +168,7 @@ import { useI18n } from "vue-i18n";
 import { useAuthStore } from "@/stores/Authentication/authStore.js";
 import ChangeLanguage from "@/components/language/ChangLanguage.vue";
 import { Eye, EyeOff } from "lucide-vue-next";
+import { showNotification } from "@/lib/notifications.js";
 
 const router = useRouter();
 const route = useRoute();
@@ -181,7 +182,6 @@ onMounted(() => {
 
   if (routeLang && ["en", "fr", "kh"].includes(routeLang)) {
     locale.value = routeLang;
-    console.log("Login component: locale set from route:", routeLang);
   }
 
   // Set remember me checkbox based on stored preference
@@ -193,15 +193,6 @@ onMounted(() => {
     password.value = authStore.getSavedPassword();
   }
 });
-
-// Debug: watch locale changes
-watch(
-  locale,
-  (newLocale) => {
-    console.log("Locale changed to:", newLocale);
-  },
-  { immediate: true }
-);
 
 const email = ref("");
 const password = ref("");
@@ -253,8 +244,6 @@ const handleSubmit = async () => {
     if (!isEmailValid || !isPasswordValid) {
       return; // Stop submission if validation fails
     }
-    
-    console.log('🔄 Starting login process for:', email.value);
 
     const result = await authStore.login(
       {
@@ -264,88 +253,53 @@ const handleSubmit = async () => {
       rememberMe.value
     );
 
-    console.log('📋 Login result:', result);
-
     if (result.success) {
       const currentLang = route.params.lang || "en";
       const userRole = result.user.role;
       
-      console.log('🎯 User role after login:', userRole);
-      console.log('🗺️ Current language:', currentLang);
-      console.log('🔑 Available USER_ROLES:', authStore.USER_ROLES);
-      console.log('� Login email:', email.value);
-      console.log('�🔍 Role comparison:', {
-        userRole,
-        ADMIN: authStore.USER_ROLES.ADMIN,
-        STUDENT: authStore.USER_ROLES.STUDENT,
-        TEACHER: authStore.USER_ROLES.TEACHER,
-        HOD: authStore.USER_ROLES.HEAD_OF_DEPARTMENT,
-        isAdmin: userRole === authStore.USER_ROLES.ADMIN,
-        isStudent: userRole === authStore.USER_ROLES.STUDENT,
-        isTeacher: userRole === authStore.USER_ROLES.TEACHER,
-        isHOD: userRole === authStore.USER_ROLES.HEAD_OF_DEPARTMENT
-      });
+      // Show success notification
+      showNotification('Login successful !', 'success', 2000);
       
       // Safety check for teacher email pattern
       if (email.value.includes('teacher') && userRole !== authStore.USER_ROLES.TEACHER) {
-        console.log('🚨 Teacher email detected but wrong role, forcing teacher redirect');
-        console.log('🚨 Expected:', authStore.USER_ROLES.TEACHER, 'Got:', userRole);
         await router.push(`/${currentLang}/teacher/overview`);
         return;
       }
       
       // Redirect based on user role - Use constants for exact comparison
       if (userRole === authStore.USER_ROLES.ADMIN) {
-        console.log('➡️ Redirecting to admin dashboard');
         await router.push(`/${currentLang}/admin/overview`);
       } else if (userRole === authStore.USER_ROLES.HEAD_OF_DEPARTMENT) {
-        console.log('➡️ Redirecting to HOD dashboard');
         await router.push(`/${currentLang}/hod/overview`);
       } else if (userRole === authStore.USER_ROLES.TEACHER) {
-        console.log('➡️ Redirecting to teacher dashboard');
         await router.push(`/${currentLang}/teacher/overview`);
       } else if (userRole === authStore.USER_ROLES.STUDENT) {
-        console.log('➡️ Redirecting to student dashboard');
         await router.push(`/${currentLang}/student/overview`);
       } else {
-        console.log('❓ Unknown role, checking for variations...');
-        console.log('❓ Received role:', userRole, 'Type:', typeof userRole);
-        console.log('❓ Expected roles:', authStore.USER_ROLES);
-        
         // Check for common role variations
         const lowerRole = userRole?.toLowerCase();
         if (lowerRole === 'teacher' || lowerRole === 'teachers') {
-          console.log('➡️ Found teacher variation, redirecting to teacher dashboard');
           await router.push(`/${currentLang}/teacher/overview`);
         } else if (lowerRole === 'admin' || lowerRole === 'administrator') {
-          console.log('➡️ Found admin variation, redirecting to admin dashboard');
           await router.push(`/${currentLang}/admin/overview`);
         } else if (lowerRole === 'student' || lowerRole === 'students') {
-          console.log('➡️ Found student variation, redirecting to student dashboard');
           await router.push(`/${currentLang}/student/overview`);
         } else if (lowerRole?.includes('head') || lowerRole?.includes('department')) {
-          console.log('➡️ Found HOD variation, redirecting to HOD dashboard');
           await router.push(`/${currentLang}/hod/overview`);
         } else {
-          console.log('❌ Completely unknown role, checking for teacher email override');
           if (email.value.includes('teacher')) {
-            console.log('🧑‍🏫 Teacher email detected, forcing teacher route');
             await router.push(`/${currentLang}/teacher/overview`);
           } else {
-            console.log('❌ No fallback available, showing error');
-            console.log('❓ Final role received:', JSON.stringify(userRole));
-            console.log('❓ All auth store data:', authStore.$state);
             loginError.value = "Unknown user role: " + userRole + ". Please contact support.";
             return;
           }
         }
       }
     } else {
-      console.log('❌ Login failed:', result.error);
       loginError.value = result.error;
     }
   } catch (error) {
-    console.error('🔥 Login error:', error);
+    console.error('Login error:', error);
     loginError.value = "An unexpected error occurred. Please try again.";
   }
 };

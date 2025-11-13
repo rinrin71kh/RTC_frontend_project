@@ -55,10 +55,10 @@
                 <div class="space-y-2 sm:space-y-3">
                   <div>
                     <label class="text-[10px] sm:text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-1">
-                      Full Name
+                      Khmer Name
                     </label>
                     <div class="bg-gray-100 p-2 sm:p-3 rounded text-xs sm:text-sm text-gray-800">
-                      {{ teacher.full_name }}
+                      {{ teacher.khmer_name }}
                     </div>
                   </div>
 

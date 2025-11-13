@@ -326,6 +326,7 @@ import { useAddStudent } from "@/stores/Student/useAddStudent.js";
 import { StudentCRUD } from "@/stores/apis/StudentCRUD.js";
 import { useFilteredByDepartment, useProgramsFilteredByDepartment, useSectionsFilteredByDepartment } from "@/stores/global/FilterByDepartment.js";
 import { useStudentFormValidate } from "@/stores/global/useFormValidate.js";
+import { getAcademicYearForProgram } from "@/stores/global/getAcademicYear.js";
 
 // Props
 const props = defineProps({
@@ -426,8 +427,36 @@ watch(() => newStudent.department_id, (newDeptId, oldDeptId) => {
   if (newDeptId !== oldDeptId) {
     newStudent.program_id = null;
     newStudent.sub_department_id = null;
+    newStudent.academic_year = getCurrentAcademicYear(); // Reset to default
     if (newDeptId) { setProgramsDepartment(newDeptId); setSectionsDepartment(newDeptId); }
     else { setProgramsDepartment(''); setSectionsDepartment(''); }
+  }
+});
+
+// 🎯 Watch for program changes to auto-generate academic year
+watch(() => newStudent.program_id, async (newProgramId) => {
+  if (!newProgramId) {
+    newStudent.academic_year = getCurrentAcademicYear();
+    return;
+  }
+
+  try {
+    console.log('🔍 Fetching academic year for program:', newProgramId);
+    const result = await getAcademicYearForProgram(newProgramId);
+    
+    if (result.success && result.academicYear) {
+      const dates = result.academicYear.dates;
+      const academicYearString = `${dates.start_year}-${dates.end_year}`;
+      newStudent.academic_year = academicYearString;
+      console.log('✅ Academic year auto-generated:', academicYearString);
+      console.log('📊 Program generation info:', result.generation);
+    } else {
+      console.warn('⚠️ Could not auto-generate academic year:', result.error);
+      newStudent.academic_year = getCurrentAcademicYear();
+    }
+  } catch (error) {
+    console.error('❌ Error fetching academic year:', error);
+    newStudent.academic_year = getCurrentAcademicYear();
   }
 });
 

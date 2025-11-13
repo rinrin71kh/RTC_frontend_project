@@ -61,10 +61,31 @@
                   <template v-if="authStore.userRole === 'student'">Student Profile</template>
                   <template v-else-if="authStore.userRole === 'teacher'">Teacher Profile</template>
                   <template v-else-if="authStore.userRole === 'hod'">Head of Department Profile</template>
+                  <template v-else-if="authStore.userRole === 'admin'">Admin Profile</template>
                   <template v-else>Profile</template>
                 </div>
                 <div class="text-xs text-gray-500 truncate">{{ profile.name }}</div>
               </div>
+            </button>
+            
+            <div class="border-t border-gray-200 my-1"></div>
+            
+            <button
+              @click="goToLibrary"
+              class="flex items-center gap-3 w-full px-4 py-3 text-gray-900 hover:bg-blue-50 transition-colors text-left"
+            >
+              <BookOpen class="w-4 h-4 flex-shrink-0" />
+              <span :class="['text-sm font-medium', locale === 'kh' ? 'khmer-text' : '']">Library</span>
+            </button>
+            
+            <div class="border-t border-gray-200 my-1"></div>
+            
+            <button
+              @click="changePassword"
+              class="flex items-center gap-3 w-full px-4 py-3 text-gray-900 hover:bg-yellow-50 transition-colors text-left"
+            >
+              <KeyRound class="w-4 h-4 flex-shrink-0" />
+              <span :class="['text-sm font-medium', locale === 'kh' ? 'khmer-text' : '']">Change Password</span>
             </button>
             
             <div class="border-t border-gray-200 my-1"></div>
@@ -89,7 +110,7 @@ import { useRouter, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useAuthStore } from "@/stores/Authentication/authStore.js";
 import ChangeLanguage from "@/components/language/ChangLanguage.vue";
-import { Bell, LogOut } from "lucide-vue-next";
+import { Bell, LogOut, BookOpen, KeyRound } from "lucide-vue-next";
 import { getStudentProfile } from '@/stores/Student/StudentProfile';
 // import { getTeacherProfile } from '@/stores/Teacher/TeacherProfile';
 // import { getHodProfile } from '@/stores/Hod/HodProfile';
@@ -140,7 +161,43 @@ const viewProfile = () => {
   else if (authStore.userRole.toLowerCase() === 'hod') {
     profileRoute = `/${locale.value}/hod/profile`;
   }
+  else if (authStore.userRole.toLowerCase() === 'admin') {
+    profileRoute = `/${locale.value}/admin/admin-profile`;
+  }
   router.push(profileRoute);
+  isDropdownOpen.value = false;
+};
+
+const goToLibrary = () => {
+  console.log('📚 Library button clicked!');
+  try {
+    authStore.redirectToLibrary();
+    isDropdownOpen.value = false;
+  } catch (error) {
+    console.error('❌ Error redirecting to library:', error);
+    alert('Please login first to access the library');
+  }
+};
+
+const changePassword = () => {
+  const currentLang = route.params.lang || "en";
+  let changePasswordRoute;
+  
+  if (authStore.userRole.toLowerCase() === 'student') { 
+    changePasswordRoute = `/${currentLang}/student/change-password`;
+  } 
+  else if (authStore.userRole.toLowerCase() === 'teacher') {
+    changePasswordRoute = `/${currentLang}/teacher/change-password`; 
+  } 
+  else if (authStore.userRole.toLowerCase() === 'hod') {
+    changePasswordRoute = `/${currentLang}/hod/change-password`;
+  }
+  else if (authStore.userRole.toLowerCase() === 'admin') {
+    changePasswordRoute = `/${currentLang}/admin/change-password`;
+  }
+  
+  console.log('🔑 Redirecting to:', changePasswordRoute);
+  router.push(changePasswordRoute);
   isDropdownOpen.value = false;
 };
 

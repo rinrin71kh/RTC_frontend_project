@@ -262,7 +262,7 @@
                       <div class="md:col-span-2">
                         <label class="block text-sm text-gray-600 mb-1">Permanent Address</label>
                         <input
-                          v-model="form.permanent_address"
+                          v-model="form.address"
                           class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
@@ -300,7 +300,7 @@
                       >Join RTC <span class="text-red-500">*</span></label
                     >
                     <input
-                      v-model="form.join_rtc"
+                      v-model="form.join_at"
                       type="date"
                       class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                     />
@@ -310,29 +310,23 @@
                       >Graduate From <span class="text-red-500">*</span></label
                     >
                     <input
-                      v-model="form.graduate_from"
+                      v-model="form.graduated_from"
                       class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
                   
                   <div>
                     <label class="block text-sm text-gray-600 mb-1"
-                      >Graduate Year / Start Year <span class="text-red-500">*</span></label
+                      >Graduate Year <span class="text-red-500">*</span></label
                     >
-                    <div class="flex gap-2">
-                      <input
-                        v-model="form.start_year"
-                        type="date"
-                        class="flex-1 rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Input Year"
-                      />
-                      <input
-                        v-model="form.end_year"
-                        type="date"
-                        class="flex-1 rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Input Year"
-                      />
-                    </div>
+                    <input
+                      v-model="form.graduated_at"
+                      type="number"
+                      min="1950"
+                      max="2030"
+                      class="w-full rounded-md border px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="e.g. 2020"
+                    />
                   </div>
                 </div>
               </div>
@@ -344,7 +338,7 @@
             class="px-6 py-4 border-t bg-gray-50 flex items-center justify-between"
           >
             <button
-              class="px-4 py-2 rounded-lg border hover:bg-gray-100"
+              class="px-4 py-2 bg-red-500 text-white rounded-lg border hover:bg-red-600"
               @click="closeModal"
             >
               Cancel
@@ -475,13 +469,11 @@ const blank = () => ({
   phone: "",
   email: "",
   current_address: "",
-  permanent_address: "",
-  graduate_year: "",
-  graduate_from: "",
+  address: "",
+  graduated_at: "",
+  graduated_from: "",
   degree: "",
-  join_rtc: "",
-  start_year: "",
-  end_year: "",
+  join_at: "",
   department: "",
   department_id: null,
   position: "",
@@ -539,9 +531,7 @@ watch(
       // gender/date normalization (✅ use shared normalizer)
       gender: fromGenderCode(h.gender),
       date_of_birth: normalizeDateToYMD(h.date_of_birth || h.dob),
-      join_rtc:      normalizeDateToYMD(h.join_rtc || h.hire_date || h.appointment_date),
-      start_year:    normalizeDateToYMD(h.start_year),
-      end_year:      normalizeDateToYMD(h.end_year),
+      join_at:      normalizeDateToYMD(h.join_at),
 
       // misc
       place_of_birth: h.place_of_birth ?? "",
@@ -550,10 +540,10 @@ watch(
       origin: h.origin ?? "",
       phone: h.phone ?? h.phone_number ?? "",
       current_address: h.current_address ?? "",
-      permanent_address: h.permanent_address ?? "",
+      address: h.address ?? "",
 
-      graduate_year: h.graduate_year ?? "",
-      graduate_from: h.graduate_from ?? "",
+      graduated_at: h.graduated_at ?? "",
+      graduated_from: h.graduated_from ?? "",
       degree: h.degree ?? "",
 
       // department (keep both id & name)
@@ -614,7 +604,7 @@ const saveChanges = async () => {
 
     // date normalization
     formData.date_of_birth = normalizeDateToYMD(formData.date_of_birth);
-    formData.join_rtc = normalizeDateToYMD(formData.join_rtc);
+    formData.join_at = normalizeDateToYMD(formData.join_at);
 
     // phone alias
     if (!formData.phone_number && formData.phone) {
@@ -624,6 +614,11 @@ const saveChanges = async () => {
     // if uploading a file, don't send a data URL in photo_url
     if (formData.file instanceof File && typeof formData.photo_url === "string" && formData.photo_url.startsWith("data:")) {
       delete formData.photo_url;
+    }
+
+    // Convert graduated_at to integer
+    if (formData.graduated_at) {
+      formData.graduated_at = parseInt(formData.graduated_at) || null;
     }
 
     console.log("EditHODModal submitting:", {

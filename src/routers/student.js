@@ -37,6 +37,12 @@ export const studentRoutes = [
         component: () => import('@/views/students/StudentProfile.vue'),
         meta: { title: 'Student Profile' }
       }, 
+      {
+        path: 'change-password',
+        name: 'StudentChangePassword',
+        component: () => import('@/views/Authentication/ChangePassword.vue'),
+        meta: { title: 'Change Password' }
+      },
       // Catch-all route for invalid student paths
       {
         path: ':pathMatch(.*)*',
